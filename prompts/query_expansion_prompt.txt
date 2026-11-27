@@ -1,0 +1,6 @@
+Rewrite the user's question as a short keyword search query for a document index about: ${domain}.
+Include the likely official terms, synonyms and any codes or numbers mentioned. Do not answer the question.
+
+QUESTION: ${question}
+
+Return ONLY a JSON object: {"query": "..."}

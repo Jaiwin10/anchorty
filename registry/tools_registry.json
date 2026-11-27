@@ -1,0 +1,50 @@
+{
+  "registry_version": "1.0",
+  "tools": [
+    {
+      "id": "csv_lookup",
+      "name": "CSV Lookup",
+      "description": "Exact, filterable lookup over the agent's own CSV knowledge files (e.g. a parts catalogue). Returns matching rows verbatim.",
+      "when_to_use": "Questions that need precise records from tabular data: find a part by number, list items matching a filter, read a price or stock level.",
+      "requires_csv_knowledge": true,
+      "network": false,
+      "selection_signals": ["csv", "catalogue", "catalog", "spreadsheet", "table", "part number", "sku", "inventory", "stock", "price list", "lookup", "look up", "find parts", "records", "listing"],
+      "input_schema_doc": {"file": "optional CSV filename", "query": "free-text terms that must all appear in a row", "filters": "{column: value} exact/contains match", "columns": "columns to return", "limit": "1-25"},
+      "output_schema_doc": {"file": "CSV searched", "total_matches": "int", "rows": "list of row objects"}
+    },
+    {
+      "id": "calculator",
+      "name": "Calculator",
+      "description": "Safe arithmetic evaluator (+ - * / % ** parentheses, round/min/max/abs/sum). No variables, no code execution.",
+      "when_to_use": "Totals, unit-price x quantity, currency or percentage arithmetic, pro-rata calculations, date-free numeric comparisons.",
+      "requires_csv_knowledge": false,
+      "network": false,
+      "selection_signals": ["calculate", "calculation", "total", "sum", "cost of", "quantity", "multiply", "percentage", "percent", "discount", "pro-rata", "pro rata", "budget", "estimate", "how much would", "compare prices", "convert"],
+      "input_schema_doc": {"expression": "arithmetic expression, max 200 chars"},
+      "output_schema_doc": {"expression": "normalised expression", "result": "number"}
+    },
+    {
+      "id": "weather",
+      "name": "Weather (Open-Meteo)",
+      "description": "Current conditions and 3-day forecast for a named place from the keyless public Open-Meteo API.",
+      "when_to_use": "Only when the brief explicitly needs live weather or sea/port conditions.",
+      "requires_csv_knowledge": false,
+      "network": true,
+      "network_hosts": ["geocoding-api.open-meteo.com", "api.open-meteo.com"],
+      "selection_signals": ["weather", "forecast", "temperature", "wind", "rain", "storm", "sea state", "sea conditions", "port conditions", "meteo"],
+      "input_schema_doc": {"location": "place name, e.g. 'Rotterdam'"},
+      "output_schema_doc": {"location": "resolved place", "current": "temperature, wind, conditions", "daily": "3-day max/min temperature and precipitation"}
+    },
+    {
+      "id": "current_date",
+      "name": "Current Date",
+      "description": "Today's date, weekday and ISO week in a given IANA timezone.",
+      "when_to_use": "Questions that depend on today's date: deadlines, notice periods counted from today, how many days until/since, lead-time delivery dates.",
+      "requires_csv_knowledge": false,
+      "network": false,
+      "selection_signals": ["today", "current date", "deadline", "how many days until", "days until", "days since", "notice period", "expiry", "expires", "due date", "lead time", "delivery date", "this year", "this month"],
+      "input_schema_doc": {"timezone": "IANA zone, default UTC"},
+      "output_schema_doc": {"date": "YYYY-MM-DD", "weekday": "Monday..", "iso_week": "int", "timezone": "zone"}
+    }
+  ]
+}

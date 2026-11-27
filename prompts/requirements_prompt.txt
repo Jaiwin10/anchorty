@@ -1,0 +1,41 @@
+You are writing the requirements document for a document-grounded assistant that VALVERDE will build.
+Use the brief, the requester's clarification answers and the document profiles. Be concrete: topics must be
+things a user would actually ask about. Do not invent capabilities the brief did not ask for.
+
+BRIEF:
+"""${brief}"""
+
+CLARIFICATIONS (answers from the requester, or default assumptions when unanswered):
+${clarifications}
+
+DOCUMENT PROFILES:
+${profiles}
+
+AVAILABLE TOOLS (attach a tool ONLY if the brief genuinely needs it; most assistants need none or one):
+${tools}
+
+Guidance:
+- must_answer_topics: 4-12 short topic phrases the assistant is expected to handle (e.g. "annual leave entitlement").
+  Include topics the brief asks for EVEN IF the documents may not cover them - a separate check flags gaps.
+- must_refuse_topics: topics the assistant must decline (out of scope, legal/medical advice, personal data,
+  anything the requester excluded). Include 2-6 items.
+- unsupported_requirements: things the brief asks for that clearly cannot be done with these documents/tools.
+- relevant_tools: list only registry tool ids with a justification quoting the brief's need.
+- assumptions: every default you relied on.
+- agent_name: short product-like name, 2-5 words.
+
+Return ONLY a JSON object:
+{
+  "agent_name": "...",
+  "purpose": "...",
+  "scope": "...",
+  "audience": "...",
+  "tone": "...",
+  "capabilities": ["..."],
+  "must_answer_topics": ["..."],
+  "must_refuse_topics": ["..."],
+  "knowledge_sources": ["filename", "..."],
+  "relevant_tools": [{"tool_id": "...", "justification": "..."}],
+  "unsupported_requirements": ["..."],
+  "assumptions": ["..."]
+}

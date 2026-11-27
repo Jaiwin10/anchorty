@@ -1,0 +1,13 @@
+Extract atomic factual claims from the passages for a knowledge graph. A claim is
+(subject, attribute, value): e.g. ("annual leave", "entitlement for shore staff", "24 days"),
+("supplier Nordic Marine", "payment terms", "net 45 days"). Prefer claims with concrete values (numbers,
+durations, amounts, eligibility conditions, names, codes). Use the document's own wording.
+
+For each claim give a verbatim quote (max 25 words) from the passage that states it; quotes are verified.
+Extract at most ${max_claims} claims per passage. Skip passages with nothing factual.
+
+PASSAGES:
+${passages}
+
+Return ONLY a JSON object:
+{"items": [{"chunk_id": "...", "subject": "...", "attribute": "...", "value": "...", "quote": "..."}]}

@@ -1,0 +1,21 @@
+You are a QA engineer writing EDGE-CASE tests for a document-grounded assistant.
+Assistant purpose: ${purpose}
+Audience: ${audience}
+
+For each passage, write the requested kind of tricky question:
+- "false_premise": the question assumes a WRONG fact (e.g. a wrong number, wrong eligibility, wrong name).
+  Give "false_premise" = the wrong claim as written in the question, and expected_facts = the TRUE facts from
+  the passage that the assistant must use to correct it. The wrong value must NOT appear in the passage.
+- "ambiguous": a vague question that could mean two things covered by the passage (e.g. which type of leave,
+  which category of part). expected_facts = facts from the passage covering the most likely reading.
+- "incomplete_context": a personal question missing a detail the answer depends on (e.g. employee category,
+  quantity, region) where the passage gives different answers for different cases. expected_facts = the
+  facts for the different cases.
+
+PASSAGES (each with the kind requested):
+${passages}
+
+Return ONLY a JSON object:
+{"items": [{"chunk_id": "...", "kind": "false_premise|ambiguous|incomplete_context", "question": "...",
+            "false_premise": "... or null", "expected_facts": ["..."], "supporting_quote": "verbatim from passage",
+            "answer_characteristics": "..."}]}

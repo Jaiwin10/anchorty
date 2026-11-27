@@ -1,0 +1,265 @@
+# VALVERDE
+
+**Valverde is an autonomous AI agent engineering platform that transforms natural-language requirements and knowledge documents into tested, optimized, deployable AI agents.**
+
+Give it a one-paragraph brief and a folder of documents. Valverde interviews the requester, checks what the documents can
+actually support, generates a declarative agent (system prompt, retrieval configuration, tools, output contract),
+writes its own evaluation set from the documents, judges the agent like a QA engineer, diagnoses every failure, applies
+targeted fixes for up to three iterations — and hands back a working agent with an honest quality report.
+
+Its signature subsystem, **Undertow**, predicts *which* tests an agent will fail before the agent answers any of them,
+attacks the agent where the knowledge base is treacherous, and then scores its own predictions against what really happened.
+
+---
+
+## Contents
+- [What it does](#what-it-does) · [Architecture](#architecture) · [Undertow](#undertow-predictive-failure-intelligence)
+- [Quick start](#quick-start) · [Configuration](#configuration) · [Using the platform](#using-the-platform)
+- [How evaluation works](#how-evaluation-works) · [How optimisation works](#how-optimisation-works)
+- [Demonstrations](#demonstrations) · [Testing](#testing) · [Deployment](#deployment) · [Known limitations](#known-limitations)
+
+## What it does
+
+| Assignment requirement | Where it lives | What makes it trustworthy |
+|---|---|---|
+| 1. Intake interviewer | `src/valverde/intake/` | ≤5 questions (schema-enforced); every unanswered question becomes a recorded assumption |
+| 2. Groundability guard | `src/valverde/grounding/` | LLM verdicts must quote the documents verbatim; unverifiable "supported" verdicts are downgraded; gaps become refusal boundaries |
+| 3. Agent generator | `src/valverde/generator/` | LLM drafts prose, the factory assembles a validated declarative definition (`extra="forbid"`, no executable content); tools pass an evidence gate |
+| 4. Eval generator | `src/valverde/evaluation/generator.py`, `prompts/eval_*.txt` | Every generated case is verified against its source passage; rejected cases are logged; never falls back to hand-written questions |
+| 5. Judge | `src/valverde/judging/` | Deterministic checks first; a different-family LLM judge only where needed; order-reversal re-check; calibration probes for verbosity bias and sensitivity |
+| 6. Critic–optimizer | `src/valverde/optimization/` | Four failure categories, targeted patches, frozen eval-set hash, revert on regression, answer-leak guard, hard cap of 3 iterations |
+| 7. Honest reporting | `src/valverde/reporting/` | Report opens with *what still fails and why*; readiness gate; judge reliability; costs |
+| 8. Runnable product | `src/valverde/runtime/`, `valverde chat`, Agent Runtime page | Loads any definition; verifies citations against retrieved evidence; enforces the tool allow-list |
+| 9. Two demonstrations | `demos/` | Full artifacts committed for an HR assistant and a ship-spares procurement assistant |
+
+Bonus features, all implemented: human requirements checkpoint, token budget with early stopping, regression mode,
+prompt tournament, factory-vs-human baseline, Streamlit UI and hosting configuration.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Brief] --> I[Intake interviewer<br/>≤5 questions]
+  D[(Documents<br/>PDF · DOCX · TXT · CSV)] --> P[Ingest & chunk] --> X[(Knowledge index<br/>ChromaDB + BM25)]
+  I --> R[Requirements] --> H{{Human checkpoint}}
+  X --> G[Groundability guard<br/>verified quotes]
+  R --> G --> H
+  H --> U1[Undertow graph<br/>claims · contradictions · look-alikes]
+  U1 --> A[Agent generator<br/>+ tool evidence gate]
+  A --> U2[Pre-flight hardening]
+  U2 --> E[Eval generator<br/>verified, frozen]
+  E --> T[Prompt tournament]
+  T --> U3[Undertow predictions<br/>sealed before testing]
+  U3 --> J[Run agent + judge]
+  J --> O[Critic–optimizer ≤3]
+  O --> J
+  O --> RT[Undertow red-team]
+  RT --> Q[Scorecard + quality report<br/>+ prediction scoring]
+  Q --> RUN[Generic runtime<br/>chat UI · CLI]
+```
+
+**Roles, not models.** Every LLM call goes through a role (`generator`, `agent`, `judge`) that the router maps to a
+provider and model. By default the judge uses a *different model family* from the agent, to reduce self-preference.
+Providers: **Groq** (OpenAI-compatible, primary) and **Ollama** (local fallback). Adding a provider is one class with
+`chat()` and `health()` methods (`src/valverde/llm/`).
+
+**Rate limits are first-class.** A per-model sliding-window limiter (requests and tokens per minute) also reads Groq's
+`x-ratelimit-*` headers, honours `retry-after` on 429, backs off exponentially on transport/5xx errors, and falls back to
+Ollama when a quota can't be waited out. Responses are cached in SQLite; every call is recorded with tokens and latency.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the data flow, artifacts and design decisions.
+
+```
+VALVERDE/
+├── app.py                     Streamlit entry point
+├── frontend/                  UI: pages, shared components, background job manager
+├── src/valverde/
+│   ├── config/                settings (env + .env + UI overrides; secrets env-only)
+│   ├── llm/                   providers (Groq, Ollama), router, rate limiter, cache, budgets
+│   ├── document_processing/   loaders (PDF, DOCX, TXT/MD, CSV), chunker, profiles
+│   ├── retrieval/             ONNX MiniLM embeddings, ChromaDB/NumPy stores, BM25, hybrid retriever
+│   ├── intake/  grounding/  generator/  evaluation/  judging/  optimization/  reporting/
+│   ├── runtime/               generic agent runtime
+│   ├── tools/                 registry + csv_lookup, calculator, weather (Open-Meteo), current_date
+│   ├── undertow/              knowledge graph, failure predictor, red-team, hardening
+│   ├── pipeline/              factory orchestrator, regression/baseline, bundle import/export
+│   └── persistence/           SQLite store (agents, versions, runs, audit events, LLM telemetry, cache)
+├── prompts/                   every prompt template (committed, hashed into artifacts)
+├── registry/tools_registry.json
+├── demos/                     hr_assistant/, procurement_assistant/ (documents, prompts, full artifacts)
+├── tests/                     unit, integration, end_to_end, ui
+├── scripts/                   demo document builder, demo runner
+├── deployment/                Streamlit Community Cloud guide and secrets template
+└── docs/                      architecture and Undertow design notes
+```
+
+## Undertow: predictive failure intelligence
+
+Most agent factories wait for tests to fail. Undertow asks *where will this agent be pulled under?* before it answers
+anything, and then checks itself.
+
+1. **Knowledge intelligence graph.** Atomic `(subject, attribute, value)` claims are extracted from every passage: by the LLM
+   for prose, with *verified verbatim quotes*, and deterministically for CSV rows. Entities are linked across documents.
+   Contradiction candidates (same subject and attribute, different numbers) are found deterministically and adjudicated by
+   the judge model (*contradiction* vs *different context*). Near-duplicate passages with different numbers are flagged
+   as retrieval **distractors**.
+2. **Failure prediction.** For every eval case Undertow computes features from the graph and the agent's own retriever
+   (rank of the supporting passage vs `top_k`, retrieval margin, exposure to contradictions and look-alikes, multi-document
+   need, numeric load, lexical gap, trap type, out-of-scope proximity). It outputs a failure probability and a predicted
+   failure category. **Predictions are hashed and written to disk before the agent answers a single question.**
+3. **Self-scoring.** After the initial evaluation Undertow reports AUROC, precision@k, lift over the base failure rate,
+   recall, Brier score and category accuracy, against a random baseline and an (optimistic, in-sample) subtype baseline.
+   Observations accumulate across runs; with enough data the weights are re-fitted by regularised logistic regression,
+   shrunk toward documented priors.
+4. **Pre-flight hardening + ablation.** Confirmed contradictions are disclosed to the agent with their sources, and look-alike
+   passages trigger exact-match instructions and hybrid retrieval. An optional ablation runs the frozen eval set with and
+   without hardening to measure the effect.
+5. **Red-team lab.** Attacks are built from graph findings: ask about a contradiction, assert a *mutated* real number (false
+   premise), probe an unsupported topic, or ask about one of two look-alike passages. Each has a deterministic pass check.
+
+Design notes and the concept selection are in [docs/UNDERTOW.md](docs/UNDERTOW.md).
+
+## Quick start
+
+Requirements: Python 3.11+, about 1 GB of disk for dependencies (no PyTorch), and either a Groq API key or Ollama.
+
+```bash
+git clone https://github.com/Jaiwin10/valverde.git && cd valverde
+python3.12 -m venv .venv && source .venv/bin/activate      # or: uv venv --python 3.12
+pip install -r requirements-dev.txt
+cp .env.example .env                                         # then set GROQ_API_KEY=...
+streamlit run app.py                                         # UI on http://localhost:8501
+```
+
+On an Intel Mac, PyMuPDF must come from a prebuilt wheel: `pip install --only-binary pymupdf -r requirements-dev.txt`.
+The first embedding call downloads the all-MiniLM-L6-v2 ONNX model (~80 MB) into `~/.cache/chroma`.
+
+**CLI**
+```bash
+valverde health                                                      # providers, routes, storage
+valverde forge --brief-file demos/hr_assistant/brief.txt \
+               --docs demos/hr_assistant/documents --unattended      # build, test, optimise
+valverde chat <agent-id | bundle-dir>                                # talk to any generated agent
+valverde regress <agent-id> --docs demos/hr_assistant/documents_v2   # regression mode
+valverde baseline <agent-id> --definition demos/hr_assistant/human_baseline/agent_definition.json
+```
+(`pip install -e .` provides the `valverde` command; otherwise use `PYTHONPATH=src python -m valverde.cli ...`.)
+
+## Configuration
+
+All settings come from environment variables or `.env` (see [.env.example](.env.example)). Non-secret settings can also be
+changed on the Settings page, which persists them to `data/settings.json`. API keys are only read from the environment.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GROQ_API_KEY` | — | Groq credentials (never committed; Streamlit Cloud: Secrets panel) |
+| `VALVERDE_LLM_PROVIDER` / `VALVERDE_FALLBACK_PROVIDER` | `groq` / `ollama` | primary provider and fallback |
+| `VALVERDE_GENERATOR_MODEL`, `VALVERDE_AGENT_MODEL` | `openai/gpt-oss-20b` | drafting, eval writing and optimisation; the agent itself |
+| `VALVERDE_JUDGE_MODEL` | `qwen/qwen3.8-27b` | judge — deliberately a different model family |
+| `VALVERDE_GROQ_RPM` / `VALVERDE_GROQ_TPM` | `30` / `8000` | client-side throttle per model (also adapts to response headers) |
+| `VALVERDE_OLLAMA_MODEL` | `qwen3:8b` | local model |
+| `VALVERDE_VECTOR_BACKEND` | `chroma` | `chroma` (persistent) or `numpy` |
+| `VALVERDE_RUN_TOKEN_BUDGET` | `400000` | hard token budget per factory run (stops early and says so) |
+| `VALVERDE_MAX_ITERATIONS` | `3` | optimisation iterations (capped at 3) |
+| `VALVERDE_PASS_THRESHOLD` | `0.85` | score *and* pass rate required to stop early |
+| `VALVERDE_MIN_EVAL_CASES` | `24` | target size of the generated eval set (minimum 20) |
+
+## Using the platform
+
+**Create Agent** — brief plus uploads (or a bundled demo folder) → document preview with extraction status → intake
+questions → requirements and groundability report → **human checkpoint** (edit topics, re-check groundability, approve) →
+background build with live stage tracking. *Run unattended* does all of this with default assumptions; it is the review-day mode.
+
+**Agent Library** — every agent with status, readiness and score; a definition viewer with version diff, knowledge-base
+versions, requirements, audit trail and run history; export as a zip bundle; delete with typed confirmation.
+
+**Agent Runtime** — chat with any agent: sources with verified quotes, declined answers flagged, tool calls and the full
+execution trace (retrieval diagnostics, model rounds, citation checks).
+
+**Evaluations · Optimization History · Undertow · Reports** — per-case evidence and judge verdicts; each iteration's
+diagnosis, changes and score delta; the knowledge graph, predicted-vs-actual table and red-team lab; and the quality report
+with every artifact, plus regression-mode and human-baseline studies.
+
+**Tool Registry · Settings** — schemas, permissions and assignments of every tool, with a live sandbox; provider health,
+model routing, retrieval/evaluation/budget settings, LLM usage and cache controls.
+
+## How evaluation works
+
+1. Passages are sampled across documents, content-dense first. The generator writes questions **per passage** with
+   expected facts and a verbatim supporting quote (`prompts/eval_generation_prompt.txt`), plus multi-document,
+   false-premise, ambiguous, incomplete-context and out-of-scope cases (`eval_multidoc`, `eval_edge`, `eval_refusal`).
+2. **Verification** before acceptance: the quote must occur in the passage; every expected fact must be supported by it,
+   with exact numbers; false premises must *not* be supported; multi-doc cases need verified facts from both documents;
+   out-of-scope questions must not be semantically close to documented content. Rejections are logged with reasons.
+3. The set is **frozen** (content hash) and reused unchanged for every iteration.
+4. **Judging** per case: refusal (from the output contract), citations checked against retrieved chunks, expected source
+   retrieved and cited, per-fact coverage (deterministic), and numbers that appear in no evidence. The LLM judge (different family,
+   blinded) is called only when the deterministic layer is inconclusive. It must quote the answer for every fact it
+   credits, and those quotes are verified. Disagreement triggers an **order-reversal re-run**; unstable verdicts are discarded.
+5. **Calibration probes** give the judge a gold answer, the same answer padded with fluent filler, and a version with one
+   number changed. This measures verbosity bias and sensitivity on the run's own data.
+
+Score per answerable case: `0.6 × fact coverage + 0.25 × grounded + 0.15 × valid citations`. A pass requires
+score ≥ 0.7, coverage ≥ 0.5 and grounded. Refusal cases pass only if the agent declines.
+
+## How optimisation works
+
+Each failure carries a category from the judge:
+- **retrieval miss** — the supporting passage was not retrieved
+- **prompt defect** — evidence was retrieved but the answer was incomplete or malformed
+- **hallucination** — unsupported or contradicted claims
+- **wrong refusal** — declined an answerable question, or answered a forbidden one
+
+The optimiser diagnoses each failure with evidence (for example, the rank and similarity of the passage that *should*
+have been retrieved) and applies only the matching fix:
+- retrieval misses: `top_k`, similarity threshold, hybrid retrieval, query expansion or chunking
+- prompt defects: a single-section prompt edit, rejected if it would leak expected answers
+- hallucinations: stricter grounding and explicit refusal boundaries
+- wrong refusals: scope and refusal edits
+
+The new version is re-evaluated on the same frozen set and **kept only if the score does not drop**. The loop stops at
+the pass criteria, when no targeted fix remains, when an iteration gains less than `min_iteration_gain`, when the token
+budget runs out, or after 3 iterations. Everything is recorded in `iteration_log.json`.
+
+## Demonstrations
+
+| | HR policy assistant | Ship-spares procurement assistant |
+|---|---|---|
+| Brief | `demos/hr_assistant/brief.txt` | `demos/procurement_assistant/brief.txt` |
+| Knowledge | 2 PDFs + 1 DOCX (prose policies) | 1 CSV catalogue + 2 supplier PDFs + 1 DOCX procedure |
+| Planted realism | version drift (24 vs 22 days), insurance gap | price/lead-time conflicts, look-alike parts, customs gap |
+| Artifacts | `demos/hr_assistant/artifacts/` | `demos/procurement_assistant/artifacts/` |
+
+Each `artifacts/` folder holds `requirements.json`, `grounding_report.json`, `agent_definition.json` (with its
+`definitions/` history), `generation_report.json`, `eval_set.json`, `eval_results/iteration_*.json`,
+`iteration_log.json`, `scorecard.json`, `quality_report.md`, `judge_calibration.json` and `undertow/` (graph, sealed
+predictions, prediction scoring, red-team, ablation). Results and scores are summarised in [demos/README.md](demos/README.md).
+Reproduce with `python scripts/build_demo_documents.py`, then `python scripts/run_demos.py`.
+
+## Testing
+
+```bash
+pytest                      # unit, integration, end-to-end (offline) and UI tests
+pytest -m live              # optional checks against a real provider
+ruff check src frontend tests
+```
+The end-to-end and UI suites run the *entire* factory offline. A deterministic simulator (`tests/simulator.py`) parses the
+committed prompts and returns schema-valid JSON, so orchestration, verification, scoring, optimisation, persistence and
+every UI page are exercised without network access.
+
+## Deployment
+
+Streamlit Community Cloud runs `app.py` with `requirements.txt`. The hosted app uses Groq (Ollama isn't available there).
+Because Community Cloud storage is ephemeral, it seeds the library with the committed demo agents on first start.
+Step-by-step instructions: [deployment/STREAMLIT_CLOUD.md](deployment/STREAMLIT_CLOUD.md).
+
+## Known limitations
+
+- Free-tier Groq limits (requests and tokens per minute and per day) bound how many full factory runs fit in a day. The
+  client throttles and the token budget stops a run cleanly, but a large corpus can take several minutes.
+- Generated eval sets are typically 20–30 cases, so one case moves the pass rate by 3–5 points.
+- The judge is an LLM. Deterministic checks dominate scoring and calibration results are reported, but subtle
+  paraphrase errors can still be misjudged.
+- Undertow's predictor starts from documented prior weights; its learned weights improve only as observations accumulate.
+- Hosted storage is ephemeral: agents built on Streamlit Cloud disappear on restart unless exported as bundles.
+- Scanned (image-only) PDFs are reported as having no extractable text; OCR is not included.

@@ -1,0 +1,17 @@
+You are a QA engineer writing HARD test questions for a document-grounded assistant.
+Assistant purpose: ${purpose}
+
+Each pair below contains two passages from DIFFERENT documents. For each pair write one realistic question
+whose complete answer needs information from BOTH passages (for example: combine a policy rule with a
+procedure, or a catalogue record with a supplier term). If a pair has no sensible combined question,
+skip it.
+
+For each question give expected_facts: 2-4 atomic facts, at least one copied from passage A and at least one
+from passage B (keep numbers exactly), and one verbatim supporting quote from each passage.
+
+PAIRS:
+${pairs}
+
+Return ONLY a JSON object:
+{"items": [{"pair_id": "...", "question": "...", "expected_facts": ["..."], "quote_a": "...", "quote_b": "...",
+            "answer_characteristics": "..."}]}

@@ -1,0 +1,24 @@
+You are a QA engineer writing test questions for a document-grounded assistant.
+Assistant purpose: ${purpose}
+Audience: ${audience}
+
+For EACH passage below, write ${per_passage} realistic question(s) a member of the audience would ask that
+are fully answerable from that passage alone. When writing more than one question for a passage, each must
+target a DIFFERENT fact in it. Vary the style: some direct, some practical scenarios
+("I joined in March, how many..."), at least a third should require a specific number, date, amount or code.
+
+For each question also give:
+- expected_facts: 1-3 short atomic facts the correct answer MUST contain, copied as closely as possible from
+  the passage wording (keep numbers exactly as written).
+- supporting_quote: one verbatim sentence or fragment from the passage that contains the answer.
+- answer_characteristics: one sentence on what a good answer looks like.
+
+Questions must not mention "the passage", "the document" or chunk ids. Do not ask yes/no questions whose
+answer is just "yes".
+
+PASSAGES:
+${passages}
+
+Return ONLY a JSON object:
+{"items": [{"chunk_id": "...", "question": "...", "expected_facts": ["..."], "supporting_quote": "...",
+            "answer_characteristics": "..."}]}

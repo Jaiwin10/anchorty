@@ -1,0 +1,60 @@
+"""VALVERDE - Streamlit entry point.
+
+Local:   streamlit run app.py
+Hosted:  Streamlit Community Cloud runs this file; secrets come from the app's Secrets panel.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
+
+import streamlit as st  # noqa: E402
+
+st.set_page_config(page_title="VALVERDE", page_icon="◆", layout="wide", initial_sidebar_state="expanded")
+
+# Streamlit Cloud secrets -> environment (read by valverde.config). Only known keys are copied; nothing is written to disk.
+_SECRET_KEYS = (
+    "GROQ_API_KEY", "GROQ_BASE_URL", "VALVERDE_LLM_PROVIDER", "VALVERDE_FALLBACK_PROVIDER", "VALVERDE_GENERATOR_MODEL",
+    "VALVERDE_AGENT_MODEL", "VALVERDE_JUDGE_MODEL", "VALVERDE_GROQ_RPM", "VALVERDE_GROQ_TPM", "OLLAMA_BASE_URL",
+    "VALVERDE_VECTOR_BACKEND", "VALVERDE_EMBEDDER", "VALVERDE_DATA_DIR", "VALVERDE_RUN_TOKEN_BUDGET", "VALVERDE_MIN_EVAL_CASES",
+)
+try:
+    for _k in _SECRET_KEYS:
+        if _k in st.secrets and not os.getenv(_k):
+            os.environ[_k] = str(st.secrets[_k])
+except FileNotFoundError:
+    pass  # no secrets.toml locally: .env is used instead
+
+from frontend import ui  # noqa: E402
+from frontend.services import bootstrap  # noqa: E402
+
+ui.inject_css()
+ui.sidebar_brand()
+st.session_state["_boot"] = bootstrap()
+
+P = "frontend/pages/"
+pages = {
+    "Factory": [
+        st.Page(P + "overview.py", title="Overview", icon=":material/space_dashboard:", default=True),
+        st.Page(P + "create_agent.py", title="Create Agent", icon=":material/add_circle:"),
+        st.Page(P + "library.py", title="Agent Library", icon=":material/inventory_2:"),
+        st.Page(P + "runtime.py", title="Agent Runtime", icon=":material/forum:"),
+    ],
+    "Quality": [
+        st.Page(P + "evaluations.py", title="Evaluations", icon=":material/fact_check:"),
+        st.Page(P + "optimization.py", title="Optimization History", icon=":material/timeline:"),
+        st.Page(P + "undertow.py", title="Undertow", icon=":material/waves:"),
+        st.Page(P + "reports.py", title="Reports", icon=":material/description:"),
+    ],
+    "Platform": [
+        st.Page(P + "tools.py", title="Tool Registry", icon=":material/build:"),
+        st.Page(P + "settings_page.py", title="Settings", icon=":material/tune:"),
+    ],
+}
+st.navigation(pages).run()

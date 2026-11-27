@@ -1,0 +1,37 @@
+[server]
+headless = true
+maxUploadSize = 50
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+headingFont = "Source Serif 4:https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap"
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseRadius = "0.5rem"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#1F5C46"
+backgroundColor = "#F7F5F0"
+secondaryBackgroundColor = "#EEEBE3"
+textColor = "#1D2320"
+borderColor = "#DCD7CC"
+
+[theme.light.sidebar]
+backgroundColor = "#EFECE5"
+
+[theme.dark]
+primaryColor = "#6DBE98"
+backgroundColor = "#121614"
+secondaryBackgroundColor = "#1B201D"
+textColor = "#E4E7E1"
+borderColor = "#2B332F"
+
+[theme.dark.sidebar]
+backgroundColor = "#161A18"

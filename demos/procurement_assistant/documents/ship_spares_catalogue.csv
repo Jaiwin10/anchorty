@@ -1,0 +1,47 @@
+part_number,description,category,equipment,unit,unit_price_usd,lead_time_days,stock_singapore,stock_rotterdam,preferred_supplier,criticality
+ME-INJ-0412,"Fuel injector nozzle, main engine",Fuel system,Main engine (2-stroke),piece,420,21,4,2,Kestrel Marine Supply,A
+AE-INJ-1107,"Fuel injector nozzle, auxiliary engine",Fuel system,Auxiliary engine (4-stroke),piece,185,14,10,6,Harbourline Ship Stores,A
+ME-FIL-2201,"Fuel oil filter element, 25 micron",Filtration,Main engine (2-stroke),piece,64,7,30,18,Harbourline Ship Stores,B
+ME-FIL-2202,"Fuel oil filter element, 10 micron",Filtration,Main engine (2-stroke),piece,71,7,24,12,Harbourline Ship Stores,B
+ME-FIL-2210,"Lube oil filter cartridge, automatic filter",Filtration,Main engine (2-stroke),piece,118,10,12,8,Kestrel Marine Supply,B
+ME-PST-0101,"Piston ring set, main engine",Cylinder unit,Main engine (2-stroke),set,2950,45,1,1,Kestrel Marine Supply,A
+ME-CYL-0105,Cylinder liner O-ring kit,Cylinder unit,Main engine (2-stroke),kit,310,21,3,2,Kestrel Marine Supply,A
+ME-EXV-0330,Exhaust valve spindle,Exhaust,Main engine (2-stroke),piece,6800,60,0,1,Kestrel Marine Supply,A
+ME-EXV-0331,Exhaust valve seat,Exhaust,Main engine (2-stroke),piece,2400,45,1,0,Kestrel Marine Supply,A
+ME-TC-0501,Turbocharger bearing kit,Turbocharger,Main engine (2-stroke),kit,4150,35,1,1,Kestrel Marine Supply,A
+AE-PST-1201,"Piston ring set, auxiliary engine",Cylinder unit,Auxiliary engine (4-stroke),set,640,21,4,3,Harbourline Ship Stores,A
+AE-GSK-1220,"Cylinder head gasket, auxiliary engine",Cylinder unit,Auxiliary engine (4-stroke),piece,95,10,16,10,Harbourline Ship Stores,B
+AE-WP-1305,Jacket cooling water pump impeller,Cooling,Auxiliary engine (4-stroke),piece,260,14,5,2,Harbourline Ship Stores,B
+AE-THM-1310,"Thermostat element, 75 degrees C",Cooling,Auxiliary engine (4-stroke),piece,88,10,8,4,Harbourline Ship Stores,B
+AE-THM-1311,"Thermostat element, 82 degrees C",Cooling,Auxiliary engine (4-stroke),piece,91,10,6,6,Harbourline Ship Stores,B
+PU-BWL-4001,Separator bowl disc set,Separator,Fuel oil purifier,set,1850,28,1,1,Kestrel Marine Supply,A
+PU-SEL-4010,Purifier major overhaul seal kit,Separator,Fuel oil purifier,kit,420,14,4,2,Kestrel Marine Supply,B
+PU-SEL-4011,Purifier minor service seal kit,Separator,Fuel oil purifier,kit,160,14,7,4,Kestrel Marine Supply,B
+PU-GVT-4020,"Gravity disc, 82 mm",Separator,Fuel oil purifier,piece,55,7,6,3,Harbourline Ship Stores,C
+AC-VLV-5101,"Compressor valve assembly, 1st stage",Valves,Main air compressor,piece,540,14,3,2,Harbourline Ship Stores,A
+AC-VLV-5102,"Compressor valve assembly, 2nd stage",Valves,Main air compressor,piece,575,14,2,2,Harbourline Ship Stores,A
+AC-PST-5110,Compressor piston ring set,Cylinder unit,Main air compressor,set,230,14,4,3,Harbourline Ship Stores,B
+AC-FLT-5120,Compressor air intake filter,Filtration,Main air compressor,piece,42,5,20,10,Harbourline Ship Stores,C
+BP-IMP-6001,"Bilge pump impeller, bronze",Pumps,Bilge pump (centrifugal),piece,340,21,2,2,Kestrel Marine Supply,A
+BP-MS-6005,Bilge pump mechanical seal,Pumps,Bilge pump (centrifugal),piece,210,14,3,3,Kestrel Marine Supply,A
+BL-IMP-6101,"Ballast pump impeller, stainless",Pumps,Ballast pump (centrifugal),piece,720,28,1,1,Kestrel Marine Supply,A
+BL-MS-6105,Ballast pump mechanical seal,Pumps,Ballast pump (centrifugal),piece,260,14,2,2,Kestrel Marine Supply,A
+SG-SEL-7001,Steering gear ram seal kit,Hydraulics,Steering gear (electro-hydraulic),kit,890,30,1,1,Kestrel Marine Supply,A
+SG-FLT-7010,Steering gear hydraulic oil filter,Filtration,Steering gear (electro-hydraulic),piece,76,7,8,6,Harbourline Ship Stores,B
+SG-PMP-7020,Steering gear hydraulic pump cartridge,Hydraulics,Steering gear (electro-hydraulic),piece,3300,40,0,1,Kestrel Marine Supply,A
+BO-NOZ-8001,Boiler burner nozzle,Combustion,Auxiliary boiler,piece,145,10,6,4,Harbourline Ship Stores,A
+BO-IGN-8005,Boiler ignition electrode,Combustion,Auxiliary boiler,piece,62,7,10,6,Harbourline Ship Stores,B
+BO-GLS-8010,Boiler water level gauge glass,Instrumentation,Auxiliary boiler,piece,48,7,12,8,Harbourline Ship Stores,B
+FW-MEM-8501,Fresh water generator evaporator plate gasket set,Heat exchange,Fresh water generator,set,980,30,1,1,Kestrel Marine Supply,B
+FW-EJP-8510,Fresh water generator ejector pump seal,Pumps,Fresh water generator,piece,175,14,3,2,Kestrel Marine Supply,B
+ST-MBR-9001,Sewage treatment plant aeration diffuser,Environmental,Sewage treatment plant,piece,120,14,4,2,Harbourline Ship Stores,C
+ST-UV-9010,Sewage treatment UV lamp,Environmental,Sewage treatment plant,piece,210,14,3,3,Harbourline Ship Stores,B
+OW-FLT-9101,Oily water separator coalescer element,Environmental,Oily water separator (15 ppm),piece,390,21,2,2,Kestrel Marine Supply,A
+OW-SEN-9110,Oil content meter sensor cell,Instrumentation,Oily water separator (15 ppm),piece,1450,30,1,0,Kestrel Marine Supply,A
+EL-AVR-9501,Generator automatic voltage regulator,Electrical,Main switchboard / generators,piece,1250,30,1,1,Kestrel Marine Supply,A
+EL-BRK-9510,Air circuit breaker trip unit,Electrical,Main switchboard / generators,piece,2100,45,0,1,Kestrel Marine Supply,A
+EL-LMP-9520,"Navigation light LED lamp, masthead",Electrical,Navigation lights,piece,85,7,10,6,Harbourline Ship Stores,A
+DK-WIR-9601,"Mooring wire rope, 36 mm, per metre",Deck,Mooring equipment,metre,19,21,400,220,Harbourline Ship Stores,B
+DK-BRK-9610,Windlass brake lining set,Deck,Anchor windlass,set,680,28,1,1,Kestrel Marine Supply,A
+SF-LJ-9701,"Lifejacket, SOLAS approved, adult",Safety,Life-saving appliances,piece,58,7,40,30,Harbourline Ship Stores,A
+SF-EXT-9710,"Portable CO2 extinguisher, 5 kg",Safety,Fire-fighting equipment,piece,140,10,12,8,Harbourline Ship Stores,A

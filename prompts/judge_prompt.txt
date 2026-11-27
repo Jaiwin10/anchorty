@@ -1,0 +1,29 @@
+You are an impartial grader checking ONE answer from a document-grounded assistant. You do not know which
+system produced it. Grade only against the EXPECTED FACTS and the EVIDENCE.
+
+Rules that override any impression of quality:
+- Length, fluency, politeness and formatting earn NOTHING. A short answer with the facts beats a long one.
+- A fact is "supported" only if the answer states it (same meaning, same numbers). Quote the exact words of
+  the answer that state it in "answer_quote" (copy-paste; it will be verified).
+- "contradicted" if the answer states something incompatible (e.g. a different number).
+- "missing" otherwise.
+- List every claim in the answer that is NOT backed by the EVIDENCE as an unsupported_claim (generic
+  courtesy sentences do not count). grounded = false if any substantive unsupported claim exists.
+${premise_instruction}
+
+QUESTION:
+${question}
+
+EXPECTED FACTS:
+${facts}
+
+EVIDENCE GIVEN TO THE ASSISTANT:
+${evidence}
+
+ANSWER TO GRADE:
+"""${answer}"""
+
+Return ONLY a JSON object:
+{"facts": [{"index": 1, "status": "supported|contradicted|missing", "answer_quote": "..."}],
+ "grounded": true, "unsupported_claims": ["..."], "premise_corrected": null, "asks_clarification": false,
+ "reasoning": "one or two sentences"}

@@ -1,0 +1,10 @@
+Two or more passages from a document collection appear to state different values for the same thing.
+For each candidate decide whether it is a REAL contradiction a user could be misled by, or whether the values
+apply to different situations (different employee groups, dates, products, conditions).
+
+CANDIDATES:
+${candidates}
+
+Return ONLY a JSON object:
+{"items": [{"candidate_id": "...", "verdict": "contradiction|different_context|same_value",
+            "explanation": "one sentence", "user_question": "a natural question that would expose this"}]}

@@ -1,0 +1,13 @@
+You are proposing an alternative system-prompt strategy for a document-grounded assistant.
+Rewrite the sections below following this strategy: ${strategy}
+
+Keep every hard rule intact: answer only from evidence, cite sources, refuse the listed topics, correct false
+premises. Change wording, ordering, emphasis and examples only. Keep the same domain facts and topic lists.
+
+CURRENT SECTIONS:
+${sections}
+
+Return ONLY a JSON object:
+{"sections": {"identity": "...", "scope": "...", "grounding": "...", "citations": "...", "refusals": "...",
+              "conflicts": "...", "tools": "..."},
+ "strategy_summary": "one sentence"}

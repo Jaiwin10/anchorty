@@ -1,4 +1,4 @@
-You are writing the requirements document for a document-grounded assistant that VALVERDE will build.
+You are writing the requirements document for a document-grounded assistant that ANCHORTY will build.
 Use the brief, the requester's clarification answers and the document profiles. Be concrete: topics must be
 things a user would actually ask about. Do not invent capabilities the brief did not ask for.
 

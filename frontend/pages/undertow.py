@@ -7,11 +7,11 @@ import streamlit as st
 from frontend import ui
 from frontend.services import agent_picker, factory, job_manager
 
-from valverde.llm import RunContext, run_scope
-from valverde.schemas.evals import EvalRun
-from valverde.schemas.requirements import GroundingReport
-from valverde.undertow.graph import KnowledgeGraph
-from valverde.utils.jsonx import write_json
+from anchorty.llm import RunContext, run_scope
+from anchorty.schemas.evals import EvalRun
+from anchorty.schemas.requirements import GroundingReport
+from anchorty.undertow.graph import KnowledgeGraph
+from anchorty.utils.jsonx import write_json
 
 ui.header(
     "Undertow",
@@ -57,7 +57,7 @@ with tabs[0]:
         st.markdown("**Contradiction candidates (deterministic) and verdicts (LLM adjudicator)**")
         for cf in kg.conflicts:
             tone = {"contradiction": "bad", "different_context": "neutral", "same_value": "neutral"}.get(cf.verdict, "warn")
-            st.markdown(f"{ui.chip_html(cf.verdict.replace('_', ' '), tone)} **{cf.subject}** · {cf.attribute} — <span class='vv-muted'>{cf.explanation}</span>", unsafe_allow_html=True)
+            st.markdown(f"{ui.chip_html(cf.verdict.replace('_', ' '), tone)} **{cf.subject}** · {cf.attribute} — <span class='anc-muted'>{cf.explanation}</span>", unsafe_allow_html=True)
             for cl in cf.claims:
                 ui.quote(cl.quote, f"{cl.source} · {cl.chunk_id}")
     if kg.distractors:
@@ -123,8 +123,8 @@ with tabs[2]:
             run_id = f.store.start_run("redteam", agent["id"])
 
             def task(agent=agent, run_id=run_id):  # noqa: ANN001, ANN202
-                from valverde.runtime import AgentRuntime
-                from valverde.undertow.redteam import run_redteam
+                from anchorty.runtime import AgentRuntime
+                from anchorty.undertow.redteam import run_redteam
 
                 with run_scope(RunContext(run_id=run_id, token_budget=f.settings.run_token_budget)):
                     rt = AgentRuntime.from_bundle(root, f.client)

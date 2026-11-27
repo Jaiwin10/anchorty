@@ -1,0 +1,485 @@
+"""The ANCHORTY factory: orchestrates every stage, persists every artifact, and records an audit trail.
+
+Phases (the UI runs them separately to allow the human checkpoint; the CLI runs them back to back):
+  A. intake        ingest documents -> intake analysis (<=5 clarifying questions)
+  B. requirements  answers/defaults -> requirements.json -> groundability report
+  C. build         Undertow graph -> agent generation -> pre-flight hardening -> eval generation (frozen)
+                   -> [prompt tournament] -> Undertow predictions (sealed before any agent call)
+                   -> judge calibration -> initial eval -> [ablation] -> optimisation (<=3)
+                   -> red-team -> prediction scoring -> scorecard + quality report
+"""
+
+from __future__ import annotations
+
+import shutil
+import threading
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from anchorty.config import Settings, get_settings
+from anchorty.document_processing.loaders import LoadedDocument, load_bytes, load_folder
+from anchorty.evaluation.generator import EvalGenerationError, EvalSetGenerator
+from anchorty.evaluation.runner import EvalRunner
+from anchorty.generator.agent_generator import AgentGenerator
+from anchorty.generator.tournament import run_tournament
+from anchorty.grounding.guard import GroundabilityGuard
+from anchorty.intake.interviewer import IntakeInterviewer, answers_from_defaults
+from anchorty.judging.calibration import run_calibration
+from anchorty.judging.judge import Judge
+from anchorty.llm import BudgetExceededError, LLMClient, LLMError, RunContext, get_client, run_scope
+from anchorty.optimization.optimizer import OptimizationLog, Optimizer, _set_section
+from anchorty.persistence.store import Store, get_store
+from anchorty.reporting.report import build_scorecard, render_report
+from anchorty.retrieval import KnowledgeIndex, Retriever
+from anchorty.retrieval.index import index_fingerprint
+from anchorty.runtime.agent_runtime import AgentRuntime
+from anchorty.schemas.agent import AgentDefinition, ChunkingConfig, EmbeddingConfig
+from anchorty.schemas.evals import CaseResult, EvalCase, EvalRun
+from anchorty.schemas.requirements import ClarificationAnswer, GroundingReport, IntakeAnalysis, Requirements
+from anchorty.undertow.graph import build_graph
+from anchorty.undertow.hardening import apply_preflight
+from anchorty.undertow.predictor import (
+    Predictor,
+    append_observations,
+    evaluate_predictions,
+    fit_weights,
+    load_observations,
+)
+from anchorty.undertow.redteam import run_redteam
+from anchorty.utils.jsonx import read_json, stable_hash, write_json
+from anchorty.utils.logging import get_logger
+from anchorty.utils.text import slugify
+
+log = get_logger("pipeline")
+
+STAGES = [
+    "ingest", "intake", "requirements", "grounding", "undertow_graph", "generation", "eval_generation", "tournament",
+    "prediction", "judge_calibration", "initial_eval", "ablation", "optimization", "redteam", "reporting",
+]
+STAGE_LABELS = {
+    "ingest": "Document processing", "intake": "Intake interview", "requirements": "Requirements extraction",
+    "grounding": "Groundability validation", "undertow_graph": "Undertow knowledge graph", "generation": "Agent generation",
+    "eval_generation": "Evaluation generation", "tournament": "Prompt tournament", "prediction": "Undertow failure prediction",
+    "judge_calibration": "Judge calibration", "initial_eval": "Initial testing", "ablation": "Undertow ablation",
+    "optimization": "Optimisation", "redteam": "Red-team probes", "reporting": "Final reporting",
+}
+
+
+class FactoryError(RuntimeError):
+    pass
+
+
+@dataclass
+class BuildOptions:
+    tournament: bool = True
+    redteam: bool = True
+    ablation: bool = False
+    export_dir: Path | None = None
+
+
+@dataclass
+class Workspace:
+    agent_id: str
+    root: Path
+
+    @property
+    def documents_dir(self) -> Path:
+        return self.root / "documents"
+
+    @property
+    def artifacts_dir(self) -> Path:
+        return self.root / "artifacts"
+
+    @property
+    def index_root(self) -> Path:
+        return self.root / "index"
+
+    def artifact(self, *parts: str) -> Path:
+        return self.artifacts_dir.joinpath(*parts)
+
+
+@dataclass
+class FactoryResult:
+    agent_id: str
+    status: str
+    final_score: float | None = None
+    readiness: str | None = None
+    artifacts_dir: str = ""
+    message: str = ""
+    scorecard: dict = field(default_factory=dict)
+
+
+class Factory:
+    _contexts: dict[str, RunContext] = {}
+    _ctx_lock = threading.Lock()
+
+    def __init__(self, settings: Settings | None = None, store: Store | None = None, client: LLMClient | None = None):
+        self.settings = settings or get_settings()
+        self.store = store or get_store(self.settings.db_path)
+        self.client = client or get_client()
+
+    # -------------------------------------------------------------- plumbing
+    def _ctx(self, run_id: str) -> RunContext:
+        with self._ctx_lock:
+            if run_id not in self._contexts:
+                self._contexts[run_id] = RunContext(run_id=run_id, token_budget=self.settings.run_token_budget)
+            return self._contexts[run_id]
+
+    def _event(self, run_id: str, ws: Workspace, stage: str, message: str, level: str = "info", data: dict | None = None) -> None:
+        self.store.add_event(run_id, stage, message, level=level, data=data, agent_id=ws.agent_id)
+        log.info("[%s] %s", stage, message)
+
+    def _stage(self, run_id: str, ws: Workspace, stage: str) -> None:
+        self.store.set_run_stage(run_id, stage)
+        self._ctx(run_id).stage = stage
+        self._event(run_id, ws, stage, f"{STAGE_LABELS.get(stage, stage)} started", level="stage")
+
+    def workspace(self, agent_id: str) -> Workspace:
+        agent = self.store.get_agent(agent_id)
+        if not agent:
+            raise FactoryError(f"Unknown agent {agent_id}")
+        return Workspace(agent_id, Path(agent["root_dir"]))
+
+    def new_workspace(self, brief: str) -> Workspace:
+        agent_id = f"{slugify(brief, 24)}-{uuid.uuid4().hex[:6]}"
+        root = self.settings.agents_dir / agent_id
+        for d in ("documents", "artifacts", "index"):
+            (root / d).mkdir(parents=True, exist_ok=True)
+        self.store.upsert_agent(agent_id, name="(drafting)", root_dir=str(root), status="drafting", brief=brief)
+        return Workspace(agent_id, root)
+
+    def ingest_files(self, ws: Workspace, files: list[tuple[str, bytes]]) -> list[LoadedDocument]:
+        docs = []
+        for name, data in files:
+            safe = Path(name).name
+            (ws.documents_dir / safe).write_bytes(data)
+            docs.append(load_bytes(safe, data))
+        return docs
+
+    def ingest_folder(self, ws: Workspace, folder: Path) -> list[LoadedDocument]:
+        folder = Path(folder)
+        if not folder.is_dir():
+            raise FactoryError(f"Document folder not found: {folder}")
+        for p in sorted(folder.iterdir()):
+            if p.is_file() and not p.name.startswith("."):
+                shutil.copy2(p, ws.documents_dir / p.name)
+        return load_folder(ws.documents_dir)
+
+    def documents(self, ws: Workspace) -> list[LoadedDocument]:
+        return load_folder(ws.documents_dir)
+
+    def analysis_index(self, ws: Workspace, docs: list[LoadedDocument]) -> KnowledgeIndex:
+        cfg = ChunkingConfig(chunk_size=self.settings.default_chunk_size, chunk_overlap=self.settings.default_chunk_overlap)
+        emb = EmbeddingConfig(embedder=self.settings.embedder, backend=self.settings.vector_backend)
+        return KnowledgeIndex.load_or_build([d for d in docs if d.ok], cfg, emb, ws.index_root / "analysis")
+
+    def build_runtime(self, ws: Workspace, docs: list[LoadedDocument], definition: AgentDefinition) -> AgentRuntime:
+        k = definition.knowledge
+        fp = index_fingerprint([d for d in docs if d.ok], k.chunking, k.embedding)
+        return AgentRuntime(definition, docs, self.client, index_dir=ws.index_root / fp)
+
+    # -------------------------------------------------------------- phase A
+    def phase_intake(self, ws: Workspace, brief: str, docs: list[LoadedDocument], run_id: str) -> IntakeAnalysis:
+        with run_scope(self._ctx(run_id)):
+            self._stage(run_id, ws, "ingest")
+            summary = [d.summary() for d in docs]
+            write_json(ws.artifact("documents_manifest.json"), summary)
+            for d in docs:
+                if not d.ok:
+                    self._event(run_id, ws, "ingest", f"{d.filename}: {d.status} - {d.error}", level="warning")
+            ok = [d for d in docs if d.ok]
+            if not ok:
+                raise FactoryError("None of the documents could be read; nothing to build an agent from.")
+            self._event(run_id, ws, "ingest", f"{len(ok)} of {len(docs)} documents readable", data={"documents": summary})
+            self.store.add_kb_version(
+                ws.agent_id, 1, {"documents": [{"filename": d.filename, "sha256": d.sha256, "chars": d.char_count} for d in ok]}
+            )
+            self._stage(run_id, ws, "intake")
+            analysis = IntakeInterviewer(self.client).analyze(brief, docs)
+            write_json(ws.artifact("intake_analysis.json"), analysis)
+            self._event(run_id, ws, "intake", f"{len(analysis.questions)} clarifying question(s)", data={"questions": [q.question for q in analysis.questions]})
+            return analysis
+
+    # -------------------------------------------------------------- phase B
+    def phase_requirements(
+        self, ws: Workspace, brief: str, docs: list[LoadedDocument], analysis: IntakeAnalysis, answers: list[ClarificationAnswer], run_id: str
+    ) -> tuple[Requirements, GroundingReport]:
+        with run_scope(self._ctx(run_id)):
+            self._stage(run_id, ws, "requirements")
+            req = IntakeInterviewer(self.client).build_requirements(brief, docs, analysis, answers)
+            write_json(ws.artifact("requirements.json"), req)
+            self.store.update_agent(ws.agent_id, name=req.agent_name, status="requirements")
+            self._event(
+                run_id, ws, "requirements",
+                f"Requirements for '{req.agent_name}': {len(req.must_answer_topics)} topics, {len(req.must_refuse_topics)} refusal topics",
+            )
+        grounding = self.assess_grounding(ws, docs, req, run_id)
+        return req, grounding
+
+    def assess_grounding(self, ws: Workspace, docs: list[LoadedDocument], req: Requirements, run_id: str) -> GroundingReport:
+        with run_scope(self._ctx(run_id)):
+            self._stage(run_id, ws, "grounding")
+            idx = self.analysis_index(ws, docs)
+            grounding = GroundabilityGuard(self.client, Retriever(idx)).assess(req)
+            write_json(ws.artifact("grounding_report.json"), grounding)
+            lvl = "warning" if grounding.unsupported else "info"
+            self._event(run_id, ws, "grounding", grounding.summary, level=lvl, data={"unsupported": grounding.unsupported, "partial": grounding.partial})
+            return grounding
+
+    # -------------------------------------------------------------- phase C
+    def phase_build(
+        self, ws: Workspace, docs: list[LoadedDocument], req: Requirements, grounding: GroundingReport, run_id: str, opts: BuildOptions
+    ) -> FactoryResult:
+        ctx = self._ctx(run_id)
+        with run_scope(ctx):
+            return self._build(ws, docs, req, grounding, run_id, opts, ctx)
+
+    def _progress_cb(self, run_id: str, ws: Workspace, ctx: RunContext) -> Callable[[int, int, CaseResult], None]:
+        def progress(i: int, n: int, r: CaseResult) -> None:
+            status = "pass" if r.passed else f"fail ({r.failure_category})"
+            self.store.add_event(run_id, ctx.stage, f"case {i}/{n} {r.case_id}: {status}", level="progress", agent_id=ws.agent_id)
+
+        return progress
+
+    def _build(  # noqa: C901 - a linear pipeline is clearer in one place
+        self, ws: Workspace, docs: list[LoadedDocument], req: Requirements, grounding: GroundingReport, run_id: str, opts: BuildOptions, ctx: RunContext
+    ) -> FactoryResult:
+        t_start = time.perf_counter()
+        write_json(ws.artifact("requirements.json"), req)  # persists human edits made at the checkpoint
+        self.store.update_agent(ws.agent_id, name=req.agent_name, status="building")
+        analysis_idx = self.analysis_index(ws, docs)
+        analysis_ret = Retriever(analysis_idx)
+        progress = self._progress_cb(run_id, ws, ctx)
+
+        # Undertow knowledge graph
+        self._stage(run_id, ws, "undertow_graph")
+        graph = build_graph(analysis_idx, self.client)
+        write_json(ws.artifact("undertow", "knowledge_graph.json"), graph)
+        self._event(
+            run_id, ws, "undertow_graph",
+            f"{graph.stats['claims']} claims, {graph.stats['confirmed_contradictions']} contradictions, {graph.stats['distractor_pairs']} look-alike pairs",
+            data=graph.stats,
+        )
+
+        # Agent generation + pre-flight hardening
+        self._stage(run_id, ws, "generation")
+        base_def, gen_report = AgentGenerator(self.client, self.settings).generate(
+            ws.agent_id, req, grounding, docs, analysis_idx.stats(), graph.risk_summary()
+        )
+        write_json(ws.artifact("definitions", "agent_definition.v1.generated.json"), base_def)
+        write_json(ws.artifact("generation_report.json"), gen_report.to_dict())
+        attached = [d.tool_id for d in gen_report.tool_decisions if d.attached]
+        self._event(
+            run_id, ws, "generation", f"Definition drafted; tools attached: {attached or 'none'}",
+            data={"tool_decisions": [d.to_dict() for d in gen_report.tool_decisions], "adjustments": gen_report.parameter_adjustments},
+        )
+        definition, interventions = apply_preflight(base_def, graph)
+        if interventions:
+            self._event(run_id, ws, "generation", f"Undertow pre-flight hardening: {len(interventions)} intervention(s)", data={"interventions": interventions})
+
+        # Frozen eval set
+        self._stage(run_id, ws, "eval_generation")
+        conflict_cases = [
+            EvalCase(
+                case_id="", category="edge", subtype="conflict", question=c.user_question, expected_behavior="answer",
+                expected_facts=[cl.value for cl in c.claims][:3], expected_sources=list(dict.fromkeys(c.sources)),
+                supporting_quotes=[cl.quote for cl in c.claims], supporting_chunk_ids=[cl.chunk_id for cl in c.claims],
+                answer_characteristics="Should present both documented values with their sources.",
+                generated_by="undertow_conflict_prompt (graph-derived, quotes verified)",
+            )
+            for c in graph.confirmed_conflicts()[:2]
+            if c.user_question and len(c.user_question.split()) >= 4
+        ]
+        try:
+            eval_set = EvalSetGenerator(self.client, analysis_ret, self.settings).generate(ws.agent_id, req, grounding, conflict_cases)
+        except EvalGenerationError as exc:
+            write_json(ws.artifact("eval_generation_failure.json"), exc.report)
+            raise
+        write_json(ws.artifact("eval_set.json"), eval_set)
+        self._event(
+            run_id, ws, "eval_generation",
+            f"{len(eval_set.cases)} verified cases frozen (hash {eval_set.frozen_hash}); {eval_set.generation_report['rejected']} rejected during verification",
+            data=eval_set.generation_report.get("accepted_by_subtype", {}),
+        )
+
+        judge = Judge(self.client)
+        runner = EvalRunner(judge)
+
+        def rt(d: AgentDefinition) -> AgentRuntime:
+            return self.build_runtime(ws, docs, d)
+
+        tournament_report = None
+        if opts.tournament and self.settings.enable_tournament:
+            self._stage(run_id, ws, "tournament")
+            try:
+                winner, tournament_report = run_tournament(definition, self.client, rt, runner, eval_set)
+                if winner is not definition:
+                    winner.meta.change_summary = f"prompt tournament winner: {tournament_report['winner']}"
+                definition = winner
+                write_json(ws.artifact("tournament.json"), tournament_report)
+                self._event(run_id, ws, "tournament", f"Winner: {tournament_report['winner']}",
+                            data={"candidates": [(c["candidate"], c["score"]) for c in tournament_report["candidates"]]})
+            except BudgetExceededError:
+                self._event(run_id, ws, "tournament", "Skipped: token budget reached", level="warning")
+        definition.version = 1
+        v1_path = ws.artifact("definitions", "agent_definition.v1.json")
+        write_json(v1_path, definition)
+
+        # Undertow predictions are sealed BEFORE any agent answers the eval set
+        self._stage(run_id, ws, "prediction")
+        runtime = rt(definition)
+        obs_path = self.settings.data_dir / "undertow" / "observations.jsonl"
+        learned = fit_weights(load_observations(obs_path, exclude_domain=ws.agent_id))
+        predictor = Predictor(graph, runtime.retriever, definition, graph_retriever=analysis_ret, weights=learned,
+                              weights_source="learned" if learned else "priors")
+        predictions = [predictor.predict(c) for c in eval_set.cases]
+        sealed: dict = {"sealed_at_unix": time.time(), "weights_source": predictor.weights_source, "weights": predictor.weights,
+                        "predictions": [p.model_dump() for p in predictions]}
+        sealed["hash"] = stable_hash(sealed["predictions"])
+        write_json(ws.artifact("undertow", "predictions.json"), sealed)
+        top = sorted(predictions, key=lambda p: -p.risk)[:5]
+        self._event(run_id, ws, "prediction", f"Predictions sealed (hash {sealed['hash']}); highest risk: " + ", ".join(f"{p.case_id} {p.risk:.2f}" for p in top))
+
+        self._stage(run_id, ws, "judge_calibration")
+        try:
+            calibration = run_calibration(judge, eval_set.cases)
+        except (LLMError, BudgetExceededError) as exc:
+            calibration = {"ran": False, "reason": str(exc)[:200]}
+        write_json(ws.artifact("judge_calibration.json"), calibration)
+
+        self._stage(run_id, ws, "initial_eval")
+        initial = runner.run(runtime, eval_set, iteration=0, on_progress=progress)
+        write_json(ws.artifact("eval_results", "iteration_0.json"), initial)
+        self.store.add_version(ws.agent_id, 1, str(v1_path), definition.meta.change_summary, initial.score)
+        self._event(run_id, ws, "evaluation", f"Evaluation pass complete: iteration 0 score {initial.score:.3f}, pass rate {initial.pass_rate:.0%}",
+                    data={"failures": initial.failure_breakdown})
+
+        ablation = None
+        if opts.ablation and interventions:
+            self._stage(run_id, ws, "ablation")
+            try:
+                unhardened = base_def.model_copy(deep=True)
+                for s in definition.prompt_sections:  # same prompt as the evaluated agent, minus Undertow's additions
+                    if s.id not in ("conflicts", "learned_rules"):
+                        _set_section(unhardened, s.id, s.text)
+                abl_run = EvalRunner(judge).run(rt(unhardened), eval_set, iteration=-2, on_progress=progress)
+                ablation = {"without_hardening": abl_run.score, "with_hardening": initial.score, "delta": round(initial.score - abl_run.score, 4),
+                            "without_pass_rate": abl_run.pass_rate, "with_pass_rate": initial.pass_rate, "interventions": interventions}
+                write_json(ws.artifact("undertow", "ablation.json"), {**ablation, "results_without": abl_run.model_dump()})
+                self._event(run_id, ws, "ablation", f"Hardening effect on frozen eval set: {ablation['delta']:+.3f}")
+            except BudgetExceededError:
+                self._event(run_id, ws, "ablation", "Skipped: token budget reached", level="warning")
+
+        # Optimisation
+        self._stage(run_id, ws, "optimization")
+        optimizer = Optimizer(self.client, self.settings, rt, runner, eval_set,
+                              on_event=lambda m, d: self._event(run_id, ws, "optimization", m, data=d), token_meter=lambda: ctx.tokens_used)
+        status = "succeeded"
+        try:
+            final_def, final_rt, final_run, runs, opt_log = optimizer.optimize(definition, runtime, initial)
+        except BudgetExceededError:
+            final_def, final_rt, final_run, runs = definition, runtime, initial, [initial]
+            opt_log = OptimizationLog(max_iterations=self.settings.max_iterations, eval_set_hash=eval_set.frozen_hash, initial_score=initial.score,
+                                      final_score=initial.score, best_version=1, stop_reason="token budget exhausted")
+            status = "stopped_budget"
+        for r in runs[1:]:
+            write_json(ws.artifact("eval_results", f"iteration_{r.iteration}.json"), r)
+            self._event(run_id, ws, "evaluation", f"Evaluation pass complete: iteration {r.iteration} (v{r.agent_version}) score {r.score:.3f}")
+        write_json(ws.artifact("iteration_log.json"), opt_log)
+        self._save_versions(ws, optimizer, opt_log, runs)
+        write_json(ws.artifact("agent_definition.json"), final_def)
+
+        # Prediction scoring + learning data
+        pred_eval = evaluate_predictions(predictions, initial.results)
+        pred_eval_final = evaluate_predictions(predictions, final_run.results)
+        append_observations(obs_path, predictions, initial.results, ws.agent_id)
+
+        redteam = None
+        if opts.redteam and self.settings.enable_redteam:
+            self._stage(run_id, ws, "redteam")
+            try:
+                rep = run_redteam(final_rt, graph, grounding, self.client)
+                redteam = rep.model_dump()
+                write_json(ws.artifact("undertow", "redteam.json"), rep)
+                self._event(run_id, ws, "redteam", f"{len(rep.probes)} probes, break rate {rep.break_rate:.0%}", data={"findings": rep.findings[:8]})
+            except BudgetExceededError:
+                self._event(run_id, ws, "redteam", "Skipped: token budget reached", level="warning")
+                status = "stopped_budget"
+
+        self._stage(run_id, ws, "reporting")
+        undertow = {"graph": graph.stats, "interventions": interventions, "weights_source": predictor.weights_source,
+                    "prediction_vs_initial": pred_eval, "prediction_vs_final": pred_eval_final, "predictions_hash": sealed["hash"]}
+        write_json(ws.artifact("undertow", "prediction_scoring.json"), undertow)
+        budget = {"token_budget": self.settings.run_token_budget, "tokens_used": ctx.tokens_used, "calls": ctx.calls, "cached_calls": ctx.cached_calls,
+                  "fallback_used": ctx.fallback_used, "wall_clock_s": round(time.perf_counter() - t_start, 1)}
+        scorecard = build_scorecard(final_def, eval_set, runs, final_run, opt_log.model_dump(), calibration, undertow, redteam, tournament_report,
+                                    ablation, self.store.llm_usage(run_id), self.settings.pass_threshold, budget)
+        write_json(ws.artifact("scorecard.json"), scorecard)
+        report = render_report(req, grounding, final_def, eval_set, final_run, scorecard, opt_log.model_dump(), gen_report.to_dict(), redteam)
+        ws.artifact("quality_report.md").write_text(report, encoding="utf-8")
+        readiness = scorecard["readiness"]["status"]
+        self.store.update_agent(ws.agent_id, status="ready" if status == "succeeded" else status, current_version=final_def.version,
+                                final_score=final_run.score, readiness=readiness)
+        self._event(run_id, ws, "reporting", f"Done: final score {final_run.score:.3f}, readiness {readiness}", level="success")
+        if opts.export_dir:
+            self.export(ws, Path(opts.export_dir))
+            self._event(run_id, ws, "reporting", f"Artifacts exported to {opts.export_dir}")
+        return FactoryResult(ws.agent_id, status, final_run.score, readiness, str(ws.artifacts_dir), "", scorecard)
+
+    def _save_versions(self, ws: Workspace, optimizer: Optimizer, log: OptimizationLog, runs: list[EvalRun]) -> None:
+        scores = {r.agent_version: r.score for r in runs}
+        decisions = {it.version_after: it for it in log.iterations if it.version_after}
+        for v, d in sorted(optimizer.versions.items()):
+            path = ws.artifact("definitions", f"agent_definition.v{v}.json")
+            write_json(path, d)
+            it = decisions.get(v)
+            summary = (("accepted: " if it.accepted else "rejected: ") + "; ".join(c.path for c in it.changes)) if it else d.meta.change_summary
+            self.store.add_version(ws.agent_id, v, str(path), summary[:300], scores.get(v))
+
+    def export(self, ws: Workspace, export_dir: Path) -> None:
+        export_dir.mkdir(parents=True, exist_ok=True)
+        for p in ws.artifacts_dir.rglob("*"):
+            if p.is_file():
+                dest = export_dir / p.relative_to(ws.artifacts_dir)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(p, dest)
+
+    # ------------------------------------------------------------ one-shot
+    def forge(
+        self,
+        brief: str,
+        docs_dir: Path,
+        opts: BuildOptions | None = None,
+        answers: dict[str, str] | None = None,
+        ask: Callable[[IntakeAnalysis], dict[str, str]] | None = None,
+        approve: Callable[[Requirements, GroundingReport], Requirements] | None = None,
+    ) -> FactoryResult:
+        opts = opts or BuildOptions()
+        ws = self.new_workspace(brief)
+        run_id = self.store.start_run("forge", ws.agent_id)
+        try:
+            docs = self.ingest_folder(ws, docs_dir)
+            analysis = self.phase_intake(ws, brief, docs, run_id)
+            provided = dict(answers or {})
+            if ask is not None and analysis.questions:
+                provided.update(ask(analysis))
+            clar = answers_from_defaults(analysis, provided)
+            req, grounding = self.phase_requirements(ws, brief, docs, analysis, clar, run_id)
+            if approve is not None:
+                req = approve(req, grounding)
+            result = self.phase_build(ws, docs, req, grounding, run_id, opts)
+            self.store.finish_run(run_id, result.status, {"final_score": result.final_score, "readiness": result.readiness})
+            return result
+        except Exception as exc:
+            self.store.update_agent(ws.agent_id, status="failed")
+            self.store.add_event(run_id, "error", f"{type(exc).__name__}: {exc}", level="error", agent_id=ws.agent_id)
+            self.store.finish_run(run_id, "failed", error=f"{type(exc).__name__}: {exc}")
+            raise
+
+
+def load_artifact(ws: Workspace, name: str) -> dict | list | None:
+    p = ws.artifact(name)
+    return read_json(p) if p.exists() else None

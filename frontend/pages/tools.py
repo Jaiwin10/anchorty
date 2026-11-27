@@ -7,8 +7,8 @@ import streamlit as st
 from frontend import ui
 from frontend.services import agents_with_artifacts
 
-from valverde.document_processing.loaders import load_folder
-from valverde.tools import ToolContext, ToolError, get_tool, load_registry
+from anchorty.document_processing.loaders import load_folder
+from anchorty.tools import ToolContext, ToolError, get_tool, load_registry
 
 ui.header("Tool Registry", "The only actions a generated agent can take. Each tool has validated input/output schemas and permissions; the "
           "generator attaches a tool only when the requester's own words call for it.", "Platform")
@@ -23,9 +23,9 @@ for a in agents_with_artifacts():
 for spec in reg.values():
     net = ui.chip_html("network: " + ", ".join(spec.network_hosts), "warn") if spec.network else ui.chip_html("no network", "ok")
     csvb = ui.chip_html("reads agent CSVs only", "neutral") if spec.requires_csv_knowledge else ""
-    st.markdown(f"<div class='vv-card'><h4>{spec.name} <span class='vv-mono vv-muted'>{spec.id}</span></h4>{net} {csvb}"
-                f"<p style='margin:.5rem 0 .2rem'>{spec.description}</p><span class='vv-muted'>When to use: {spec.when_to_use}</span><br/>"
-                f"<span class='vv-muted'>Attached to: {', '.join(assignments.get(spec.id, [])) or 'no agents'}</span></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='anc-card'><h4>{spec.name} <span class='anc-mono anc-muted'>{spec.id}</span></h4>{net} {csvb}"
+                f"<p style='margin:.5rem 0 .2rem'>{spec.description}</p><span class='anc-muted'>When to use: {spec.when_to_use}</span><br/>"
+                f"<span class='anc-muted'>Attached to: {', '.join(assignments.get(spec.id, [])) or 'no agents'}</span></div>", unsafe_allow_html=True)
     with st.expander(f"Schemas and selection signals — {spec.id}"):
         a, b = st.columns(2)
         a.markdown("**Input schema**")

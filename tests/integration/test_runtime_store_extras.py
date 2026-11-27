@@ -5,17 +5,17 @@ import shutil
 
 import pytest
 
-from valverde.config.settings import OVERRIDABLE_FIELDS
-from valverde.document_processing import load_folder
-from valverde.llm.client import LLMClient
-from valverde.llm.fake import FakeProvider
-from valverde.persistence.store import Store
-from valverde.pipeline import BuildOptions, Factory
-from valverde.pipeline.extras import run_baseline, run_regression
-from valverde.pipeline.library import export_bundle_zip, import_bundle, seed_demos
-from valverde.runtime import AgentRuntime, RuntimeLoadError
-from valverde.schemas.agent import AgentDefinition, ToolBinding, ToolPermissions
-from valverde.utils.jsonx import read_json, write_json
+from anchorty.config.settings import OVERRIDABLE_FIELDS
+from anchorty.document_processing import load_folder
+from anchorty.llm.client import LLMClient
+from anchorty.llm.fake import FakeProvider
+from anchorty.persistence.store import Store
+from anchorty.pipeline import BuildOptions, Factory
+from anchorty.pipeline.extras import run_baseline, run_regression
+from anchorty.pipeline.library import export_bundle_zip, import_bundle, seed_demos
+from anchorty.runtime import AgentRuntime, RuntimeLoadError
+from anchorty.schemas.agent import AgentDefinition, ToolBinding, ToolPermissions
+from anchorty.utils.jsonx import read_json, write_json
 
 
 @pytest.fixture
@@ -76,10 +76,10 @@ def test_store_persistence_and_interrupted_runs(settings):
 def test_broken_storage_location_is_reported(tmp_path):
     blocker = tmp_path / "file_not_dir"
     blocker.write_text("x")
-    from valverde.persistence.store import StorageError
+    from anchorty.persistence.store import StorageError
 
     with pytest.raises(StorageError):
-        Store(blocker / "sub" / "valverde.db")
+        Store(blocker / "sub" / "anchorty.db")
 
 
 def test_secrets_are_not_ui_overridable():

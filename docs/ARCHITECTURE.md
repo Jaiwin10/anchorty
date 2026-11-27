@@ -1,4 +1,4 @@
-# VALVERDE architecture
+# ANCHORTY architecture
 
 This document explains how information travels through the factory, which component owns each decision, and why the
 design looks the way it does. The guiding principle: **the LLM proposes, deterministic code verifies.** Wherever a small
@@ -97,7 +97,7 @@ without calling the model (`refuse_when_no_evidence`).
 
 ## 5. Persistence and versions
 
-`data/valverde.db` (SQLite, WAL) holds:
+`data/anchorty.db` (SQLite, WAL) holds:
 - the agent library, definition versions with scores, and knowledge-base versions
 - runs and the audit event log
 - every LLM call (role, provider, model, tokens, latency, cached, fallback, errors)
@@ -110,12 +110,12 @@ files and imported into another installation; the hosted app seeds its library f
 ## 6. Example configuration
 
 ```dotenv
-VALVERDE_LLM_PROVIDER=groq
-VALVERDE_FALLBACK_PROVIDER=ollama
-VALVERDE_GENERATOR_MODEL=openai/gpt-oss-20b
-VALVERDE_AGENT_MODEL=openai/gpt-oss-20b
-VALVERDE_JUDGE_MODEL=qwen/qwen3.8-27b
-VALVERDE_RUN_TOKEN_BUDGET=400000
+ANCHORTY_LLM_PROVIDER=groq
+ANCHORTY_FALLBACK_PROVIDER=ollama
+ANCHORTY_GENERATOR_MODEL=openai/gpt-oss-20b
+ANCHORTY_AGENT_MODEL=openai/gpt-oss-20b
+ANCHORTY_JUDGE_MODEL=qwen/qwen3.8-27b
+ANCHORTY_RUN_TOKEN_BUDGET=400000
 ```
 
 For a complete generated definition, see any `demos/*/artifacts/agent_definition.json`. An abridged example:

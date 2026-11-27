@@ -5,11 +5,11 @@ import io
 import pymupdf
 import pytest
 
-from valverde.document_processing import chunk_documents, load_bytes
-from valverde.document_processing.profile import render_profiles
-from valverde.schemas.agent import ChunkingConfig
-from valverde.utils.jsonx import JsonExtractionError, extract_json
-from valverde.utils.text import fact_support, numbers, quote_in_text
+from anchorty.document_processing import chunk_documents, load_bytes
+from anchorty.document_processing.profile import render_profiles
+from anchorty.schemas.agent import ChunkingConfig
+from anchorty.utils.jsonx import JsonExtractionError, extract_json
+from anchorty.utils.text import fact_support, numbers, quote_in_text
 
 
 def test_numbers_canonical():

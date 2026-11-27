@@ -6,9 +6,9 @@ from frontend import ui
 from frontend.services import health, reload_configuration
 from pydantic import ValidationError
 
-from valverde.config import get_settings, save_overrides
-from valverde.llm.client import get_client
-from valverde.persistence import get_store
+from anchorty.config import get_settings, save_overrides
+from anchorty.llm.client import get_client
+from anchorty.persistence import get_store
 
 ui.header("Settings", "Model providers, retrieval defaults and factory limits. Secrets are read from the environment only and are never stored or shown.", "Platform")
 s = get_settings()

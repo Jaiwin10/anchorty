@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "valverde"
+name = "anchorty"
 version = "1.0.0"
 description = "Autonomous AI agent engineering platform: turns a brief and a document folder into a tested, optimised, deployable agent."
 readme = "README.md"
@@ -25,14 +25,14 @@ dependencies = [
 dev = ["pytest>=8", "ruff>=0.5"]
 
 [project.scripts]
-valverde = "valverde.cli:main"
+anchorty = "anchorty.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 markers = [
     "live: requires a reachable LLM provider (Groq key or local Ollama)",
     "network: requires internet access",

@@ -9,7 +9,7 @@ import streamlit as st
 from frontend import ui
 from frontend.services import agent_picker, factory, job_manager
 
-from valverde.pipeline.library import export_bundle_zip
+from anchorty.pipeline.library import export_bundle_zip
 
 ui.header("Reports", "The honest quality report for each agent, every artifact behind it, and the regression and human-baseline studies.", "Quality")
 agent = agent_picker()
@@ -56,18 +56,18 @@ def job_status(key: str) -> None:
 
 
 with tabs[2]:
-    st.markdown("When documents change, VALVERDE regenerates the agent from the same requirements and re-runs the **old frozen eval set**. "
+    st.markdown("When documents change, ANCHORTY regenerates the agent from the same requirements and re-runs the **old frozen eval set**. "
                 "Each broken case is classified as a real regression or as a test made stale by the document change.")
     job_status("reg_job")
     ups = st.file_uploader("Updated document set (all files)", accept_multiple_files=True, key="reg_up")
     if st.button("Run regression", disabled=not ups or not (art / "eval_set.json").exists()):
         f = factory()
-        tmp = Path(tempfile.mkdtemp(prefix="valverde_reg_"))
+        tmp = Path(tempfile.mkdtemp(prefix="anchorty_reg_"))
         for u in ups:
             (tmp / Path(u.name).name).write_bytes(u.getvalue())
 
         def task(agent_id=agent["id"], tmp=tmp):  # noqa: ANN001, ANN202
-            from valverde.pipeline.extras import run_regression
+            from anchorty.pipeline.extras import run_regression
 
             try:
                 return run_regression(f, agent_id, tmp)
@@ -88,11 +88,11 @@ with tabs[3]:
     up = st.file_uploader("Human-authored agent_definition.json", type=["json"], key="base_up")
     if st.button("Run comparison", disabled=up is None):
         f = factory()
-        tmp = Path(tempfile.mkdtemp(prefix="valverde_base_")) / "human.json"
+        tmp = Path(tempfile.mkdtemp(prefix="anchorty_base_")) / "human.json"
         tmp.write_bytes(up.getvalue())
 
         def task(agent_id=agent["id"], tmp=tmp):  # noqa: ANN001, ANN202
-            from valverde.pipeline.extras import run_baseline
+            from anchorty.pipeline.extras import run_baseline
 
             return run_baseline(f, agent_id, tmp)
 

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from valverde.persistence.store import Store
-from valverde.pipeline import BuildOptions, Factory
-from valverde.schemas.agent import AgentDefinition
-from valverde.schemas.evals import EvalSet
-from valverde.utils.jsonx import read_json
+from anchorty.persistence.store import Store
+from anchorty.pipeline import BuildOptions, Factory
+from anchorty.schemas.agent import AgentDefinition
+from anchorty.schemas.evals import EvalSet
+from anchorty.utils.jsonx import read_json
 
 
 def test_full_pipeline_offline(hr_docs, settings, store, sim_client, tmp_path):

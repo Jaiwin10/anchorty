@@ -4,7 +4,7 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
-from valverde.llm import (
+from anchorty.llm import (
     BudgetExceededError,
     ChatMessage,
     LLMAuthError,
@@ -13,11 +13,11 @@ from valverde.llm import (
     StructuredOutputError,
     run_scope,
 )
-from valverde.llm.client import LLMClient
-from valverde.llm.fake import FakeProvider
-from valverde.llm.groq import GroqProvider
-from valverde.llm.ollama import OllamaProvider
-from valverde.llm.ratelimit import RateLimiter, parse_duration
+from anchorty.llm.client import LLMClient
+from anchorty.llm.fake import FakeProvider
+from anchorty.llm.groq import GroqProvider
+from anchorty.llm.ollama import OllamaProvider
+from anchorty.llm.ratelimit import RateLimiter, parse_duration
 
 
 class Out(BaseModel):

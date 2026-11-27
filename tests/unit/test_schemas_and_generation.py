@@ -3,17 +3,17 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from valverde import __version__
-from valverde.document_processing import load_bytes
-from valverde.generator.tool_selection import select_tools
-from valverde.schemas.agent import (
+from anchorty import __version__
+from anchorty.document_processing import load_bytes
+from anchorty.generator.tool_selection import select_tools
+from anchorty.schemas.agent import (
     AgentDefinition,
     GenerationMeta,
     KnowledgeConfig,
     KnowledgeSource,
     PromptSection,
 )
-from valverde.schemas.requirements import ClarificationAnswer, IntakeAnalysis, Requirements, ToolNeed
+from anchorty.schemas.requirements import ClarificationAnswer, IntakeAnalysis, Requirements, ToolNeed
 
 
 def _definition(**over) -> dict:

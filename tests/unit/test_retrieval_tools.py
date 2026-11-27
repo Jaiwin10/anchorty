@@ -5,17 +5,17 @@ from datetime import datetime
 import httpx
 import pytest
 
-from valverde.document_processing import load_bytes
-from valverde.retrieval import KnowledgeIndex, Retriever
-from valverde.schemas.agent import (
+from anchorty.document_processing import load_bytes
+from anchorty.retrieval import KnowledgeIndex, Retriever
+from anchorty.schemas.agent import (
     ChunkingConfig,
     EmbeddingConfig,
     RetrievalConfig,
     ToolBinding,
     ToolPermissions,
 )
-from valverde.tools import ToolContext, ToolError, ToolExecutor, load_registry
-from valverde.tools.builtin import CalculatorTool, CsvLookupTool, CurrentDateTool, WeatherTool, safe_eval
+from anchorty.tools import ToolContext, ToolError, ToolExecutor, load_registry
+from anchorty.tools.builtin import CalculatorTool, CsvLookupTool, CurrentDateTool, WeatherTool, safe_eval
 
 DOCS = [
     load_bytes("leave.txt", b"ANNUAL LEAVE\n\nShore staff receive 24 days of annual leave.\n\nSICK LEAVE\n\nSick leave is 10 days per year."),

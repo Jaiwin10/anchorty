@@ -1,8 +1,11 @@
-# VALVERDE
+<p align="center"><img src="docs/brand/anchorty-mark.svg" width="72" alt="Anchorty anchor mark"></p>
 
-**Valverde is an autonomous AI agent engineering platform that transforms natural-language requirements and knowledge documents into tested, optimized, deployable AI agents.**
+<h1 align="center">ANCHORTY</h1>
+<p align="center"><em>Agents anchored in evidence.</em></p>
 
-Give it a one-paragraph brief and a folder of documents. Valverde interviews the requester, checks what the documents can
+**Anchorty is an autonomous AI agent engineering platform that transforms natural-language requirements and knowledge documents into tested, optimized, deployable AI agents.**
+
+Give it a one-paragraph brief and a folder of documents. Anchorty interviews the requester, checks what the documents can
 actually support, generates a declarative agent (system prompt, retrieval configuration, tools, output contract),
 writes its own evaluation set from the documents, judges the agent like a QA engineer, diagnoses every failure, applies
 targeted fixes for up to three iterations — and hands back a working agent with an honest quality report.
@@ -22,14 +25,14 @@ attacks the agent where the knowledge base is treacherous, and then scores its o
 
 | Assignment requirement | Where it lives | What makes it trustworthy |
 |---|---|---|
-| 1. Intake interviewer | `src/valverde/intake/` | ≤5 questions (schema-enforced); every unanswered question becomes a recorded assumption |
-| 2. Groundability guard | `src/valverde/grounding/` | LLM verdicts must quote the documents verbatim; unverifiable "supported" verdicts are downgraded; gaps become refusal boundaries |
-| 3. Agent generator | `src/valverde/generator/` | LLM drafts prose, the factory assembles a validated declarative definition (`extra="forbid"`, no executable content); tools pass an evidence gate |
-| 4. Eval generator | `src/valverde/evaluation/generator.py`, `prompts/eval_*.txt` | Every generated case is verified against its source passage; rejected cases are logged; never falls back to hand-written questions |
-| 5. Judge | `src/valverde/judging/` | Deterministic checks first; a different-family LLM judge only where needed; order-reversal re-check; calibration probes for verbosity bias and sensitivity |
-| 6. Critic–optimizer | `src/valverde/optimization/` | Four failure categories, targeted patches, frozen eval-set hash, revert on regression, answer-leak guard, hard cap of 3 iterations |
-| 7. Honest reporting | `src/valverde/reporting/` | Report opens with *what still fails and why*; readiness gate; judge reliability; costs |
-| 8. Runnable product | `src/valverde/runtime/`, `valverde chat`, Agent Runtime page | Loads any definition; verifies citations against retrieved evidence; enforces the tool allow-list |
+| 1. Intake interviewer | `src/anchorty/intake/` | ≤5 questions (schema-enforced); every unanswered question becomes a recorded assumption |
+| 2. Groundability guard | `src/anchorty/grounding/` | LLM verdicts must quote the documents verbatim; unverifiable "supported" verdicts are downgraded; gaps become refusal boundaries |
+| 3. Agent generator | `src/anchorty/generator/` | LLM drafts prose, the factory assembles a validated declarative definition (`extra="forbid"`, no executable content); tools pass an evidence gate |
+| 4. Eval generator | `src/anchorty/evaluation/generator.py`, `prompts/eval_*.txt` | Every generated case is verified against its source passage; rejected cases are logged; never falls back to hand-written questions |
+| 5. Judge | `src/anchorty/judging/` | Deterministic checks first; a different-family LLM judge only where needed; order-reversal re-check; calibration probes for verbosity bias and sensitivity |
+| 6. Critic–optimizer | `src/anchorty/optimization/` | Four failure categories, targeted patches, frozen eval-set hash, revert on regression, answer-leak guard, hard cap of 3 iterations |
+| 7. Honest reporting | `src/anchorty/reporting/` | Report opens with *what still fails and why*; readiness gate; judge reliability; costs |
+| 8. Runnable product | `src/anchorty/runtime/`, `anchorty chat`, Agent Runtime page | Loads any definition; verifies citations against retrieved evidence; enforces the tool allow-list |
 | 9. Two demonstrations | `demos/` | Full artifacts committed for an HR assistant and a ship-spares procurement assistant |
 
 Bonus features, all implemented: human requirements checkpoint, token budget with early stopping, regression mode,
@@ -61,7 +64,7 @@ flowchart LR
 **Roles, not models.** Every LLM call goes through a role (`generator`, `agent`, `judge`) that the router maps to a
 provider and model. By default the judge uses a *different model family* from the agent, to reduce self-preference.
 Providers: **Groq** (OpenAI-compatible, primary) and **Ollama** (local fallback). Adding a provider is one class with
-`chat()` and `health()` methods (`src/valverde/llm/`).
+`chat()` and `health()` methods (`src/anchorty/llm/`).
 
 **Rate limits are first-class.** A per-model sliding-window limiter (requests and tokens per minute) also reads Groq's
 `x-ratelimit-*` headers, honours `retry-after` on 429, backs off exponentially on transport/5xx errors, and falls back to
@@ -70,10 +73,10 @@ Ollama when a quota can't be waited out. Responses are cached in SQLite; every c
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the data flow, artifacts and design decisions.
 
 ```
-VALVERDE/
+ANCHORTY/
 ├── app.py                     Streamlit entry point
 ├── frontend/                  UI: pages, shared components, background job manager
-├── src/valverde/
+├── src/anchorty/
 │   ├── config/                settings (env + .env + UI overrides; secrets env-only)
 │   ├── llm/                   providers (Groq, Ollama), router, rate limiter, cache, budgets
 │   ├── document_processing/   loaders (PDF, DOCX, TXT/MD, CSV), chunker, profiles
@@ -124,7 +127,7 @@ Design notes and the concept selection are in [docs/UNDERTOW.md](docs/UNDERTOW.m
 Requirements: Python 3.11+, about 1 GB of disk for dependencies (no PyTorch), and either a Groq API key or Ollama.
 
 ```bash
-git clone https://github.com/Jaiwin10/valverde.git && cd valverde
+git clone https://github.com/Jaiwin10/anchorty.git && cd anchorty
 python3.12 -m venv .venv && source .venv/bin/activate      # or: uv venv --python 3.12
 pip install -r requirements-dev.txt
 cp .env.example .env                                         # then set GROQ_API_KEY=...
@@ -136,14 +139,14 @@ The first embedding call downloads the all-MiniLM-L6-v2 ONNX model (~80 MB) into
 
 **CLI**
 ```bash
-valverde health                                                      # providers, routes, storage
-valverde forge --brief-file demos/hr_assistant/brief.txt \
+anchorty health                                                      # providers, routes, storage
+anchorty forge --brief-file demos/hr_assistant/brief.txt \
                --docs demos/hr_assistant/documents --unattended      # build, test, optimise
-valverde chat <agent-id | bundle-dir>                                # talk to any generated agent
-valverde regress <agent-id> --docs demos/hr_assistant/documents_v2   # regression mode
-valverde baseline <agent-id> --definition demos/hr_assistant/human_baseline/agent_definition.json
+anchorty chat <agent-id | bundle-dir>                                # talk to any generated agent
+anchorty regress <agent-id> --docs demos/hr_assistant/documents_v2   # regression mode
+anchorty baseline <agent-id> --definition demos/hr_assistant/human_baseline/agent_definition.json
 ```
-(`pip install -e .` provides the `valverde` command; otherwise use `PYTHONPATH=src python -m valverde.cli ...`.)
+(`pip install -e .` provides the `anchorty` command; otherwise use `PYTHONPATH=src python -m anchorty.cli ...`.)
 
 ## Configuration
 
@@ -153,16 +156,16 @@ changed on the Settings page, which persists them to `data/settings.json`. API k
 | Variable | Default | Purpose |
 |---|---|---|
 | `GROQ_API_KEY` | — | Groq credentials (never committed; Streamlit Cloud: Secrets panel) |
-| `VALVERDE_LLM_PROVIDER` / `VALVERDE_FALLBACK_PROVIDER` | `groq` / `ollama` | primary provider and fallback |
-| `VALVERDE_GENERATOR_MODEL`, `VALVERDE_AGENT_MODEL` | `openai/gpt-oss-20b` | drafting, eval writing and optimisation; the agent itself |
-| `VALVERDE_JUDGE_MODEL` | `qwen/qwen3.8-27b` | judge — deliberately a different model family |
-| `VALVERDE_GROQ_RPM` / `VALVERDE_GROQ_TPM` | `30` / `8000` | client-side throttle per model (also adapts to response headers) |
-| `VALVERDE_OLLAMA_MODEL` | `qwen3:8b` | local model |
-| `VALVERDE_VECTOR_BACKEND` | `chroma` | `chroma` (persistent) or `numpy` |
-| `VALVERDE_RUN_TOKEN_BUDGET` | `400000` | hard token budget per factory run (stops early and says so) |
-| `VALVERDE_MAX_ITERATIONS` | `3` | optimisation iterations (capped at 3) |
-| `VALVERDE_PASS_THRESHOLD` | `0.85` | score *and* pass rate required to stop early |
-| `VALVERDE_MIN_EVAL_CASES` | `24` | target size of the generated eval set (minimum 20) |
+| `ANCHORTY_LLM_PROVIDER` / `ANCHORTY_FALLBACK_PROVIDER` | `groq` / `ollama` | primary provider and fallback |
+| `ANCHORTY_GENERATOR_MODEL`, `ANCHORTY_AGENT_MODEL` | `openai/gpt-oss-20b` | drafting, eval writing and optimisation; the agent itself |
+| `ANCHORTY_JUDGE_MODEL` | `qwen/qwen3.8-27b` | judge — deliberately a different model family |
+| `ANCHORTY_GROQ_RPM` / `ANCHORTY_GROQ_TPM` | `30` / `8000` | client-side throttle per model (also adapts to response headers) |
+| `ANCHORTY_OLLAMA_MODEL` | `qwen3:8b` | local model |
+| `ANCHORTY_VECTOR_BACKEND` | `chroma` | `chroma` (persistent) or `numpy` |
+| `ANCHORTY_RUN_TOKEN_BUDGET` | `400000` | hard token budget per factory run (stops early and says so) |
+| `ANCHORTY_MAX_ITERATIONS` | `3` | optimisation iterations (capped at 3) |
+| `ANCHORTY_PASS_THRESHOLD` | `0.85` | score *and* pass rate required to stop early |
+| `ANCHORTY_MIN_EVAL_CASES` | `24` | target size of the generated eval set (minimum 20) |
 
 ## Using the platform
 

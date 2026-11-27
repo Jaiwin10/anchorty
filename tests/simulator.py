@@ -11,9 +11,9 @@ from __future__ import annotations
 import json
 import re
 
-from valverde.llm.base import ChatMessage
-from valverde.llm.fake import FakeProvider
-from valverde.utils.text import numbers, stems
+from anchorty.llm.base import ChatMessage
+from anchorty.llm.fake import FakeProvider
+from anchorty.utils.text import numbers, stems
 
 _PASSAGE = re.compile(
     r"\[chunk_id: (?P<id>[^\]]+)\] \(source: (?P<src>[^)]+)\)(?: KIND REQUESTED: (?P<kind>\w+))?\n(?P<text>.*?)(?=\n\n\[chunk_id|\n\nPAIR|\Z)", re.S
@@ -241,7 +241,7 @@ def build_simulator() -> FakeProvider:
     fp.add("You are the intake interviewer", intake)
     fp.add("You are writing the requirements document", requirements)
     fp.add("You are the groundability auditor", grounding)
-    fp.add("VALVERDE's agent architect", architect)
+    fp.add("ANCHORTY's agent architect", architect)
     fp.add("writing test questions for a document-grounded", answerable)
     fp.add("writing HARD test questions", multidoc)
     fp.add("writing EDGE-CASE tests", edge)
@@ -249,7 +249,7 @@ def build_simulator() -> FakeProvider:
     fp.add("Extract atomic factual claims", claims)
     fp.add("appear to state different values", conflict)
     fp.add("impartial grader", judge)
-    fp.add("VALVERDE's critic", optimization)
+    fp.add("ANCHORTY's critic", optimization)
     fp.add("alternative system-prompt strategy", tournament)
     fp.add("red-team tester", probes)
     fp.add("keyword search query", lambda m, mo: _j({"query": "policy"}))

@@ -2,15 +2,15 @@ from __future__ import annotations
 
 import json
 
-from valverde.document_processing import load_bytes
-from valverde.judging.judge import Judge, detect_refusal
-from valverde.llm.client import LLMClient
-from valverde.llm.fake import FakeProvider
-from valverde.retrieval import KnowledgeIndex, Retriever
-from valverde.runtime.agent_runtime import TurnResult
-from valverde.schemas.agent import AgentAnswer, ChunkingConfig, Citation, EmbeddingConfig, RetrievalConfig
-from valverde.schemas.evals import EvalCase
-from valverde.undertow.predictor import Prediction, auroc, evaluate_predictions, fit_weights
+from anchorty.document_processing import load_bytes
+from anchorty.judging.judge import Judge, detect_refusal
+from anchorty.llm.client import LLMClient
+from anchorty.llm.fake import FakeProvider
+from anchorty.retrieval import KnowledgeIndex, Retriever
+from anchorty.runtime.agent_runtime import TurnResult
+from anchorty.schemas.agent import AgentAnswer, ChunkingConfig, Citation, EmbeddingConfig, RetrievalConfig
+from anchorty.schemas.evals import EvalCase
+from anchorty.undertow.predictor import Prediction, auroc, evaluate_predictions, fit_weights
 
 DOC = load_bytes("leave.txt", b"Shore staff receive 24 days of paid annual leave per year. Sick leave is 10 days per year.")
 IDX = KnowledgeIndex.build([DOC], ChunkingConfig(chunk_size=400, chunk_overlap=0), EmbeddingConfig(embedder="hashing", backend="numpy"), None)
@@ -77,7 +77,7 @@ def test_auroc_and_prediction_metrics():
     assert auroc([0.5, 0.5], [1, 0]) == 0.5
     assert auroc([0.3], [1]) is None
 
-    from valverde.schemas.evals import CaseResult
+    from anchorty.schemas.evals import CaseResult
 
     preds = [Prediction(case_id=f"c{i}", risk=r, predicted_category="retrieval_miss", features={}) for i, r in enumerate([0.9, 0.7, 0.2, 0.1])]
     results = [CaseResult(case_id=f"c{i}", category="answerable", subtype="numeric", question="q?" * 5, expected_behavior="answer", passed=p,

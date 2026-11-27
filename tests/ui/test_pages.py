@@ -17,18 +17,18 @@ def ui_env(tmp_path_factory):
     import conftest as C
     from simulator import build_simulator
 
-    from valverde.config import Settings, get_settings, reset_settings_cache
-    from valverde.llm import client as client_mod
-    from valverde.llm.client import LLMClient
-    from valverde.persistence.store import Store
-    from valverde.pipeline import BuildOptions, Factory
+    from anchorty.config import Settings, get_settings, reset_settings_cache
+    from anchorty.llm import client as client_mod
+    from anchorty.llm.client import LLMClient
+    from anchorty.persistence.store import Store
+    from anchorty.pipeline import BuildOptions, Factory
 
     tmp = tmp_path_factory.mktemp("ui")
     data = tmp / "data"
-    saved = {k: os.environ.get(k) for k in ("VALVERDE_DATA_DIR", "VALVERDE_EMBEDDER", "VALVERDE_VECTOR_BACKEND", "VALVERDE_LLM_PROVIDER",
-                                            "VALVERDE_FALLBACK_PROVIDER", "OLLAMA_BASE_URL")}
-    os.environ.update({"VALVERDE_DATA_DIR": str(data), "VALVERDE_EMBEDDER": "hashing", "VALVERDE_VECTOR_BACKEND": "numpy",
-                       "VALVERDE_LLM_PROVIDER": "ollama", "VALVERDE_FALLBACK_PROVIDER": "none", "OLLAMA_BASE_URL": "http://127.0.0.1:9"})
+    saved = {k: os.environ.get(k) for k in ("ANCHORTY_DATA_DIR", "ANCHORTY_EMBEDDER", "ANCHORTY_VECTOR_BACKEND", "ANCHORTY_LLM_PROVIDER",
+                                            "ANCHORTY_FALLBACK_PROVIDER", "OLLAMA_BASE_URL")}
+    os.environ.update({"ANCHORTY_DATA_DIR": str(data), "ANCHORTY_EMBEDDER": "hashing", "ANCHORTY_VECTOR_BACKEND": "numpy",
+                       "ANCHORTY_LLM_PROVIDER": "ollama", "ANCHORTY_FALLBACK_PROVIDER": "none", "OLLAMA_BASE_URL": "http://127.0.0.1:9"})
     reset_settings_cache()
     data.mkdir(parents=True, exist_ok=True)
     s = Settings(data_dir=data, embedder="hashing", vector_backend="numpy", min_eval_cases=20, llm_cache=False,

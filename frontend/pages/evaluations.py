@@ -7,7 +7,7 @@ import streamlit as st
 from frontend import ui
 from frontend.services import agent_picker
 
-from valverde.schemas.evals import EvalRun, EvalSet
+from anchorty.schemas.evals import EvalRun, EvalSet
 
 ui.header("Evaluations", "The frozen, auto-generated test set for each agent and how every case was scored - evidence, expected facts and the judge's reasoning.", "Quality")
 agent = agent_picker()
@@ -86,7 +86,7 @@ if r:
         st.markdown("**Expected facts**")
         for fc in r.fact_checks:
             mark = "✓" if fc.covered else "✗"
-            st.markdown(f"{mark} {fc.fact}  \n<span class='vv-muted'>deterministic {fc.deterministic_support:.2f} · judge {fc.judge_status}"
+            st.markdown(f"{mark} {fc.fact}  \n<span class='anc-muted'>deterministic {fc.deterministic_support:.2f} · judge {fc.judge_status}"
                         + (" (quote verified)" if fc.judge_quote_verified else "") + "</span>", unsafe_allow_html=True)
         if not r.fact_checks and case.expected_facts:
             for fct in case.expected_facts:
@@ -109,7 +109,7 @@ if r:
                 ui.quote(ci.quote or "(no quote)", f"{ci.source} {ci.chunk_id or ''}")
         else:
             st.error(r.runtime_error or "no answer")
-        st.markdown(f"<span class='vv-muted'>grounded {r.grounded} · citations valid {r.citations_valid} · expected source retrieved "
+        st.markdown(f"<span class='anc-muted'>grounded {r.grounded} · citations valid {r.citations_valid} · expected source retrieved "
                     f"{r.expected_source_retrieved} · unsupported numbers {r.unsupported_numbers or 'none'}</span>", unsafe_allow_html=True)
         if r.judge:
             with st.expander("Judge verdict"):

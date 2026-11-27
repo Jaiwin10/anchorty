@@ -5,11 +5,11 @@ import streamlit as st
 from frontend import ui
 from frontend.services import agent_paths, health
 
-from valverde.config import get_settings
-from valverde.llm.client import get_client
-from valverde.persistence import get_store
+from anchorty.config import get_settings
+from anchorty.llm.client import get_client
+from anchorty.persistence import get_store
 
-ui.header("Overview", "Everything the factory has built, tested and learned - computed live from the agent library and audit log.", "VALVERDE")
+ui.header("Overview", "Everything the factory has built, tested and learned - computed live from the agent library and audit log.", "ANCHORTY")
 
 store = get_store()
 settings = get_settings()
@@ -39,7 +39,7 @@ with right:
     hs = health()
     for h in hs:
         tone = "ok" if h["reachable"] else ("bad" if h["provider"] == settings.llm_provider else "warn")
-        st.markdown(f"{ui.chip_html(h['provider'], tone)} &nbsp; <span class='vv-muted'>{h['detail']}</span>", unsafe_allow_html=True)
+        st.markdown(f"{ui.chip_html(h['provider'], tone)} &nbsp; <span class='anc-muted'>{h['detail']}</span>", unsafe_allow_html=True)
     if not any(h["reachable"] for h in hs):
         st.error("No language model is reachable. Add GROQ_API_KEY (see Settings) or start Ollama locally.")
     st.caption(" · ".join(f"{role}: {chain[0]}" for role, chain in get_client().describe_routes().items()))
@@ -53,7 +53,7 @@ with right:
         ui.empty("No activity yet", "Create an agent to see the factory's audit trail here.")
     for e in reversed(events):
         tone = {"error": "bad", "warning": "warn", "success": "ok", "stage": "accent"}.get(e["level"], "neutral")
-        st.markdown(f"{ui.chip_html(e['stage'], tone)} <span class='vv-muted'>{ui.ago(e['ts'])}</span><br/>{e['message']}", unsafe_allow_html=True)
+        st.markdown(f"{ui.chip_html(e['stage'], tone)} <span class='anc-muted'>{ui.ago(e['ts'])}</span><br/>{e['message']}", unsafe_allow_html=True)
 
 with left:
     st.subheader("Recent agents")
@@ -79,8 +79,8 @@ with left:
         shown += 1
         fb = ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in sc["final_failure_breakdown"].items()) or "no failures"
         st.markdown(
-            f"<div class='vv-card'><h4>{a['name']} {ui.readiness_html(sc['readiness']['status'])}</h4>"
-            f"<span class='vv-muted'>{sc['eval_cases']} generated cases · {len(sc['iterations'])} evaluation pass(es) · "
+            f"<div class='anc-card'><h4>{a['name']} {ui.readiness_html(sc['readiness']['status'])}</h4>"
+            f"<span class='anc-muted'>{sc['eval_cases']} generated cases · {len(sc['iterations'])} evaluation pass(es) · "
             f"score {ui.score(sc['initial_score'])} → <b>{ui.score(sc['final_score'])}</b> · pass rate {ui.pct(sc['final_pass_rate'])} · {fb}</span></div>",
             unsafe_allow_html=True,
         )

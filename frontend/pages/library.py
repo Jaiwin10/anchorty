@@ -9,9 +9,9 @@ import pandas as pd
 import streamlit as st
 from frontend import ui
 
-from valverde.persistence import get_store
-from valverde.pipeline.library import export_bundle_zip
-from valverde.schemas.agent import AgentDefinition
+from anchorty.persistence import get_store
+from anchorty.pipeline.library import export_bundle_zip
+from anchorty.schemas.agent import AgentDefinition
 
 ui.header("Agent Library", "Every agent the factory has produced, with its definition history, knowledge base and audit trail.", "Factory")
 store = get_store()

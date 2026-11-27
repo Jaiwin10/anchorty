@@ -5,7 +5,7 @@
 
 ## 1. Concept selection
 
-Five technically distinct ideas were considered for VALVERDE's signature capability. Each was scored 1–5 on originality,
+Five technically distinct ideas were considered for ANCHORTY's signature capability. Each was scored 1–5 on originality,
 technical depth, feasibility within the assignment's constraints (small open models, free-tier rate limits), usefulness to
 an agent engineer, demonstration value, and how tightly it integrates with the nine required modules.
 

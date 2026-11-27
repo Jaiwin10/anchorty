@@ -4,9 +4,9 @@ import streamlit as st
 from frontend import ui
 from frontend.services import agent_picker
 
-from valverde.llm import LLMError
-from valverde.llm.client import get_client
-from valverde.runtime import AgentRuntime, RuntimeLoadError
+from anchorty.llm import LLMError
+from anchorty.llm.client import get_client
+from anchorty.runtime import AgentRuntime, RuntimeLoadError
 
 ui.header("Agent Runtime", "Talk to any generated agent. It loads only its own definition, documents and tools - exactly as it would in production.", "Factory")
 
@@ -49,7 +49,7 @@ with st.sidebar:
 
 if not history:
     topics = ", ".join(d.supported_topics[:6])
-    st.markdown(f"<div class='vv-card'><h4>{d.name}</h4><span class='vv-muted'>{d.purpose}<br/>Ask about: {topics or 'its documents'}."
+    st.markdown(f"<div class='anc-card'><h4>{d.name}</h4><span class='anc-muted'>{d.purpose}<br/>Ask about: {topics or 'its documents'}."
                 f" It cites every fact and declines what its documents do not cover.</span></div>", unsafe_allow_html=True)
 
 
@@ -57,7 +57,7 @@ def render_answer(m: dict) -> None:
     st.markdown(m["content"])
     meta = m.get("meta") or {}
     if meta.get("refused"):
-        st.markdown(ui.chip_html("declined", "warn") + f" <span class='vv-muted'>{meta.get('refusal_reason') or ''}</span>", unsafe_allow_html=True)
+        st.markdown(ui.chip_html("declined", "warn") + f" <span class='anc-muted'>{meta.get('refusal_reason') or ''}</span>", unsafe_allow_html=True)
     if meta.get("citations"):
         with st.expander(f"Sources ({len(meta['citations'])})"):
             for c in meta["citations"]:

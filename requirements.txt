@@ -1,4 +1,4 @@
-# Runtime dependencies for VALVERDE (also used by Streamlit Community Cloud).
+# Runtime dependencies for ANCHORTY (also used by Streamlit Community Cloud).
 # Kept deliberately small: no PyTorch. Embeddings run on ONNX Runtime via ChromaDB.
 streamlit==1.67.0
 pydantic==2.14.4

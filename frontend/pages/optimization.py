@@ -51,8 +51,8 @@ for it in log["iterations"]:
     with b:
         st.markdown("**Targeted changes**")
         for ch in it["changes"]:
-            st.markdown(f"`{ch['path']}` <span class='vv-muted'>({ch['component']})</span>", unsafe_allow_html=True)
-            st.markdown(f"{ch['reason']}  \n<span class='vv-muted'>targets {', '.join(ch['addresses_cases'][:8])}</span>", unsafe_allow_html=True)
+            st.markdown(f"`{ch['path']}` <span class='anc-muted'>({ch['component']})</span>", unsafe_allow_html=True)
+            st.markdown(f"{ch['reason']}  \n<span class='anc-muted'>targets {', '.join(ch['addresses_cases'][:8])}</span>", unsafe_allow_html=True)
             with st.expander("before → after"):
                 st.code(f"BEFORE:\n{ch['before']}\n\nAFTER:\n{ch['after']}", language="text", wrap_lines=True)
     if it.get("fixed_cases") or it.get("regressed_cases"):

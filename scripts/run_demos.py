@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from valverde.pipeline import BuildOptions, Factory  # noqa: E402
+from anchorty.pipeline import BuildOptions, Factory  # noqa: E402
 
 DEMOS = ["hr_assistant", "procurement_assistant"]
 

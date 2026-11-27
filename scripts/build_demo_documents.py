@@ -15,7 +15,7 @@ import docx
 import pymupdf
 
 ROOT = Path(__file__).resolve().parents[1]
-FOOTER = "Synthetic document created for the VALVERDE demonstration. All names and figures are fictional."
+FOOTER = "Synthetic document created for the ANCHORTY demonstration. All names and figures are fictional."
 
 CSS = """
 body { font-family: sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2320; }

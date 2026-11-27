@@ -7,13 +7,13 @@ import streamlit as st
 from frontend import ui
 from frontend.services import ROOT, factory, job_manager
 
-from valverde.document_processing.loaders import SUPPORTED_EXTENSIONS, load_bytes
-from valverde.intake.interviewer import answers_from_defaults
-from valverde.llm import LLMError
-from valverde.pipeline import STAGE_LABELS, STAGES, BuildOptions, FactoryError, Workspace
-from valverde.schemas.requirements import GroundingReport, IntakeAnalysis, Requirements
+from anchorty.document_processing.loaders import SUPPORTED_EXTENSIONS, load_bytes
+from anchorty.intake.interviewer import answers_from_defaults
+from anchorty.llm import LLMError
+from anchorty.pipeline import STAGE_LABELS, STAGES, BuildOptions, FactoryError, Workspace
+from anchorty.schemas.requirements import GroundingReport, IntakeAnalysis, Requirements
 
-ui.header("Create Agent", "Describe the assistant you need and give it the documents it may use. VALVERDE interviews you, checks what the "
+ui.header("Create Agent", "Describe the assistant you need and give it the documents it may use. ANCHORTY interviews you, checks what the "
           "documents can actually support, then builds, tests and improves the agent - with every decision on record.", "Factory")
 
 S = st.session_state
@@ -37,9 +37,9 @@ def fail(msg: str) -> None:
 def steps_bar(active: int) -> None:
     labels = ["Brief & documents", "Clarifying questions", "Requirements checkpoint", "Build, test & optimise"]
     html = "".join(
-        f'<span class="vv-step {"now" if i + 1 == active else ("done" if i + 1 < active else "")}">{i + 1}. {lab}</span>' for i, lab in enumerate(labels)
+        f'<span class="anc-step {"now" if i + 1 == active else ("done" if i + 1 < active else "")}">{i + 1}. {lab}</span>' for i, lab in enumerate(labels)
     )
-    st.markdown(f'<div class="vv-steps">{html}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="anc-steps">{html}</div>', unsafe_allow_html=True)
 
 
 def demo_sets() -> dict[str, str]:
@@ -129,7 +129,7 @@ if S["ca_step"] == 1:
 # ------------------------------------------------------------------------------------------- step 2
 elif S["ca_step"] == 2:
     analysis = IntakeAnalysis.model_validate(S["ca_analysis"])
-    st.markdown(f"**What VALVERDE understood:** {analysis.understood_purpose}  \n**Likely audience:** {analysis.audience_guess}")
+    st.markdown(f"**What ANCHORTY understood:** {analysis.understood_purpose}  \n**Likely audience:** {analysis.audience_guess}")
     if analysis.ambiguities:
         st.markdown("**Open points it noticed:** " + "; ".join(analysis.ambiguities))
     provided: dict[str, str] = {}
@@ -256,12 +256,12 @@ elif S["ca_step"] == 4:
             if s not in seen and s != current:
                 continue
             cls = "err" if status == "failed" and s == current else ("now" if s == current and status == "running" else "done")
-            chips.append(f'<span class="vv-step {cls}">{STAGE_LABELS[s]}</span>')
-        st.markdown(f'<div class="vv-steps">{"".join(chips) or "<span class=vv-muted>starting…</span>"}</div>', unsafe_allow_html=True)
+            chips.append(f'<span class="anc-step {cls}">{STAGE_LABELS[s]}</span>')
+        st.markdown(f'<div class="anc-steps">{"".join(chips) or "<span class=anc-muted>starting…</span>"}</div>', unsafe_allow_html=True)
         prog = [e for e in events if e["level"] == "progress"]
         if status == "running":
             last = prog[-1]["message"] if prog else ""
-            st.markdown(f"**{STAGE_LABELS.get(current, current or 'Starting')}** {ui.chip_html('running', 'accent')}  \n<span class='vv-muted'>{last}</span>", unsafe_allow_html=True)
+            st.markdown(f"**{STAGE_LABELS.get(current, current or 'Starting')}** {ui.chip_html('running', 'accent')}  \n<span class='anc-muted'>{last}</span>", unsafe_allow_html=True)
         notable = [e for e in events if e["level"] not in ("progress", "stage")][-8:]
         for e in reversed(notable):
             tone = {"error": "bad", "warning": "warn", "success": "ok"}.get(e["level"], "neutral")

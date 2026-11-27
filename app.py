@@ -1,4 +1,4 @@
-"""VALVERDE - Streamlit entry point.
+"""ANCHORTY - Streamlit entry point.
 
 Local:   streamlit run app.py
 Hosted:  Streamlit Community Cloud runs this file; secrets come from the app's Secrets panel.
@@ -16,13 +16,13 @@ sys.path.insert(0, str(ROOT))
 
 import streamlit as st  # noqa: E402
 
-st.set_page_config(page_title="VALVERDE", page_icon="◆", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Anchorty · Agent engineering", page_icon=":material/anchor:", layout="wide", initial_sidebar_state="expanded")
 
-# Streamlit Cloud secrets -> environment (read by valverde.config). Only known keys are copied; nothing is written to disk.
+# Streamlit Cloud secrets -> environment (read by anchorty.config). Only known keys are copied; nothing is written to disk.
 _SECRET_KEYS = (
-    "GROQ_API_KEY", "GROQ_BASE_URL", "VALVERDE_LLM_PROVIDER", "VALVERDE_FALLBACK_PROVIDER", "VALVERDE_GENERATOR_MODEL",
-    "VALVERDE_AGENT_MODEL", "VALVERDE_JUDGE_MODEL", "VALVERDE_GROQ_RPM", "VALVERDE_GROQ_TPM", "OLLAMA_BASE_URL",
-    "VALVERDE_VECTOR_BACKEND", "VALVERDE_EMBEDDER", "VALVERDE_DATA_DIR", "VALVERDE_RUN_TOKEN_BUDGET", "VALVERDE_MIN_EVAL_CASES",
+    "GROQ_API_KEY", "GROQ_BASE_URL", "ANCHORTY_LLM_PROVIDER", "ANCHORTY_FALLBACK_PROVIDER", "ANCHORTY_GENERATOR_MODEL",
+    "ANCHORTY_AGENT_MODEL", "ANCHORTY_JUDGE_MODEL", "ANCHORTY_GROQ_RPM", "ANCHORTY_GROQ_TPM", "OLLAMA_BASE_URL",
+    "ANCHORTY_VECTOR_BACKEND", "ANCHORTY_EMBEDDER", "ANCHORTY_DATA_DIR", "ANCHORTY_RUN_TOKEN_BUDGET", "ANCHORTY_MIN_EVAL_CASES",
 )
 try:
     for _k in _SECRET_KEYS:

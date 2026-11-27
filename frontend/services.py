@@ -10,11 +10,11 @@ from pathlib import Path
 
 import streamlit as st
 
-from valverde.config import get_settings, reset_settings_cache
-from valverde.llm.client import get_client, reset_client
-from valverde.persistence.store import get_store
-from valverde.pipeline import BuildOptions, Factory, Workspace
-from valverde.schemas.requirements import GroundingReport, Requirements
+from anchorty.config import get_settings, reset_settings_cache
+from anchorty.llm.client import get_client, reset_client
+from anchorty.persistence.store import get_store
+from anchorty.pipeline import BuildOptions, Factory, Workspace
+from anchorty.schemas.requirements import GroundingReport, Requirements
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -57,7 +57,7 @@ class JobManager:
                 if job.kind == "build":
                     store.update_agent(job.agent_id, status="failed")
 
-        job.thread = threading.Thread(target=runner, name=f"valverde-{job.kind}-{job.run_id}", daemon=True)
+        job.thread = threading.Thread(target=runner, name=f"anchorty-{job.kind}-{job.run_id}", daemon=True)
         with self._lock:
             self.jobs[job.run_id] = job
         job.thread.start()
@@ -90,7 +90,7 @@ def job_manager() -> JobManager:
 @st.cache_resource(show_spinner=False)
 def _bootstrap() -> dict:
     """Runs once per server process: mark runs orphaned by a restart, seed demo agents into an empty library."""
-    from valverde.pipeline.library import seed_demos
+    from anchorty.pipeline.library import seed_demos
 
     settings = get_settings()
     store = get_store(settings.db_path)

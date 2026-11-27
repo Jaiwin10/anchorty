@@ -1,4 +1,4 @@
-# Deploying VALVERDE on Streamlit Community Cloud
+# Deploying ANCHORTY on Streamlit Community Cloud
 
 The repository is deployment-ready: the entry point is `app.py`, dependencies are in `requirements.txt` (no PyTorch),
 and the theme is in `.streamlit/config.toml`. The hosted app uses **Groq** for all model calls. Ollama runs on your own
@@ -6,21 +6,21 @@ machine and is not reachable from the cloud.
 
 ## One-time steps (need your Streamlit / GitHub login)
 
-1. Open https://share.streamlit.io and sign in with the GitHub account that owns `Jaiwin10/valverde`.
+1. Open https://share.streamlit.io and sign in with the GitHub account that owns `Jaiwin10/anchorty`.
    Because the repository is private, grant Streamlit access to private repositories when asked.
 2. Click **Create app**, then deploy from GitHub. The *app* can be public or private; the code stays private either way.
-   - Repository: `Jaiwin10/valverde`
+   - Repository: `Jaiwin10/anchorty`
    - Branch: `main`
    - Main file path: `app.py`
-   - App URL: choose a subdomain, e.g. `valverde`
+   - App URL: choose a subdomain, e.g. `anchorty`
 3. Open **Advanced settings**:
    - Python version: **3.12**
    - Secrets — paste this TOML:
      ```toml
      GROQ_API_KEY = "your-groq-key"
-     VALVERDE_LLM_PROVIDER = "groq"
-     VALVERDE_FALLBACK_PROVIDER = "none"
-     VALVERDE_RUN_TOKEN_BUDGET = "350000"
+     ANCHORTY_LLM_PROVIDER = "groq"
+     ANCHORTY_FALLBACK_PROVIDER = "none"
+     ANCHORTY_RUN_TOKEN_BUDGET = "350000"
      ```
      `deployment/secrets.toml.example` lists every optional key.
 4. Click **Deploy**. The first build installs dependencies (a few minutes). The first page load downloads the
@@ -30,7 +30,7 @@ machine and is not reachable from the cloud.
 
 | Concern | Behaviour on Community Cloud |
 |---|---|
-| Model provider | Groq only. `VALVERDE_FALLBACK_PROVIDER = "none"` avoids a pointless attempt to reach a local Ollama |
+| Model provider | Groq only. `ANCHORTY_FALLBACK_PROVIDER = "none"` avoids a pointless attempt to reach a local Ollama |
 | Storage | Ephemeral. Every cold start re-seeds the library from `demos/`. Agents built in the cloud are lost on restart, so export them as bundles from the Library page |
 | Vector store | ChromaDB persists inside the container for its lifetime. If it cannot start, the app falls back to the in-memory NumPy store and logs a warning |
 | Long builds | A factory run continues in a background thread while the browser tab is open; the page shows live stage progress |

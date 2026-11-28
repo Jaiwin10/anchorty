@@ -55,6 +55,8 @@ class Conflict(BaseModel):
     verdict: str = "candidate"
     explanation: str = ""
     user_question: str = ""
+    scope_quotes: dict[str, str] = Field(default_factory=dict)
+    downgraded: bool = False
 
 
 class DistractorPair(BaseModel):
@@ -234,11 +236,30 @@ def find_conflict_candidates(claims: list[Claim], limit: int = 12) -> list[Confl
     return candidates
 
 
-def adjudicate(conflicts: list[Conflict], client: LLMClient) -> None:
+def _scope_is_proven(c: Conflict, passages: dict[str, str]) -> bool:
+    """A 'different_context' verdict stands only if every side's scope is quoted verbatim from its own passage
+    and the scopes actually differ. Otherwise the model inferred a context the documents never state."""
+    scopes = []
+    for cl in c.claims:
+        q = (c.scope_quotes.get(cl.claim_id) or "").strip()
+        if len(q.split()) < 2 or not quote_in_text(q, passages.get(cl.chunk_id, cl.quote)):
+            return False
+        scopes.append(stems(normalize(q)))
+    # "all shore staff" vs "Shore staff" is one group: scopes differ only if neither contains the other
+    return all(not (a <= b or b <= a) for a, b in itertools.combinations(scopes, 2))
+
+
+def adjudicate(conflicts: list[Conflict], client: LLMClient, passages: dict[str, str] | None = None) -> None:
+    """Classify numeric disagreements. The costs are asymmetric: a false 'contradiction' only makes the agent cite
+    both sources, while a false 'different_context' hides a real conflict. So 'different_context' must be proven
+    with verbatim scope quotes and is otherwise downgraded to 'contradiction'."""
     if not conflicts:
         return
+    passages = passages or {}
     block = "\n\n".join(
-        f"CANDIDATE {c.conflict_id}: subject '{c.subject}', attribute '{c.attribute}'\n" + "\n".join(f"  - {cl.source}: \"{cl.quote}\"" for cl in c.claims)
+        f"CANDIDATE {c.conflict_id}: subject '{c.subject}', attribute '{c.attribute}'\n" + "\n".join(
+            f"  - claim {cl.claim_id} ({cl.source}): \"{cl.quote}\"\n    full passage: \"{truncate(passages.get(cl.chunk_id, cl.quote), 900)}\""
+            for cl in c.claims)
         for c in conflicts
     )
     try:
@@ -254,6 +275,11 @@ def adjudicate(conflicts: list[Conflict], client: LLMClient) -> None:
             c.verdict = verdict if verdict in ("contradiction", "different_context", "same_value") else "candidate"
             c.explanation = str(it.get("explanation", ""))[:300]
             c.user_question = str(it.get("user_question", ""))[:300]
+            raw = it.get("scope_quotes")
+            c.scope_quotes = {str(k): str(v)[:200] for k, v in raw.items()} if isinstance(raw, dict) else {}
+            if c.verdict == "different_context" and not _scope_is_proven(c, passages):
+                c.verdict, c.downgraded = "contradiction", True
+                c.explanation = "[Downgraded from 'different_context': the documents do not state distinct scopes verbatim.] " + c.explanation
 
 
 def find_distractors(index: KnowledgeIndex, limit: int = 15) -> list[DistractorPair]:
@@ -287,7 +313,7 @@ def build_graph(index: KnowledgeIndex, client: LLMClient, max_text_chunks: int =
             e["sources"].append(c.source)
         e["claim_ids"].append(c.claim_id)
     conflicts = find_conflict_candidates(claims)
-    adjudicate(conflicts, client)
+    adjudicate(conflicts, client, {ch.chunk_id: ch.text for ch in index.chunks})
     g = KnowledgeGraph(claims=claims, entities=entities, conflicts=conflicts, distractors=find_distractors(index), extraction_report=report)
     g.stats = {
         "claims": len(claims),

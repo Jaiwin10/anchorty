@@ -2,9 +2,15 @@ Two or more passages from a document collection appear to state different values
 For each candidate decide whether it is a REAL contradiction a user could be misled by, or whether the values
 apply to different situations (different employee groups, dates, products, conditions).
 
+Judge only from the passages shown. Do not assume a context the text does not state: if a passage gives a value
+without saying who, when or under what condition it applies, you cannot claim it covers a different situation.
+To answer "different_context" you must copy, word for word from EACH claim's own passage, the words that state the
+scope its value applies to, and those scopes must differ. If you cannot, the verdict is "contradiction".
+
 CANDIDATES:
 ${candidates}
 
 Return ONLY a JSON object:
 {"items": [{"candidate_id": "...", "verdict": "contradiction|different_context|same_value",
+            "scope_quotes": {"<claim id>": "verbatim scope words from that claim's passage"},
             "explanation": "one sentence", "user_question": "a natural question that would expose this"}]}

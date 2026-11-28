@@ -23,7 +23,7 @@ from anchorty.pipeline import BuildOptions, Factory  # noqa: E402
 DEMOS = ["hr_assistant", "procurement_assistant"]
 
 
-def run(name: str, ablation: bool) -> None:
+def run(name: str, ablation: bool) -> bool:
     demo = ROOT / "demos" / name
     brief = (demo / "brief.txt").read_text(encoding="utf-8").strip()
     out = demo / "artifacts"
@@ -32,11 +32,15 @@ def run(name: str, ablation: bool) -> None:
     t0 = time.time()
     print(f"\n=== {name} ===\n{brief}\n")
     res = Factory().forge(brief, demo / "documents", BuildOptions(tournament=True, redteam=True, ablation=ablation, export_dir=out))
-    print(f"{name}: status={res.status} score={res.final_score:.3f} readiness={res.readiness} "
-          f"agent={res.agent_id} ({time.time() - t0:.0f}s)")
+    took = f"{time.time() - t0:.0f}s"
+    if res.final_score is None:
+        print(f"{name}: {res.status} - {res.message} ({took}); see {out / 'quality_report.md'}")
+        return False
+    print(f"{name}: status={res.status} score={res.final_score:.3f} readiness={res.readiness} agent={res.agent_id} ({took})")
+    return True
 
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    for n in args or DEMOS:
-        run(n, ablation="--ablation" in sys.argv)
+    results = [run(n, ablation="--ablation" in sys.argv) for n in args or DEMOS]
+    sys.exit(0 if all(results) else 1)

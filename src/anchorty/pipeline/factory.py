@@ -32,6 +32,7 @@ from anchorty.judging.judge import Judge
 from anchorty.llm import BudgetExceededError, LLMClient, LLMError, RunContext, get_client, run_scope
 from anchorty.optimization.optimizer import OptimizationLog, Optimizer, _set_section
 from anchorty.persistence.store import Store, get_store
+from anchorty.pipeline.halt import HALT_ERRORS, Halt, describe, render_halt_report
 from anchorty.reporting.report import build_scorecard, render_report
 from anchorty.retrieval import KnowledgeIndex, Retriever
 from anchorty.retrieval.index import index_fingerprint
@@ -235,7 +236,29 @@ class Factory:
     ) -> FactoryResult:
         ctx = self._ctx(run_id)
         with run_scope(ctx):
-            return self._build(ws, docs, req, grounding, run_id, opts, ctx)
+            try:
+                return self._build(ws, docs, req, grounding, run_id, opts, ctx)
+            except HALT_ERRORS as exc:
+                return self._halted(ws, run_id, req.agent_name, exc, opts)
+
+    def _halted(self, ws: Workspace, run_id: str, agent_name: str, exc: Exception, opts: BuildOptions) -> FactoryResult:
+        """Stop a run that lost its models before anything could be scored: keep what exists, explain, never raise."""
+        stage = self._ctx(run_id).stage
+        halt = describe(exc, stage)
+        finished = STAGES[: STAGES.index(stage)] if stage in STAGES else []
+        write_json(ws.artifact("run_halt.json"), {**halt.to_dict(), "finished_stages": finished})
+        ws.artifact("quality_report.md").write_text(render_halt_report(agent_name, halt, finished), encoding="utf-8")
+        self.store.update_agent(ws.agent_id, status=halt.status)
+        self._event(run_id, ws, stage, f"Run stopped: {halt.summary} {halt.retry_hint}", level="warning", data=halt.to_dict())
+        if opts.export_dir:
+            self.export(ws, Path(opts.export_dir))
+        return FactoryResult(ws.agent_id, halt.status, None, None, str(ws.artifacts_dir), halt.summary)
+
+    def _skip(self, run_id: str, ws: Workspace, stage: str, exc: Exception, halts: list[Halt]) -> Halt:
+        halt = describe(exc, stage)
+        halts.append(halt)
+        self._event(run_id, ws, stage, f"Skipped: {halt.summary}", level="warning", data=halt.to_dict())
+        return halt
 
     def _progress_cb(self, run_id: str, ws: Workspace, ctx: RunContext) -> Callable[[int, int, CaseResult], None]:
         def progress(i: int, n: int, r: CaseResult) -> None:
@@ -253,6 +276,7 @@ class Factory:
         analysis_idx = self.analysis_index(ws, docs)
         analysis_ret = Retriever(analysis_idx)
         progress = self._progress_cb(run_id, ws, ctx)
+        halts: list[Halt] = []  # stages skipped after the first scored pass; reported, never hidden
 
         # Undertow knowledge graph
         self._stage(run_id, ws, "undertow_graph")
@@ -322,8 +346,8 @@ class Factory:
                 write_json(ws.artifact("tournament.json"), tournament_report)
                 self._event(run_id, ws, "tournament", f"Winner: {tournament_report['winner']}",
                             data={"candidates": [(c["candidate"], c["score"]) for c in tournament_report["candidates"]]})
-            except BudgetExceededError:
-                self._event(run_id, ws, "tournament", "Skipped: token budget reached", level="warning")
+            except HALT_ERRORS as exc:
+                self._skip(run_id, ws, "tournament", exc, halts)
         definition.version = 1
         v1_path = ws.artifact("definitions", "agent_definition.v1.json")
         write_json(v1_path, definition)
@@ -370,8 +394,8 @@ class Factory:
                             "without_pass_rate": abl_run.pass_rate, "with_pass_rate": initial.pass_rate, "interventions": interventions}
                 write_json(ws.artifact("undertow", "ablation.json"), {**ablation, "results_without": abl_run.model_dump()})
                 self._event(run_id, ws, "ablation", f"Hardening effect on frozen eval set: {ablation['delta']:+.3f}")
-            except BudgetExceededError:
-                self._event(run_id, ws, "ablation", "Skipped: token budget reached", level="warning")
+            except HALT_ERRORS as exc:
+                self._skip(run_id, ws, "ablation", exc, halts)
 
         # Optimisation
         self._stage(run_id, ws, "optimization")
@@ -380,11 +404,12 @@ class Factory:
         status = "succeeded"
         try:
             final_def, final_rt, final_run, runs, opt_log = optimizer.optimize(definition, runtime, initial)
-        except BudgetExceededError:
+        except HALT_ERRORS as exc:
+            halt = self._skip(run_id, ws, "optimization", exc, halts)
             final_def, final_rt, final_run, runs = definition, runtime, initial, [initial]
             opt_log = OptimizationLog(max_iterations=self.settings.max_iterations, eval_set_hash=eval_set.frozen_hash, initial_score=initial.score,
-                                      final_score=initial.score, best_version=1, stop_reason="token budget exhausted")
-            status = "stopped_budget"
+                                      final_score=initial.score, best_version=1, stop_reason=f"stopped: {halt.summary}")
+            status = halt.status
         for r in runs[1:]:
             write_json(ws.artifact("eval_results", f"iteration_{r.iteration}.json"), r)
             self._event(run_id, ws, "evaluation", f"Evaluation pass complete: iteration {r.iteration} (v{r.agent_version}) score {r.score:.3f}")
@@ -405,9 +430,8 @@ class Factory:
                 redteam = rep.model_dump()
                 write_json(ws.artifact("undertow", "redteam.json"), rep)
                 self._event(run_id, ws, "redteam", f"{len(rep.probes)} probes, break rate {rep.break_rate:.0%}", data={"findings": rep.findings[:8]})
-            except BudgetExceededError:
-                self._event(run_id, ws, "redteam", "Skipped: token budget reached", level="warning")
-                status = "stopped_budget"
+            except HALT_ERRORS as exc:
+                status = self._skip(run_id, ws, "redteam", exc, halts).status
 
         self._stage(run_id, ws, "reporting")
         undertow = {"graph": graph.stats, "interventions": interventions, "weights_source": predictor.weights_source,
@@ -417,8 +441,12 @@ class Factory:
                   "fallback_used": ctx.fallback_used, "wall_clock_s": round(time.perf_counter() - t_start, 1)}
         scorecard = build_scorecard(final_def, eval_set, runs, final_run, opt_log.model_dump(), calibration, undertow, redteam, tournament_report,
                                     ablation, self.store.llm_usage(run_id), self.settings.pass_threshold, budget)
+        scorecard["skipped_stages"] = [h.to_dict() for h in halts]
         write_json(ws.artifact("scorecard.json"), scorecard)
         report = render_report(req, grounding, final_def, eval_set, final_run, scorecard, opt_log.model_dump(), gen_report.to_dict(), redteam)
+        if halts:
+            report += "\n## Stages that did not run\n" + "".join(
+                f"- **{h.stage}**: {h.summary} {h.retry_hint}\n" for h in halts)
         ws.artifact("quality_report.md").write_text(report, encoding="utf-8")
         readiness = scorecard["readiness"]["status"]
         self.store.update_agent(ws.agent_id, status="ready" if status == "succeeded" else status, current_version=final_def.version,
@@ -472,6 +500,10 @@ class Factory:
                 req = approve(req, grounding)
             result = self.phase_build(ws, docs, req, grounding, run_id, opts)
             self.store.finish_run(run_id, result.status, {"final_score": result.final_score, "readiness": result.readiness})
+            return result
+        except HALT_ERRORS as exc:  # intake/requirements lost their models; build-phase halts are handled in phase_build
+            result = self._halted(ws, run_id, "(not yet named)", exc, opts)
+            self.store.finish_run(run_id, result.status, {"halt": result.message})
             return result
         except Exception as exc:
             self.store.update_agent(ws.agent_id, status="failed")

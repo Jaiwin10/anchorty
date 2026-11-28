@@ -92,7 +92,11 @@ def cmd_forge(a: argparse.Namespace) -> int:
     res = f.forge(brief, Path(a.docs), opts, answers=answers,
                   ask=None if a.unattended else _ask_interactive,
                   approve=None if a.unattended else _approve_interactive)
-    print(f"\nAgent {res.agent_id}: status {res.status}, final score {res.final_score:.3f}, readiness {res.readiness}")
+    if res.final_score is None:
+        print(f"\nAgent {res.agent_id}: {res.status} - {res.message}")
+        print(f"Why, and what to do next: {Path(res.artifacts_dir) / 'quality_report.md'}")
+    else:
+        print(f"\nAgent {res.agent_id}: status {res.status}, final score {res.final_score:.3f}, readiness {res.readiness}")
     print(f"Artifacts: {res.artifacts_dir}")
     if a.export:
         print(f"Exported to: {a.export}")

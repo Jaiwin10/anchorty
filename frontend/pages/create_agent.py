@@ -282,12 +282,15 @@ elif S["ca_step"] == 4:
     else:
         stage_view()
         agent = f.store.get_agent(agent_id) or {}
-        if run.get("status") in ("succeeded", "stopped_budget"):
+        halt = ui.load_json(Workspace(agent_id, f.workspace(agent_id).root).artifact("run_halt.json"))
+        if halt:
+            st.warning(f"**Stopped during {halt['stage']}.** {halt['summary']}\n\n{halt['retry_hint']}")
+        elif run.get("status") in ("succeeded", "stopped_budget", "stopped_quota"):
             sc = ui.load_json(Workspace(agent_id, f.workspace(agent_id).root).artifact("scorecard.json")) or {}
             st.success(f"{agent.get('name')} is built. Final score {ui.score(agent.get('final_score'))} · readiness "
                        f"{(agent.get('readiness') or '').replace('_', ' ')} · {sc.get('eval_cases', '?')} generated test cases.")
-            if run.get("status") == "stopped_budget":
-                st.warning("The token budget ran out before every stage finished; the report says what was skipped.")
+            if run.get("status") in ("stopped_budget", "stopped_quota"):
+                st.warning("The models ran out before every stage finished; the report lists what was skipped and why.")
             S["selected_agent"] = agent_id
             c1, c2, c3, c4 = st.columns(4)
             if c1.button("Chat with the agent", type="primary"):

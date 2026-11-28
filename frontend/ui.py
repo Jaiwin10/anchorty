@@ -108,7 +108,7 @@ def chip(text: str, tone: str = "neutral") -> None:
 
 READINESS_TONE = {"ready": "ok", "ready_with_caveats": "warn", "not_ready": "bad"}
 STATUS_TONE = {"ready": "ok", "succeeded": "ok", "building": "accent", "running": "accent", "requirements": "neutral",
-               "drafting": "neutral", "failed": "bad", "interrupted": "bad", "stopped_budget": "warn"}
+               "drafting": "neutral", "failed": "bad", "interrupted": "bad", "stopped_budget": "warn", "stopped_quota": "warn"}
 
 
 def readiness_html(status: str | None) -> str:

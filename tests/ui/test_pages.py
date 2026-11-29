@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGES = ["overview", "create_agent", "library", "runtime", "evaluations", "optimization", "undertow", "reports", "tools", "settings_page"]
+PAGES = ["overview", "walkthrough", "create_agent", "library", "runtime", "evaluations", "optimization", "undertow", "reports", "tools", "settings_page"]
 
 
 @pytest.fixture(scope="module")
@@ -53,10 +53,28 @@ def ui_env(tmp_path_factory):
     reset_settings_cache()
 
 
-def _app(page: str):
-    from streamlit.testing.v1 import AppTest
+class _Page:
+    """Runs a page inside the real app shell (app.py: theme, sidebar, st.navigation), so page links and the shared
+    sidebar agent context behave exactly as in the browser."""
 
-    return AppTest.from_file(str(ROOT / "frontend" / "pages" / f"{page}.py"), default_timeout=90)
+    def __init__(self, page: str) -> None:
+        from streamlit.testing.v1 import AppTest
+
+        self.page = f"frontend/pages/{page}.py"
+        self.at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90)
+        self.session_state = self.at.session_state
+
+    def run(self):  # noqa: ANN201
+        self.at.switch_page(self.page)
+        self.at.run()
+        return self
+
+    def __getattr__(self, name: str):  # noqa: ANN204 - delegate element queries (button, chat_input, …) to AppTest
+        return getattr(self.at, name)
+
+
+def _app(page: str) -> _Page:
+    return _Page(page)
 
 
 @pytest.mark.parametrize("page", PAGES)

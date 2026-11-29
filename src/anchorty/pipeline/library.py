@@ -74,6 +74,33 @@ def seed_demos(demos_dir: Path, settings: Settings, store: Store) -> list[str]:
     return imported
 
 
+def import_bundle_zip(data: bytes, settings: Settings, store: Store, origin: str = "imported", max_bytes: int = 200_000_000) -> str:
+    """Import a bundle produced by export_bundle_zip. Members must stay inside the bundle (no absolute paths, no '..')
+    and the archive may not expand beyond max_bytes, so an uploaded zip cannot write outside its temporary folder."""
+    import tempfile
+
+    try:
+        zf = zipfile.ZipFile(BytesIO(data))
+    except zipfile.BadZipFile as exc:
+        raise BundleError("Not a zip archive") from exc
+    with zf, tempfile.TemporaryDirectory(prefix="anchorty_import_") as tmp:
+        total = 0
+        for m in zf.infolist():
+            p = Path(m.filename)
+            if p.is_absolute() or ".." in p.parts or m.filename.startswith(("/", "\\")):
+                raise BundleError(f"Unsafe path in archive: {m.filename}")
+            total += m.file_size
+            if total > max_bytes:
+                raise BundleError("Archive expands beyond the size limit")
+        zf.extractall(tmp)
+        root = Path(tmp)
+        if not (root / "artifacts").is_dir():  # tolerate a single wrapping folder
+            subs = [d for d in root.iterdir() if d.is_dir()]
+            if len(subs) == 1 and (subs[0] / "artifacts").is_dir():
+                root = subs[0]
+        return import_bundle(root, settings, store, origin=origin)
+
+
 def export_bundle_zip(agent_root: Path) -> bytes:
     buf = BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:

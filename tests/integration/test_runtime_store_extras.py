@@ -12,7 +12,13 @@ from anchorty.llm.fake import FakeProvider
 from anchorty.persistence.store import Store
 from anchorty.pipeline import BuildOptions, Factory
 from anchorty.pipeline.extras import run_baseline, run_regression
-from anchorty.pipeline.library import export_bundle_zip, import_bundle, seed_demos
+from anchorty.pipeline.library import (
+    BundleError,
+    export_bundle_zip,
+    import_bundle,
+    import_bundle_zip,
+    seed_demos,
+)
 from anchorty.runtime import AgentRuntime, RuntimeLoadError
 from anchorty.schemas.agent import AgentDefinition, ToolBinding, ToolPermissions
 from anchorty.utils.jsonx import read_json, write_json
@@ -122,3 +128,31 @@ def test_bundle_import_export_and_seed(built, settings, tmp_path):
     z = export_bundle_zip(fresh.agents_dir / res.agent_id)
     assert z[:2] == b"PK"
     assert import_bundle(bundle, fresh, s2) == res.agent_id
+
+    # the Library page's upload path: an exported zip imports into an empty workspace with its scores intact
+    other = settings.model_copy(update={"data_dir": tmp_path / "other"})
+    other.data_dir.mkdir()
+    s3 = Store(other.db_path)
+    assert import_bundle_zip(z, other, s3) == res.agent_id
+    assert s3.get_agent(res.agent_id)["final_score"] == s2.get_agent(res.agent_id)["final_score"]
+
+
+def test_bundle_zip_rejects_unsafe_archives(settings, tmp_path):
+    import io
+    import zipfile
+
+    def make(name: str) -> bytes:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr(name, "x")
+        return buf.getvalue()
+
+    store = Store(settings.db_path)
+    for bad in ("../escape.txt", "/etc/evil", "artifacts/../../escape.txt"):
+        with pytest.raises(BundleError, match="Unsafe path"):
+            import_bundle_zip(make(bad), settings, store)
+    with pytest.raises(BundleError, match="Not a zip"):
+        import_bundle_zip(b"not a zip", settings, store)
+    with pytest.raises(BundleError, match="agent_definition"):
+        import_bundle_zip(make("artifacts/readme.txt"), settings, store)
+    assert not (tmp_path.parent / "escape.txt").exists()

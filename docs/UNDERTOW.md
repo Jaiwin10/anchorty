@@ -34,7 +34,8 @@ chunks ──► claim extraction ──► verified claims ──► entity lin
              deterministic CSV)    occur in chunk)      ├─► contradiction candidates (deterministic: same subject+attribute,
                                                         │     disjoint numbers, different chunks) ──► LLM adjudication
                                                         │     ("different context" needs verbatim scope quotes from both sides,
-                                                        │      else it is downgraded to a confirmed contradiction)
+                                                        │      else it is downgraded to a confirmed contradiction;
+                                                        │      date/version-only scopes become "superseded" = confirmed)
 embeddings ──► pairwise similarity ≥ 0.80 with different numbers ──► distractor pairs
                                                         │
                     ┌───────────────────────────────────┴───────────────────────────┐

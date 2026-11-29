@@ -10,24 +10,31 @@ from anchorty.config import get_settings, save_overrides
 from anchorty.llm.client import get_client
 from anchorty.persistence import get_store
 
-ui.header("Settings", "Model providers, retrieval defaults and factory limits. Secrets are read from the environment only and are never stored or shown.", "Platform")
+ui.page_header("Settings", "Model providers and routing, retrieval defaults, evaluation thresholds and budgets. API keys are read from "
+               "the environment only: they are never stored, displayed or written to reports.", "Platform / Settings")
 s = get_settings()
 store = get_store()
 
-st.subheader("Providers")
-for h in health():
-    tone = "ok" if h["reachable"] else "bad"
-    st.markdown(f"{ui.chip_html(h['provider'], tone)} {h['detail']}", unsafe_allow_html=True)
+hs = health()
+ui.kpis([*((h["provider"], "reachable" if h["reachable"] else "unreachable", h["detail"][:60], "ok" if h["reachable"] else "bad") for h in hs),
+         ("Groq API key", "configured" if s.has_groq_key() else "not set", "value never shown", "ok" if s.has_groq_key() else "warn")])
+if not s.has_groq_key():
+    ui.callout("Local: add GROQ_API_KEY=… to the .env file in the project root and restart. Streamlit Community Cloud: App settings → "
+               "Secrets → GROQ_API_KEY = \"…\". Without a key, stored results stay browsable but building and chatting are disabled.",
+               "warn", "No Groq key")
+c1, c2 = st.columns([3, 1])
+c1.markdown("<span class='a-muted'>Routing (primary → fallback): " + " · ".join(f"{r}: <span class='a-mono'>{' → '.join(c)}</span>"
+            for r, c in get_client().describe_routes().items()) + "</span>", unsafe_allow_html=True)
+if c2.button("Re-check connections", use_container_width=True):
+    health.clear()
+    st.rerun()
+for h in hs:
     if h["models"]:
         with st.expander(f"{len(h['models'])} models available on {h['provider']}"):
             st.write(", ".join(h["models"]))
-st.markdown(f"Groq API key: {ui.chip_html('configured' if s.has_groq_key() else 'not set', 'ok' if s.has_groq_key() else 'warn')}", unsafe_allow_html=True)
-if not s.has_groq_key():
-    st.caption("Local: add GROQ_API_KEY to the .env file in the project root. Streamlit Cloud: App settings → Secrets → GROQ_API_KEY = \"...\". Then restart.")
-st.caption("Routing: " + " · ".join(f"{r}: {' → '.join(c)}" for r, c in get_client().describe_routes().items()))
 
 with st.form("settings"):
-    st.subheader("Models")
+    ui.section("Models", "the judge should be a different model family from the agent")
     a, b = st.columns(2)
     provider = a.selectbox("Primary provider", ["groq", "ollama"], index=["groq", "ollama"].index(s.llm_provider))
     fallback = b.selectbox("Fallback provider", ["ollama", "none"], index=["ollama", "none"].index(s.fallback_provider))
@@ -38,14 +45,14 @@ with st.form("settings"):
     oll_j = a.text_input("Ollama judge model", s.ollama_judge_model)
     rpm = b.number_input("Groq requests/min per model", 1, 10000, s.groq_rpm)
     tpm = a.number_input("Groq tokens/min per model", 500, 10_000_000, s.groq_tpm, step=500)
-    st.subheader("Retrieval defaults")
+    ui.section("Retrieval defaults", "used for new builds; the generator may tune them per agent")
     c1, c2, c3, c4, c5 = st.columns(5)
     emb = c1.selectbox("Embedder", ["onnx-minilm", "hashing"], index=["onnx-minilm", "hashing"].index(s.embedder))
     vec = c2.selectbox("Vector store", ["chroma", "numpy"], index=["chroma", "numpy"].index(s.vector_backend))
     size = c3.number_input("Chunk size", 200, 4000, s.default_chunk_size, step=50)
     overlap = c4.number_input("Chunk overlap", 0, 1000, s.default_chunk_overlap, step=10)
     topk = c5.number_input("Top-k", 1, 20, s.default_top_k)
-    st.subheader("Evaluation and budget")
+    ui.section("Evaluation and budget")
     d1, d2, d3, d4, d5 = st.columns(5)
     iters = d1.number_input("Max optimisation iterations", 0, 3, s.max_iterations)
     thr = d2.number_input("Pass threshold", 0.0, 1.0, float(s.pass_threshold), step=0.05)
@@ -70,7 +77,7 @@ with st.form("settings"):
         except (ValidationError, ValueError) as exc:
             st.error(f"Settings not saved: {exc}")
 
-st.subheader("Usage and cache")
+ui.section("Usage and cache", "every model call is recorded with tokens and latency")
 usage = store.llm_usage()
 if usage:
     st.dataframe(pd.DataFrame(usage), hide_index=True, use_container_width=True)

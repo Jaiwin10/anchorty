@@ -9,29 +9,35 @@ gatherUsageStats = false
 [client]
 toolbarMode = "minimal"
 
+# One deliberately designed theme: neutral workspace, deep-navy chrome, a single brass accent.
+# Status colours (ok / warn / risk) live in frontend/ui.py so charts, badges and tables agree.
 [theme]
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
-headingFont = "Source Serif 4:https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap"
+base = "light"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
 codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
-baseRadius = "0.5rem"
+headingFontWeights = [650, 600, 600, 600, 600, 600]
+headingFontSizes = ["1.75rem", "1.2rem", "1.02rem", "0.95rem", "0.9rem", "0.85rem"]
+baseFontSize = 15
+baseRadius = "0.375rem"
+buttonRadius = "0.375rem"
 showWidgetBorder = true
+showSidebarBorder = false
+primaryColor = "#1B3A6B"
+linkColor = "#1B3A6B"
+backgroundColor = "#F5F6F8"
+secondaryBackgroundColor = "#ECEEF2"
+textColor = "#101828"
+borderColor = "#DADFE6"
+codeBackgroundColor = "#ECEEF2"
+dataframeHeaderBackgroundColor = "#EEF0F4"
+chartCategoricalColors = ["#1B3A6B", "#B7802A", "#2E7D5B", "#B42318", "#5B6B82", "#7A5AA6"]
 
-[theme.light]
-primaryColor = "#1F5C46"
-backgroundColor = "#F7F5F0"
-secondaryBackgroundColor = "#EEEBE3"
-textColor = "#1D2320"
-borderColor = "#DCD7CC"
-
-[theme.light.sidebar]
-backgroundColor = "#EFECE5"
-
-[theme.dark]
-primaryColor = "#6DBE98"
-backgroundColor = "#121614"
-secondaryBackgroundColor = "#1B201D"
-textColor = "#E4E7E1"
-borderColor = "#2B332F"
-
-[theme.dark.sidebar]
-backgroundColor = "#161A18"
+[theme.sidebar]
+backgroundColor = "#0E1A2B"
+secondaryBackgroundColor = "#16253A"
+textColor = "#C7D0DD"
+primaryColor = "#E0A84F"
+linkColor = "#E0A84F"
+borderColor = "#22324A"
+codeBackgroundColor = "#16253A"

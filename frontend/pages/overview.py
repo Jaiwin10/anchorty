@@ -1,104 +1,105 @@
 from __future__ import annotations
 
-import pandas as pd
+import html
+
 import streamlit as st
 from frontend import ui
-from frontend.services import agent_paths, health
+from frontend.data import Artifacts
+from frontend.services import health
 
 from anchorty.config import get_settings
 from anchorty.llm.client import get_client
 from anchorty.persistence import get_store
 
-ui.header("Overview", "Everything the factory has built, tested and learned - computed live from the agent library and audit log.", "ANCHORTY")
+ui.page_header(
+    "Overview",
+    "Anchorty turns a one-paragraph brief and a folder of documents into a tested agent: it interviews the requester, checks what the "
+    "documents can support, generates the agent and its own test set, judges every answer, repairs what failed, and reports honestly.",
+    "Workspace",
+)
 
-store = get_store()
-settings = get_settings()
-stats = store.overview_stats()
+store, settings = get_store(), get_settings()
 boot = st.session_state.get("_boot") or {}
 if boot.get("seed_error"):
-    st.warning(f"Demo agents could not be imported: {boot['seed_error']}")
+    ui.callout(f"Demo agents could not be imported: {boot['seed_error']}", "bad", "Demo import failed")
 if boot.get("interrupted"):
-    st.info(f"{boot['interrupted']} run(s) were interrupted by a restart and are marked as such in the audit log.")
+    ui.callout(f"{boot['interrupted']} run(s) were interrupted by a server restart; they are marked as interrupted in the audit log.", "warn")
 
-c = st.columns(5)
-with c[0]:
-    ui.tile("Agents generated", str(stats["agents"]))
-with c[1]:
-    ui.tile("Evaluated", str(stats["evaluated"]), "have a final scorecard")
-with c[2]:
-    ui.tile("Need attention", str(stats["attention"]), "failed, interrupted or not fully ready")
-with c[3]:
-    ui.tile("Evaluation passes", str(stats["eval_runs"]), "full runs of a frozen eval set")
-with c[4]:
-    ui.tile("LLM calls", f"{stats['llm_calls']:,}", f"{stats['llm_cached']:,} served from cache" if stats["llm_calls"] else "")
+agents = store.list_agents()
+hs = health()
+primary = next((h for h in hs if h["provider"] == settings.llm_provider), None)
+connected = bool(primary and primary["reachable"])
+ready = sum(a["readiness"] == "ready" for a in agents)
+caveats = sum(a["readiness"] == "ready_with_caveats" for a in agents)
+not_ready = sum(a["readiness"] == "not_ready" for a in agents)
+stats = store.overview_stats()
+ui.kpis([
+    ("Agents", str(len(agents)), f"{sum(a['origin'] == 'demo' for a in agents)} stored demonstrations"),
+    ("Readiness", f"{ready} · {caveats} · {not_ready}", "ready · with caveats · not ready"),
+    ("Evaluation passes", str(stats["eval_runs"]), "full runs of a frozen test set"),
+    ("Model provider", "connected" if connected else "offline", f"{settings.llm_provider}: {primary['detail'][:48] if primary else 'not configured'}",
+     "ok" if connected else "warn"),
+])
 
-st.write("")
-left, right = st.columns([3, 2], gap="large")
+ui.section("How a brief becomes an agent", "the stages every build runs, in order")
+ui.flow([
+    ("01 · intake", "Interview the brief", "Reads the brief and documents, asks at most five questions, writes a requirements document."),
+    ("02 · groundability", "Check the documents", "Every requested topic is verified against verbatim quotes; gaps become refusal rules."),
+    ("03 · generation", "Draft the agent", "System prompt, chunking, retrieval and an output contract; tools only when the brief asks for them."),
+    ("04 · evaluation", "Write its own exam", "20+ cases generated from the documents, each verified against its source, then frozen."),
+    ("05 · judge", "Score every answer", "Deterministic checks first; a different-family LLM judge with order-reversal and verbosity probes."),
+    ("06 · optimise", "Repair what failed", "Each failure is classified and gets a targeted fix, kept only if the frozen score does not drop. Max 3."),
+    ("07 · undertow", "Predict and attack", "Maps contradictions and look-alike passages, predicts failures before testing, red-teams the result."),
+    ("08 · report", "Report honestly", "What still fails and why, a readiness gate, judge reliability and cost - not just a score."),
+])
+
+left, right = st.columns([1.75, 1], gap="large")
+with left:
+    ui.section("Agents", f"{len(agents)} in the library")
+    if not agents:
+        ui.empty("The library is empty", "Create an agent from a brief and documents, or restart the app to re-import the two demonstration agents.")
+    else:
+        rows = []
+        for a in agents[:10]:
+            sc = Artifacts(a).scorecard
+            rows.append({
+                "Agent": f"<b>{html.escape(a['name'])}</b><br/><span class='a-mono a-muted'>{html.escape(a['id'][:34])}</span>",
+                "Source": "demo run" if a["origin"] == "demo" else "live build",
+                "Readiness": ui.readiness_html(a["readiness"]) if a["final_score"] is not None else ui.status_html(a["status"]),
+                "Final score": ui.bar_html(a["final_score"]),
+                "Pass rate": ui.pct(sc.get("final_pass_rate")),
+                "Cases": str(sc.get("eval_cases", "—")),
+                "Updated": ui.ago(a["updated_at"]),
+            })
+        ui.table(rows, numeric=("Pass rate", "Cases"), html_cols=("Agent", "Readiness", "Final score"))
+    c1, c2, c3 = st.columns(3)
+    c1.page_link("frontend/pages/walkthrough.py", label="Guided walkthrough", icon=":material/route:")
+    c2.page_link("frontend/pages/create_agent.py", label="Create an agent", icon=":material/add_box:")
+    c3.page_link("frontend/pages/runtime.py", label="Chat with an agent", icon=":material/forum:")
+
 with right:
-    st.subheader("Model connection")
-    hs = health()
+    ui.section("System health")
     for h in hs:
-        tone = "ok" if h["reachable"] else ("bad" if h["provider"] == settings.llm_provider else "warn")
-        st.markdown(f"{ui.chip_html(h['provider'], tone)} &nbsp; <span class='anc-muted'>{h['detail']}</span>", unsafe_allow_html=True)
-    if not any(h["reachable"] for h in hs):
-        st.error("No language model is reachable. Add GROQ_API_KEY (see Settings) or start Ollama locally.")
-    st.caption(" · ".join(f"{role}: {chain[0]}" for role, chain in get_client().describe_routes().items()))
-    if st.button("Re-check connections"):
+        tone = "ok" if h["reachable"] else ("bad" if h["provider"] == settings.llm_provider else "neutral")
+        role = "primary" if h["provider"] == settings.llm_provider else "fallback"
+        st.markdown(f"{ui.dot_html(tone)}<b>{h['provider']}</b> <span class='a-muted'>· {role} · {html.escape(h['detail'][:80])}</span>",
+                    unsafe_allow_html=True)
+    if not connected:
+        ui.callout("Stored demonstration results stay fully browsable. Building or chatting needs a model: add GROQ_API_KEY "
+                   "(see Settings) or start Ollama.", "warn")
+    routes = get_client().describe_routes()
+    st.markdown("<div class='a-muted' style='margin-top:.4rem'>" + "<br/>".join(
+        f"{r}: <span class='a-mono'>{html.escape(c[0])}</span>" for r, c in routes.items()) + "</div>", unsafe_allow_html=True)
+    if st.button("Re-check connections", key="ov_recheck"):
         health.clear()
         st.rerun()
 
-    st.subheader("Recent activity")
-    events = [e for e in store.list_events(limit=300) if e["level"] != "progress"][-12:]
+    ui.section("Recent activity")
+    events = [e for e in store.list_events(limit=300) if e["level"] not in ("progress", "stage")][-8:]
     if not events:
-        ui.empty("No activity yet", "Create an agent to see the factory's audit trail here.")
+        st.markdown("<span class='a-muted'>No activity yet. Every factory decision is recorded here as it happens.</span>", unsafe_allow_html=True)
     for e in reversed(events):
-        tone = {"error": "bad", "warning": "warn", "success": "ok", "stage": "accent"}.get(e["level"], "neutral")
-        st.markdown(f"{ui.chip_html(e['stage'], tone)} <span class='anc-muted'>{ui.ago(e['ts'])}</span><br/>{e['message']}", unsafe_allow_html=True)
-
-with left:
-    st.subheader("Recent agents")
-    agents = store.list_agents()
-    if not agents:
-        ui.empty("The library is empty", "Use Create Agent to build your first agent from a brief and a folder of documents.")
-    else:
-        rows = [
-            {"Agent": a["name"], "Status": a["status"], "Version": a["current_version"], "Final score": a["final_score"],
-             "Readiness": (a["readiness"] or "").replace("_", " "), "Origin": a["origin"], "Updated": ui.ago(a["updated_at"])}
-            for a in agents[:12]
-        ]
-        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True,
-                     column_config={"Final score": st.column_config.ProgressColumn("Final score", min_value=0, max_value=1, format="%.2f")})
-
-    st.subheader("Recent test results")
-    shown = 0
-    for a in agents:
-        _, art = agent_paths(a)
-        sc = ui.load_json(art / "scorecard.json")
-        if not sc:
-            continue
-        shown += 1
-        fb = ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in sc["final_failure_breakdown"].items()) or "no failures"
-        st.markdown(
-            f"<div class='anc-card'><h4>{a['name']} {ui.readiness_html(sc['readiness']['status'])}</h4>"
-            f"<span class='anc-muted'>{sc['eval_cases']} generated cases · {len(sc['iterations'])} evaluation pass(es) · "
-            f"score {ui.score(sc['initial_score'])} → <b>{ui.score(sc['final_score'])}</b> · pass rate {ui.pct(sc['final_pass_rate'])} · {fb}</span></div>",
-            unsafe_allow_html=True,
-        )
-        if shown >= 4:
-            break
-    if not shown:
-        ui.empty("No evaluated agents yet", "Scorecards appear here after the factory finishes a run.")
-
-    st.subheader("Document processing")
-    docs_rows = []
-    for a in agents[:8]:
-        _, art = agent_paths(a)
-        for d in ui.load_json(art / "documents_manifest.json") or []:
-            docs_rows.append({"Agent": a["name"], "File": d["filename"], "Type": d["kind"], "Status": d["status"],
-                              "Characters": d["chars"], "Issue": d.get("error") or "; ".join(d.get("warnings", []))})
-    if docs_rows:
-        df = pd.DataFrame(docs_rows)
-        st.caption(f"{len(df)} documents processed · {int((df['Status'] != 'ok').sum())} with problems")
-        st.dataframe(df, hide_index=True, use_container_width=True, height=min(320, 38 + 35 * len(df)))
-    else:
-        ui.empty("No documents processed yet", "Uploaded documents and their extraction status are listed here.")
+        tone = {"error": "bad", "warning": "warn", "success": "ok"}.get(e["level"], "neutral")
+        msg = e["message"] if len(e["message"]) < 150 else e["message"][:147] + "…"
+        st.markdown(f"<div style='margin:.1rem 0 .55rem'>{ui.dot_html(tone)}<span class='a-mono a-muted'>{e['stage']} · {ui.ago(e['ts'])}</span>"
+                    f"<br/><span style='font-size:.86rem'>{html.escape(msg)}</span></div>", unsafe_allow_html=True)

@@ -135,13 +135,23 @@ def agents_with_artifacts() -> list[dict]:
     return out
 
 
-def agent_picker(label: str = "Agent", key: str = "agent_pick", require_artifacts: bool = True) -> dict | None:
+def agent_label(a: dict) -> str:
+    tag = "demo" if a.get("origin") == "demo" else f"v{a.get('current_version') or 0}"
+    return f"{a['name']}  ·  {tag}"
+
+
+def agent_picker(label: str = "Working on", key: str = "agent_pick", require_artifacts: bool = True) -> dict | None:
+    """One agent context shared by every quality page, rendered in the sidebar so switching pages keeps the selection."""
     agents = agents_with_artifacts() if require_artifacts else get_store().list_agents()
     if not agents:
         return None
-    ids = [a["id"] for a in agents]
+    agents.sort(key=lambda a: (a.get("final_score") is None, a.get("origin") != "demo", a["name"]))  # scored demos first
+    by_id = {a["id"]: a for a in agents}
     pre = st.session_state.get("selected_agent")
-    idx = ids.index(pre) if pre in ids else 0
-    choice = st.selectbox(label, ids, index=idx, key=key, format_func=lambda i: next(f"{a['name']}  ·  v{a['current_version']}  ·  {i}" for a in agents if a["id"] == i))
+    ids = list(by_id)
+    with st.sidebar:
+        st.markdown(f'<div class="a-side-k">{label}</div>', unsafe_allow_html=True)
+        choice = st.selectbox(label, ids, index=ids.index(pre) if pre in ids else 0, key=key, label_visibility="collapsed",
+                              format_func=lambda i: agent_label(by_id[i]))
     st.session_state["selected_agent"] = choice
-    return next(a for a in agents if a["id"] == choice)
+    return by_id[choice]

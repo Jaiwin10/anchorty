@@ -41,20 +41,23 @@ st.session_state["_boot"] = bootstrap()
 
 P = "frontend/pages/"
 pages = {
-    "Factory": [
+    "Workspace": [
         st.Page(P + "overview.py", title="Overview", icon=":material/space_dashboard:", default=True),
-        st.Page(P + "create_agent.py", title="Create Agent", icon=":material/add_circle:"),
-        st.Page(P + "library.py", title="Agent Library", icon=":material/inventory_2:"),
-        st.Page(P + "runtime.py", title="Agent Runtime", icon=":material/forum:"),
+        st.Page(P + "walkthrough.py", title="Guided walkthrough", icon=":material/route:"),
+    ],
+    "Build": [
+        st.Page(P + "create_agent.py", title="Create agent", icon=":material/add_box:"),
+        st.Page(P + "library.py", title="Agent library", icon=":material/inventory_2:"),
+        st.Page(P + "runtime.py", title="Agent runtime", icon=":material/forum:"),
     ],
     "Quality": [
         st.Page(P + "evaluations.py", title="Evaluations", icon=":material/fact_check:"),
-        st.Page(P + "optimization.py", title="Optimization History", icon=":material/timeline:"),
+        st.Page(P + "optimization.py", title="Optimization", icon=":material/timeline:"),
         st.Page(P + "undertow.py", title="Undertow", icon=":material/waves:"),
         st.Page(P + "reports.py", title="Reports", icon=":material/description:"),
     ],
     "Platform": [
-        st.Page(P + "tools.py", title="Tool Registry", icon=":material/build:"),
+        st.Page(P + "tools.py", title="Tool registry", icon=":material/build:"),
         st.Page(P + "settings_page.py", title="Settings", icon=":material/tune:"),
     ],
 }

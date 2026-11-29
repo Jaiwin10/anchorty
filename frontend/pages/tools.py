@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import json
 from pathlib import Path
 
@@ -10,8 +11,8 @@ from frontend.services import agents_with_artifacts
 from anchorty.document_processing.loaders import load_folder
 from anchorty.tools import ToolContext, ToolError, get_tool, load_registry
 
-ui.header("Tool Registry", "The only actions a generated agent can take. Each tool has validated input/output schemas and permissions; the "
-          "generator attaches a tool only when the requester's own words call for it.", "Platform")
+ui.page_header("Tool registry", "The only actions a generated agent can take. Each tool has validated input and output schemas and "
+               "declared permissions; the generator attaches a tool only when the requester's own words call for it.", "Platform / Tools")
 reg = load_registry()
 
 assignments: dict[str, list[str]] = {t: [] for t in reg}
@@ -20,22 +21,24 @@ for a in agents_with_artifacts():
     for t in d.get("tools", []):
         assignments.setdefault(t["tool_id"], []).append(a["name"])
 
-for spec in reg.values():
-    net = ui.chip_html("network: " + ", ".join(spec.network_hosts), "warn") if spec.network else ui.chip_html("no network", "ok")
-    csvb = ui.chip_html("reads agent CSVs only", "neutral") if spec.requires_csv_knowledge else ""
-    st.markdown(f"<div class='anc-card'><h4>{spec.name} <span class='anc-mono anc-muted'>{spec.id}</span></h4>{net} {csvb}"
-                f"<p style='margin:.5rem 0 .2rem'>{spec.description}</p><span class='anc-muted'>When to use: {spec.when_to_use}</span><br/>"
-                f"<span class='anc-muted'>Attached to: {', '.join(assignments.get(spec.id, [])) or 'no agents'}</span></div>", unsafe_allow_html=True)
-    with st.expander(f"Schemas and selection signals — {spec.id}"):
-        a, b = st.columns(2)
-        a.markdown("**Input schema**")
-        a.json(spec.input_json_schema(), expanded=False)
-        b.markdown("**Output schema**")
-        b.json(spec.output_json_schema(), expanded=False)
-        st.caption("Selection signals (must appear in the requester's brief, answers or topics): " + ", ".join(spec.selection_signals))
+cols = st.columns(2, gap="medium")
+for i, spec in enumerate(reg.values()):
+    net = ui.badge_html("network: " + ", ".join(spec.network_hosts), "warn") if spec.network else ui.badge_html("no network", "ok")
+    csvb = ui.badge_html("reads the agent's CSVs only", "neutral") if spec.requires_csv_knowledge else ""
+    used = ", ".join(assignments.get(spec.id, [])) or "no agents"
+    with cols[i % 2]:
+        st.markdown(f"<div class='a-panel'><h4>{html.escape(spec.name)} <span class='a-mono a-muted'>{spec.id}</span></h4>{net} {csvb}"
+                    f"<p style='margin:.55rem 0 .3rem;font-size:.9rem'>{html.escape(spec.description)}</p>"
+                    f"<div class='a-muted'>When to use: {html.escape(spec.when_to_use)}</div>"
+                    f"<div class='a-muted'>Attached to: {html.escape(used)}</div></div>", unsafe_allow_html=True)
+        with st.expander(f"Schemas and selection signals · {spec.id}"):
+            st.markdown("**Input schema**")
+            st.json(spec.input_json_schema(), expanded=False)
+            st.markdown("**Output schema**")
+            st.json(spec.output_json_schema(), expanded=False)
+            st.caption("Selection signals (must appear in the requester's brief, answers or topics): " + ", ".join(spec.selection_signals))
 
-ui.rule()
-st.subheader("Try a tool")
+ui.section("Try a tool", "runs the real tool implementation in its sandbox")
 tid = st.selectbox("Tool", list(reg), format_func=lambda t: reg[t].name)
 ctx = ToolContext(network_hosts=reg[tid].network_hosts)
 if tid == "csv_lookup":

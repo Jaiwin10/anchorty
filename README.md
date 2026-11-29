@@ -104,11 +104,12 @@ anything, and then checks itself.
 1. **Knowledge intelligence graph.** Atomic `(subject, attribute, value)` claims are extracted from every passage: by the LLM
    for prose, with *verified verbatim quotes*, and deterministically for CSV rows. Entities are linked across documents.
    Contradiction candidates (same subject and attribute, different numbers) are found deterministically and adjudicated by
-   the judge model (*contradiction* vs *different context*). The two mistakes are not equally costly: a false
-   contradiction makes the agent cite both sources, a false "different context" hides a real conflict. So a
-   *different context* verdict must quote, verbatim from each side's own passage, the scope its value applies to;
-   otherwise it is downgraded to *contradiction*. Near-duplicate passages with different numbers are flagged as
-   retrieval **distractors**.
+   the judge model as *contradiction*, *superseded* (the same rule at different dates or versions, i.e. version drift),
+   or *different context*. The two kinds of mistake are not equally costly: a false conflict makes the agent cite both
+   sources, a false "different context" hides a real one. So a *different context* verdict must quote, verbatim from
+   each side's own passage, the scope its value applies to, or it is downgraded to *contradiction*. If those scopes are
+   only dates or versions, it becomes *superseded*, and the agent is told which source is current. Near-duplicate
+   passages with different numbers are flagged as retrieval **distractors**.
 2. **Failure prediction.** For every eval case Undertow computes features from the graph and the agent's own retriever
    (rank of the supporting passage vs `top_k`, retrieval margin, exposure to contradictions and look-alikes, multi-document
    need, numeric load, lexical gap, trap type, out-of-scope proximity). It outputs a failure probability and a predicted

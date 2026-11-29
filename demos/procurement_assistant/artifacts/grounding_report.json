@@ -1,0 +1,373 @@
+{
+  "topics": [
+    {
+      "topic": "Part number lookup and details",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "ship_spares_catalogue.csv",
+          "chunk_id": "ship-spares-catalogue-5618a2#r44",
+          "quote": "part_number: DK-BRK-9610; description: Windlass brake lining set",
+          "score": 0.431,
+          "verified": true
+        },
+        {
+          "source": "ship_spares_catalogue.csv",
+          "chunk_id": "ship-spares-catalogue-5618a2#r31",
+          "quote": "part_number: BO-NOZ-8001; description: Boiler burner nozzle",
+          "score": 0.389,
+          "verified": true
+        }
+      ],
+      "rationale": "The retrieved catalogue rows provide specific part numbers, descriptions, categories, equipment, units, prices, lead times, stock levels, suppliers, and criticality.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "Stock levels in Singapore and Rotterdam",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "ship_spares_catalogue.csv",
+          "chunk_id": "ship-spares-catalogue-5618a2#r44",
+          "quote": "stock_singapore: 1; stock_rotterdam: 1",
+          "score": 0.0,
+          "verified": true
+        },
+        {
+          "source": "ship_spares_catalogue.csv",
+          "chunk_id": "ship-spares-catalogue-5618a2#r31",
+          "quote": "stock_singapore: 6; stock_rotterdam: 4",
+          "score": 0.0,
+          "verified": true
+        }
+      ],
+      "rationale": "The catalogue entries explicitly list the current stock quantities for both Singapore and Rotterdam warehouses for specific parts.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "Lead times for specific parts",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "ship_spares_catalogue.csv",
+          "chunk_id": "ship-spares-catalogue-5618a2#r44",
+          "quote": "lead_time_days: 28",
+          "score": 0.0,
+          "verified": true
+        },
+        {
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "quote": "The exhaust valve spindle ME-EXV-0330 now has a lead time of 75 days",
+          "score": 0.262,
+          "verified": true
+        }
+      ],
+      "rationale": "The catalogue provides standard lead times for various parts, and the supplier document provides updated lead times for specific items.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "Unit prices and currency",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "ship_spares_catalogue.csv",
+          "chunk_id": "ship-spares-catalogue-5618a2#r44",
+          "quote": "unit_price_usd: 680",
+          "score": 0.0,
+          "verified": true
+        },
+        {
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+          "quote": "Prices are quoted in US dollars",
+          "score": 0.0,
+          "verified": true
+        }
+      ],
+      "rationale": "The catalogue lists unit prices in USD, and the supplier terms confirm that prices are quoted in US dollars.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "Supplier payment terms (Harbourline and Kestrel)",
+      "kind": "must_answer",
+      "status": "partial",
+      "llm_status": "partial",
+      "evidence": [
+        {
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+          "quote": "Payment terms are net 30 days. An early payment discount of 2% is offered when an invoice is paid within 10 days.",
+          "score": 0.59,
+          "verified": true
+        },
+        {
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+          "quote": "Payment terms are net 45 days from the inv…",
+          "score": 0.652,
+          "verified": true
+        }
+      ],
+      "rationale": "Harbourline's terms are fully specified, but Kestrel's payment terms are truncated in the provided text, leaving the specific reference date (e.g., invoice date vs. delivery date) and any discount conditions unclear.",
+      "missing_information": "Complete payment terms for Kestrel Marine Supply (specifically what the 'net 45 days' is calculated from and any early payment discounts).",
+      "recommendation": "Full text of supplier_kestrel_marine_supply.pdf",
+      "downgraded": false
+    },
+    {
+      "topic": "Supplier warranty and return policies",
+      "kind": "must_answer",
+      "status": "partial",
+      "llm_status": "partial",
+      "evidence": [
+        {
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "quote": "Parts carry a warranty of 12 months from installation or 18 months from delivery, whichever comes first.",
+          "score": 0.42,
+          "verified": true
+        },
+        {
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "quote": "Harbourline provides a 6-month warranty on all parts from the date of delivery. Unopened i…",
+          "score": 0.4,
+          "verified": true
+        }
+      ],
+      "rationale": "Kestrel's warranty and return policy is fully detailed, but Harbourline's return policy is cut off mid-sentence, preventing a complete answer regarding their return conditions.",
+      "missing_information": "Harbourline's specific return policy details (timeframe, restocking fees, conditions for unopened items).",
+      "recommendation": "Full text of supplier_harbourline_ship_stores.pdf",
+      "downgraded": false
+    },
+    {
+      "topic": "Supplier delivery costs and methods",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "quote": "Standard delivery within the quoted lead time is free of charge to Rotterdam, Antwerp and Hamburg.",
+          "score": 0.563,
+          "verified": true
+        },
+        {
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "quote": "Delivery to vessels at Singapore anchorage is made by delivery boat at USD 180 per delivery.",
+          "score": 0.447,
+          "verified": true
+        }
+      ],
+      "rationale": "The passages provide specific costs, methods, and conditions for delivery for both suppliers.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "Procurement approval limits",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "procurement_procedure.docx",
+          "chunk_id": "procurement-procedure-ecb39b#c2",
+          "quote": "Up to 5,000 | Purchase officer\n5,001 to 25,000 | Technical superintendent\nAbove 25,000 | Fleet director",
+          "score": 0.318,
+          "verified": true
+        }
+      ],
+      "rationale": "The document explicitly lists the monetary thresholds and corresponding approvers for purchase orders.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "Quotation requirements for orders",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "procurement_procedure.docx",
+          "chunk_id": "procurement-procedure-ecb39b#c0",
+          "quote": "Three competitive quotations are required for any order above USD 10,000.",
+          "score": 0.28,
+          "verified": true
+        },
+        {
+          "source": "procurement_procedure.docx",
+          "chunk_id": "procurement-procedure-ecb39b#c0",
+          "quote": "A single-source purchase above this value requires a written justification on form PR-07",
+          "score": 0.28,
+          "verified": true
+        }
+      ],
+      "rationale": "The document explicitly states the threshold for competitive quotations and the procedure for single-source exceptions.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "Critical spare replenishment rules",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "procurement_procedure.docx",
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "quote": "A minimum of 2 units of every criticality A part must be held across the Singapore and Rotterdam warehouses combined.",
+          "score": 0.649,
+          "verified": true
+        },
+        {
+          "source": "procurement_procedure.docx",
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "quote": "When combined stock falls below this level, a replenishment order must be raised within 2 working days.",
+          "score": 0.649,
+          "verified": true
+        }
+      ],
+      "rationale": "The passage defines the minimum stock level for critical spares and the specific timeframe for raising replenishment orders.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "Emergency purchase procedures",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "procurement_procedure.docx",
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "quote": "an emergency purchase may be placed without quotations.",
+          "score": 0.498,
+          "verified": true
+        },
+        {
+          "source": "procurement_procedure.docx",
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "quote": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log.",
+          "score": 0.498,
+          "verified": true
+        }
+      ],
+      "rationale": "The text details the conditions for emergency purchases, the waiver of quotation requirements, and the post-purchase approval and logging steps.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "Receiving and inspection requirements",
+      "kind": "must_answer",
+      "status": "partial",
+      "llm_status": "partial",
+      "evidence": [
+        {
+          "source": "procurement_procedure.docx",
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "quote": "## 7. Receiving and inspection\nCritical spares m…",
+          "score": 0.372,
+          "verified": true
+        }
+      ],
+      "rationale": "The section header exists, but the substantive content describing the actual inspection procedures is truncated in the provided passage.",
+      "missing_information": "The specific steps, criteria, or responsibilities for receiving and inspecting goods are missing because the text cuts off after 'Critical spares m…'.",
+      "recommendation": "Full text of Section 7 in procurement_procedure.docx",
+      "downgraded": false
+    },
+    {
+      "topic": "Calculating derived logistics data such as total combined stock or estimated arrival dates (explicitly excluded by clarification).",
+      "kind": "capability",
+      "status": "partial",
+      "llm_status": "partial",
+      "evidence": [
+        {
+          "source": "ship_spares_catalogue.csv",
+          "chunk_id": "ship-spares-catalogue-5618a2#r24",
+          "quote": "stock_singapore: 2; stock_rotterdam: 2",
+          "score": 0.318,
+          "verified": true
+        },
+        {
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "quote": "Orders confirmed before 12:00 are dispatched the next working day when the items are in stock.",
+          "score": 0.349,
+          "verified": true
+        }
+      ],
+      "rationale": "The documents provide raw stock counts and lead times/dispatch rules, but the topic is explicitly excluded by clarification, meaning the assistant should not perform these calculations or provide derived data.",
+      "missing_information": "The topic is explicitly excluded by the user's clarification, so no support is required or expected for performing these calculations.",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "Verifying current status on the Approved Vendor List (document not provided, explicitly excluded by clarification).",
+      "kind": "capability",
+      "status": "unsupported",
+      "llm_status": "unsupported",
+      "evidence": [],
+      "rationale": "The topic is explicitly excluded by clarification because the Approved Vendor List document is not provided, and the retrieved passages only mention the existence of the list or specific vendor status without providing the list itself.",
+      "missing_information": "The actual Approved Vendor List document is missing, and the topic is explicitly excluded by the user's clarification.",
+      "recommendation": "",
+      "downgraded": false
+    }
+  ],
+  "supported": [
+    "Part number lookup and details",
+    "Stock levels in Singapore and Rotterdam",
+    "Lead times for specific parts",
+    "Unit prices and currency",
+    "Supplier delivery costs and methods",
+    "Procurement approval limits",
+    "Quotation requirements for orders",
+    "Critical spare replenishment rules",
+    "Emergency purchase procedures"
+  ],
+  "partial": [
+    "Supplier payment terms (Harbourline and Kestrel)",
+    "Supplier warranty and return policies",
+    "Receiving and inspection requirements",
+    "Calculating derived logistics data such as total combined stock or estimated arrival dates (explicitly excluded by clarification)."
+  ],
+  "unsupported": [
+    "Verifying current status on the Approved Vendor List (document not provided, explicitly excluded by clarification)."
+  ],
+  "recommended_documents": [
+    "Supplier payment terms (Harbourline and Kestrel): Full text of supplier_kestrel_marine_supply.pdf",
+    "Supplier warranty and return policies: Full text of supplier_harbourline_ship_stores.pdf",
+    "Receiving and inspection requirements: Full text of Section 7 in procurement_procedure.docx"
+  ],
+  "refusal_boundaries_added": [
+    "Verifying current status on the Approved Vendor List (document not provided, explicitly excluded by clarification).",
+    "Supplier payment terms (Harbourline and Kestrel) (not covered: Complete payment terms for Kestrel Marine Supply (specifically what the 'net 45 days' is calculated from and any early payment discounts).)",
+    "Supplier warranty and return policies (not covered: Harbourline's specific return policy details (timeframe, restocking fees, conditions for unopened items).)",
+    "Receiving and inspection requirements (not covered: The specific steps, criteria, or responsibilities for receiving and inspecting goods are missing because the text cuts off after 'Critical spares m…'.)",
+    "Calculating derived logistics data such as total combined stock or estimated arrival dates (explicitly excluded by clarification). (not covered: The topic is explicitly excluded by the user's clarification, so no support is required or expected for performing these calculations.)"
+  ],
+  "summary": "9 supported, 4 partial, 1 unsupported of 14 topics. Gaps become refusal boundaries: Verifying current status on the Approved Vendor List (document not provided, explicitly excluded by clarification)..",
+  "coverage_ratio": 0.875
+}

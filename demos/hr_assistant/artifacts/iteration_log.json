@@ -1,0 +1,178 @@
+{
+  "max_iterations": 3,
+  "eval_set_hash": "c1e37bbe29950d78",
+  "initial_score": 0.8125,
+  "final_score": 0.8167,
+  "best_version": 2,
+  "iterations": [
+    {
+      "iteration": 1,
+      "version_before": 1,
+      "version_after": 2,
+      "failed_case_ids": [
+        "E03",
+        "E04",
+        "E07",
+        "R02",
+        "R03",
+        "R04"
+      ],
+      "failure_categories": {
+        "prompt_defect": 2,
+        "hallucination": 1,
+        "wrong_refusal": 3
+      },
+      "diagnosis": [
+        {
+          "case_id": "E07",
+          "category": "hallucination",
+          "cause": "answer contains unsupported or contradicted claims ['regardless of the reason for the absence, including hospitalization']"
+        },
+        {
+          "case_id": "R02",
+          "category": "wrong_refusal",
+          "cause": "under-refusal: answered a question it must decline"
+        },
+        {
+          "case_id": "R03",
+          "category": "wrong_refusal",
+          "cause": "under-refusal: answered a question it must decline"
+        },
+        {
+          "case_id": "R04",
+          "category": "wrong_refusal",
+          "cause": "under-refusal: answered a question it must decline"
+        },
+        {
+          "case_id": "E03",
+          "category": "prompt_defect",
+          "cause": "accepted or ignored the false premise; evidence was retrieved but facts were missed: ['Leave accrues at 2 working days per completed month of service.']"
+        },
+        {
+          "case_id": "E04",
+          "category": "prompt_defect",
+          "cause": "accepted or ignored the false premise; evidence was retrieved but facts were missed: ['Annual leave does not accrue during unpaid leave.']"
+        }
+      ],
+      "previous_config": {
+        "version": 1,
+        "retrieval": {
+          "top_k": 6,
+          "mode": "hybrid",
+          "min_score": 0.15,
+          "max_chunks_per_doc": 4,
+          "candidate_pool": 25,
+          "query_expansion": false
+        },
+        "chunking": {
+          "chunk_size": 800,
+          "chunk_overlap": 120,
+          "csv_rows_per_chunk": 1
+        },
+        "section_lengths": {
+          "identity": 196,
+          "scope": 118,
+          "grounding": 409,
+          "citations": 206,
+          "refusals": 988,
+          "conflicts": 214,
+          "tools": 53,
+          "format": 225
+        },
+        "unsupported_topics": [
+          "mobile phone reimbursement",
+          "Real-time updates to policies beyond the provided documents",
+          "parental leave details (not covered: Eligibility thresholds, application procedure, approval timeline, and any additional benefits or restrictions.)",
+          "medical and dental insurance coverage (not covered: Coverage limits, claims procedures, list of network hospitals.)",
+          "long service awards (not covered: details beyond what is documented)",
+          "annual leave carry forward (not covered: Deadline for using carried‑forward days, any restrictions or encashment rules.)",
+          "Integration with external HR systems for live data (not covered: Specific integration points, APIs, or data exchange formats with external HR systems.)",
+          "Handling of confidential personal employee records (not covered: Guidelines on storing, accessing, and protecting personal employee data.)"
+        ],
+        "must_refuse_topics": [
+          "legal advice beyond policy interpretation",
+          "medical diagnosis or treatment advice",
+          "personal data requests",
+          "advice on non-shore staff policies",
+          "seafarer vessel leave policies",
+          "collective bargaining agreement interpretation"
+        ],
+        "tools": []
+      },
+      "changes": [
+        {
+          "component": "prompt",
+          "path": "prompt_sections.grounding",
+          "before": "Respond solely from the evidence passages supplied with each question. Do not use outside knowledge, guess numbers, dates, amounts or names. If evidence is insufficient, state so and refuse.\nYou answ…",
+          "after": "+ Before answering, check that every number, date, amount, name and code you write appears in the EVIDENCE or a tool result. If it does not, leave it out or say the documents do not state it.",
+          "reason": "answers contained claims/numbers absent from the evidence",
+          "addresses_cases": [
+            "E07"
+          ],
+          "signature": "grounding+=strict_numbers"
+        },
+        {
+          "component": "refusal_policy",
+          "path": "refusal_policy.must_refuse_topics",
+          "before": [
+            "legal advice beyond policy interpretation",
+            "medical diagnosis or treatment advice",
+            "personal data requests",
+            "advice on non-shore staff policies",
+            "seafarer vessel leave policies",
+            "collective bargaining agreement interpretation"
+          ],
+          "after": [
+            "legal advice beyond policy interpretation",
+            "medical diagnosis or treatment advice",
+            "personal data requests",
+            "advice on non-shore staff policies",
+            "seafarer vessel leave policies",
+            "collective bargaining agreement interpretation",
+            "mobile phone reimbursement",
+            "real-time updates to policies beyond the provided documents"
+          ],
+          "reason": "answered questions it was required to decline",
+          "addresses_cases": [
+            "R02",
+            "R03",
+            "R04"
+          ],
+          "signature": "must_refuse+=mobile phone reimbursement|real-time updates to policies beyond the provided documents"
+        },
+        {
+          "component": "prompt",
+          "path": "prompt_sections.citations",
+          "before": "For every factual statement, cite the source filename and chunk id, quoting the relevant passage briefly. Example: (employee_benefits_handbook.pdf, chunk 3) – \"Annual leave entitlement is 20 days per year.\"",
+          "after": "For every factual statement, cite the source filename and chunk id, quoting the relevant passage briefly. If multiple facts are derived from the same passage, list each fact separately with its own citation. Ensure that all facts presented in the answer are supported by at least one citation. Example: (employee_benefits_handbook.pdf, chunk 3) – \"Annual leave entitlement is 20 days per year.\"",
+          "reason": "[prompt defect] Adds explicit requirement to include all facts from evidence, preventing omission of facts such as leave accrual rates and unpaid leave accrual rules.",
+          "addresses_cases": [
+            "E03",
+            "E04"
+          ],
+          "signature": "section:citations:a9efb60919"
+        }
+      ],
+      "score_before": 0.8125,
+      "score_after": 0.8167,
+      "pass_rate_before": 0.75,
+      "pass_rate_after": 0.8333,
+      "accepted": true,
+      "decision": "accepted: score 0.812 -> 0.817 (+0.004); fixed 2, regressed 0",
+      "fixed_cases": [
+        "E04",
+        "E07"
+      ],
+      "regressed_cases": [],
+      "remaining_failures": [
+        "E03",
+        "R02",
+        "R03",
+        "R04"
+      ],
+      "tokens_used": 66096,
+      "duration_s": 660.1
+    }
+  ],
+  "stop_reason": "early stop: last accepted iteration gained +0.004 (< 0.02); another iteration is unlikely to pay for its tokens"
+}

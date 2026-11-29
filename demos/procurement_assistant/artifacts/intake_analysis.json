@@ -1,0 +1,34 @@
+{
+  "understood_purpose": "To build an AI assistant that enables procurement staff to search the ship spares catalogue, retrieve specific supplier commercial terms, and answer procedural questions regarding procurement rules.",
+  "audience_guess": "Procurement staff and technical superintendents at Meridian Fleet Services.",
+  "capabilities_requested": [
+    "Search and filter ship spare parts by attributes (e.g., part number, equipment, criticality, stock levels).",
+    "Retrieve and summarize supplier-specific commercial terms (payment, delivery, warranty) for Harbourline and Kestrel.",
+    "Answer questions about procurement procedures (approval limits, quotation requirements, emergency purchases)."
+  ],
+  "ambiguities": [
+    "The brief mentions 'inspect supplier information,' which could mean retrieving static terms (covered by docs) or performing dynamic compliance checks (e.g., verifying if a supplier is currently approved, which is not in the docs).",
+    "The brief asks to 'find ship spare parts,' but it is unclear if the assistant should only return data from the provided CSV or if it needs to calculate derived metrics like 'total available stock' or 'estimated delivery date' based on current date and lead times.",
+    "The scope of 'catalogue-related questions' is broad; it is unclear if the assistant should handle cross-referencing between the catalogue and supplier terms (e.g., 'What is the warranty for part ME-INJ-0412 from its preferred supplier?')."
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "question": "Should the assistant be able to calculate derived logistics data, such as total combined stock across warehouses or estimated arrival dates based on current date and lead times, or should it only return the raw values present in the catalogue CSV?",
+      "why_it_matters": "This determines whether the assistant needs logic for date arithmetic and aggregation or if it is strictly a retrieval system. If calculation is required, the assistant must handle edge cases like 'out of stock' or 'lead time not specified'.",
+      "default_assumption": "The assistant will only return raw values from the CSV (e.g., stock_singapore, stock_rotterdam, lead_time_days) without performing calculations or aggregations."
+    },
+    {
+      "id": "q2",
+      "question": "When a user asks about a supplier, should the assistant only provide the static terms found in the provided PDFs, or does it need to verify if a supplier is currently on the 'Approved Vendor List' (which is not included in the provided documents)?",
+      "why_it_matters": "The documents state purchases can only be made with approved vendors, but the list itself is not provided. If the assistant cannot verify approval status, it may provide information for a supplier that is no longer approved, creating a compliance risk.",
+      "default_assumption": "The assistant will only provide the static terms from the provided PDFs and will explicitly state that it cannot verify current approval status as the Approved Vendor List is not in the knowledge base."
+    },
+    {
+      "id": "q3",
+      "question": "Should the assistant be able to cross-reference catalogue data with supplier terms (e.g., 'What is the warranty period for part ME-INJ-0412?') by automatically linking the part's preferred supplier to their specific PDF terms?",
+      "why_it_matters": "This defines the complexity of the retrieval logic. Simple retrieval would require the user to ask two separate questions. Cross-referencing requires the assistant to join the CSV data with the PDF content based on the 'preferred_supplier' field.",
+      "default_assumption": "The assistant will support cross-referencing, allowing users to ask about a part's supplier-specific terms (like warranty or payment) in a single query."
+    }
+  ]
+}

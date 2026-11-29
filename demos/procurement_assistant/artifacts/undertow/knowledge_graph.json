@@ -1,0 +1,6081 @@
+{
+  "claims": [
+    {
+      "claim_id": "c0",
+      "chunk_id": "ship-spares-catalogue-5618a2#r1",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "attribute": "description",
+      "value": "Fuel injector nozzle, main engine",
+      "quote": "description: Fuel injector nozzle, main engine",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c1",
+      "chunk_id": "ship-spares-catalogue-5618a2#r1",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "attribute": "category",
+      "value": "Fuel system",
+      "quote": "category: Fuel system",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c2",
+      "chunk_id": "ship-spares-catalogue-5618a2#r1",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "attribute": "equipment",
+      "value": "Main engine (2-stroke)",
+      "quote": "equipment: Main engine (2-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c3",
+      "chunk_id": "ship-spares-catalogue-5618a2#r1",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c4",
+      "chunk_id": "ship-spares-catalogue-5618a2#r1",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "attribute": "unit_price_usd",
+      "value": "420",
+      "quote": "unit_price_usd: 420",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c5",
+      "chunk_id": "ship-spares-catalogue-5618a2#r1",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "attribute": "lead_time_days",
+      "value": "21",
+      "quote": "lead_time_days: 21",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c6",
+      "chunk_id": "ship-spares-catalogue-5618a2#r1",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "attribute": "stock_singapore",
+      "value": "4",
+      "quote": "stock_singapore: 4",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c7",
+      "chunk_id": "ship-spares-catalogue-5618a2#r1",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "attribute": "stock_rotterdam",
+      "value": "2",
+      "quote": "stock_rotterdam: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c8",
+      "chunk_id": "ship-spares-catalogue-5618a2#r1",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c9",
+      "chunk_id": "ship-spares-catalogue-5618a2#r1",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c10",
+      "chunk_id": "ship-spares-catalogue-5618a2#r2",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-INJ-1107 Fuel injector nozzle, auxiliary engine",
+      "attribute": "description",
+      "value": "Fuel injector nozzle, auxiliary engine",
+      "quote": "description: Fuel injector nozzle, auxiliary engine",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c11",
+      "chunk_id": "ship-spares-catalogue-5618a2#r2",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-INJ-1107 Fuel injector nozzle, auxiliary engine",
+      "attribute": "category",
+      "value": "Fuel system",
+      "quote": "category: Fuel system",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c12",
+      "chunk_id": "ship-spares-catalogue-5618a2#r2",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-INJ-1107 Fuel injector nozzle, auxiliary engine",
+      "attribute": "equipment",
+      "value": "Auxiliary engine (4-stroke)",
+      "quote": "equipment: Auxiliary engine (4-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c13",
+      "chunk_id": "ship-spares-catalogue-5618a2#r2",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-INJ-1107 Fuel injector nozzle, auxiliary engine",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c14",
+      "chunk_id": "ship-spares-catalogue-5618a2#r2",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-INJ-1107 Fuel injector nozzle, auxiliary engine",
+      "attribute": "unit_price_usd",
+      "value": "185",
+      "quote": "unit_price_usd: 185",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c15",
+      "chunk_id": "ship-spares-catalogue-5618a2#r2",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-INJ-1107 Fuel injector nozzle, auxiliary engine",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c16",
+      "chunk_id": "ship-spares-catalogue-5618a2#r2",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-INJ-1107 Fuel injector nozzle, auxiliary engine",
+      "attribute": "stock_singapore",
+      "value": "10",
+      "quote": "stock_singapore: 10",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c17",
+      "chunk_id": "ship-spares-catalogue-5618a2#r2",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-INJ-1107 Fuel injector nozzle, auxiliary engine",
+      "attribute": "stock_rotterdam",
+      "value": "6",
+      "quote": "stock_rotterdam: 6",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c18",
+      "chunk_id": "ship-spares-catalogue-5618a2#r2",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-INJ-1107 Fuel injector nozzle, auxiliary engine",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c19",
+      "chunk_id": "ship-spares-catalogue-5618a2#r2",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-INJ-1107 Fuel injector nozzle, auxiliary engine",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c20",
+      "chunk_id": "ship-spares-catalogue-5618a2#r3",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2201 Fuel oil filter element, 25 micron",
+      "attribute": "description",
+      "value": "Fuel oil filter element, 25 micron",
+      "quote": "description: Fuel oil filter element, 25 micron",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c21",
+      "chunk_id": "ship-spares-catalogue-5618a2#r3",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2201 Fuel oil filter element, 25 micron",
+      "attribute": "category",
+      "value": "Filtration",
+      "quote": "category: Filtration",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c22",
+      "chunk_id": "ship-spares-catalogue-5618a2#r3",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2201 Fuel oil filter element, 25 micron",
+      "attribute": "equipment",
+      "value": "Main engine (2-stroke)",
+      "quote": "equipment: Main engine (2-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c23",
+      "chunk_id": "ship-spares-catalogue-5618a2#r3",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2201 Fuel oil filter element, 25 micron",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c24",
+      "chunk_id": "ship-spares-catalogue-5618a2#r3",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2201 Fuel oil filter element, 25 micron",
+      "attribute": "unit_price_usd",
+      "value": "64",
+      "quote": "unit_price_usd: 64",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c25",
+      "chunk_id": "ship-spares-catalogue-5618a2#r3",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2201 Fuel oil filter element, 25 micron",
+      "attribute": "lead_time_days",
+      "value": "7",
+      "quote": "lead_time_days: 7",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c26",
+      "chunk_id": "ship-spares-catalogue-5618a2#r3",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2201 Fuel oil filter element, 25 micron",
+      "attribute": "stock_singapore",
+      "value": "30",
+      "quote": "stock_singapore: 30",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c27",
+      "chunk_id": "ship-spares-catalogue-5618a2#r3",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2201 Fuel oil filter element, 25 micron",
+      "attribute": "stock_rotterdam",
+      "value": "18",
+      "quote": "stock_rotterdam: 18",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c28",
+      "chunk_id": "ship-spares-catalogue-5618a2#r3",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2201 Fuel oil filter element, 25 micron",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c29",
+      "chunk_id": "ship-spares-catalogue-5618a2#r3",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2201 Fuel oil filter element, 25 micron",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c30",
+      "chunk_id": "ship-spares-catalogue-5618a2#r4",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2202 Fuel oil filter element, 10 micron",
+      "attribute": "description",
+      "value": "Fuel oil filter element, 10 micron",
+      "quote": "description: Fuel oil filter element, 10 micron",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c31",
+      "chunk_id": "ship-spares-catalogue-5618a2#r4",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2202 Fuel oil filter element, 10 micron",
+      "attribute": "category",
+      "value": "Filtration",
+      "quote": "category: Filtration",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c32",
+      "chunk_id": "ship-spares-catalogue-5618a2#r4",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2202 Fuel oil filter element, 10 micron",
+      "attribute": "equipment",
+      "value": "Main engine (2-stroke)",
+      "quote": "equipment: Main engine (2-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c33",
+      "chunk_id": "ship-spares-catalogue-5618a2#r4",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2202 Fuel oil filter element, 10 micron",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c34",
+      "chunk_id": "ship-spares-catalogue-5618a2#r4",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2202 Fuel oil filter element, 10 micron",
+      "attribute": "unit_price_usd",
+      "value": "71",
+      "quote": "unit_price_usd: 71",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c35",
+      "chunk_id": "ship-spares-catalogue-5618a2#r4",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2202 Fuel oil filter element, 10 micron",
+      "attribute": "lead_time_days",
+      "value": "7",
+      "quote": "lead_time_days: 7",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c36",
+      "chunk_id": "ship-spares-catalogue-5618a2#r4",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2202 Fuel oil filter element, 10 micron",
+      "attribute": "stock_singapore",
+      "value": "24",
+      "quote": "stock_singapore: 24",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c37",
+      "chunk_id": "ship-spares-catalogue-5618a2#r4",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2202 Fuel oil filter element, 10 micron",
+      "attribute": "stock_rotterdam",
+      "value": "12",
+      "quote": "stock_rotterdam: 12",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c38",
+      "chunk_id": "ship-spares-catalogue-5618a2#r4",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2202 Fuel oil filter element, 10 micron",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c39",
+      "chunk_id": "ship-spares-catalogue-5618a2#r4",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2202 Fuel oil filter element, 10 micron",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c40",
+      "chunk_id": "ship-spares-catalogue-5618a2#r5",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2210 Lube oil filter cartridge, automatic filter",
+      "attribute": "description",
+      "value": "Lube oil filter cartridge, automatic filter",
+      "quote": "description: Lube oil filter cartridge, automatic filter",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c41",
+      "chunk_id": "ship-spares-catalogue-5618a2#r5",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2210 Lube oil filter cartridge, automatic filter",
+      "attribute": "category",
+      "value": "Filtration",
+      "quote": "category: Filtration",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c42",
+      "chunk_id": "ship-spares-catalogue-5618a2#r5",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2210 Lube oil filter cartridge, automatic filter",
+      "attribute": "equipment",
+      "value": "Main engine (2-stroke)",
+      "quote": "equipment: Main engine (2-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c43",
+      "chunk_id": "ship-spares-catalogue-5618a2#r5",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2210 Lube oil filter cartridge, automatic filter",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c44",
+      "chunk_id": "ship-spares-catalogue-5618a2#r5",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2210 Lube oil filter cartridge, automatic filter",
+      "attribute": "unit_price_usd",
+      "value": "118",
+      "quote": "unit_price_usd: 118",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c45",
+      "chunk_id": "ship-spares-catalogue-5618a2#r5",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2210 Lube oil filter cartridge, automatic filter",
+      "attribute": "lead_time_days",
+      "value": "10",
+      "quote": "lead_time_days: 10",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c46",
+      "chunk_id": "ship-spares-catalogue-5618a2#r5",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2210 Lube oil filter cartridge, automatic filter",
+      "attribute": "stock_singapore",
+      "value": "12",
+      "quote": "stock_singapore: 12",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c47",
+      "chunk_id": "ship-spares-catalogue-5618a2#r5",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2210 Lube oil filter cartridge, automatic filter",
+      "attribute": "stock_rotterdam",
+      "value": "8",
+      "quote": "stock_rotterdam: 8",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c48",
+      "chunk_id": "ship-spares-catalogue-5618a2#r5",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2210 Lube oil filter cartridge, automatic filter",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c49",
+      "chunk_id": "ship-spares-catalogue-5618a2#r5",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-FIL-2210 Lube oil filter cartridge, automatic filter",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c50",
+      "chunk_id": "ship-spares-catalogue-5618a2#r6",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-PST-0101 Piston ring set, main engine",
+      "attribute": "description",
+      "value": "Piston ring set, main engine",
+      "quote": "description: Piston ring set, main engine",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c51",
+      "chunk_id": "ship-spares-catalogue-5618a2#r6",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-PST-0101 Piston ring set, main engine",
+      "attribute": "category",
+      "value": "Cylinder unit",
+      "quote": "category: Cylinder unit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c52",
+      "chunk_id": "ship-spares-catalogue-5618a2#r6",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-PST-0101 Piston ring set, main engine",
+      "attribute": "equipment",
+      "value": "Main engine (2-stroke)",
+      "quote": "equipment: Main engine (2-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c53",
+      "chunk_id": "ship-spares-catalogue-5618a2#r6",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-PST-0101 Piston ring set, main engine",
+      "attribute": "unit",
+      "value": "set",
+      "quote": "unit: set",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c54",
+      "chunk_id": "ship-spares-catalogue-5618a2#r6",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-PST-0101 Piston ring set, main engine",
+      "attribute": "unit_price_usd",
+      "value": "2950",
+      "quote": "unit_price_usd: 2950",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c55",
+      "chunk_id": "ship-spares-catalogue-5618a2#r6",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-PST-0101 Piston ring set, main engine",
+      "attribute": "lead_time_days",
+      "value": "45",
+      "quote": "lead_time_days: 45",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c56",
+      "chunk_id": "ship-spares-catalogue-5618a2#r6",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-PST-0101 Piston ring set, main engine",
+      "attribute": "stock_singapore",
+      "value": "1",
+      "quote": "stock_singapore: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c57",
+      "chunk_id": "ship-spares-catalogue-5618a2#r6",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-PST-0101 Piston ring set, main engine",
+      "attribute": "stock_rotterdam",
+      "value": "1",
+      "quote": "stock_rotterdam: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c58",
+      "chunk_id": "ship-spares-catalogue-5618a2#r6",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-PST-0101 Piston ring set, main engine",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c59",
+      "chunk_id": "ship-spares-catalogue-5618a2#r6",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-PST-0101 Piston ring set, main engine",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c60",
+      "chunk_id": "ship-spares-catalogue-5618a2#r7",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-CYL-0105 Cylinder liner O-ring kit",
+      "attribute": "description",
+      "value": "Cylinder liner O-ring kit",
+      "quote": "description: Cylinder liner O-ring kit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c61",
+      "chunk_id": "ship-spares-catalogue-5618a2#r7",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-CYL-0105 Cylinder liner O-ring kit",
+      "attribute": "category",
+      "value": "Cylinder unit",
+      "quote": "category: Cylinder unit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c62",
+      "chunk_id": "ship-spares-catalogue-5618a2#r7",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-CYL-0105 Cylinder liner O-ring kit",
+      "attribute": "equipment",
+      "value": "Main engine (2-stroke)",
+      "quote": "equipment: Main engine (2-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c63",
+      "chunk_id": "ship-spares-catalogue-5618a2#r7",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-CYL-0105 Cylinder liner O-ring kit",
+      "attribute": "unit",
+      "value": "kit",
+      "quote": "unit: kit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c64",
+      "chunk_id": "ship-spares-catalogue-5618a2#r7",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-CYL-0105 Cylinder liner O-ring kit",
+      "attribute": "unit_price_usd",
+      "value": "310",
+      "quote": "unit_price_usd: 310",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c65",
+      "chunk_id": "ship-spares-catalogue-5618a2#r7",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-CYL-0105 Cylinder liner O-ring kit",
+      "attribute": "lead_time_days",
+      "value": "21",
+      "quote": "lead_time_days: 21",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c66",
+      "chunk_id": "ship-spares-catalogue-5618a2#r7",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-CYL-0105 Cylinder liner O-ring kit",
+      "attribute": "stock_singapore",
+      "value": "3",
+      "quote": "stock_singapore: 3",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c67",
+      "chunk_id": "ship-spares-catalogue-5618a2#r7",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-CYL-0105 Cylinder liner O-ring kit",
+      "attribute": "stock_rotterdam",
+      "value": "2",
+      "quote": "stock_rotterdam: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c68",
+      "chunk_id": "ship-spares-catalogue-5618a2#r7",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-CYL-0105 Cylinder liner O-ring kit",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c69",
+      "chunk_id": "ship-spares-catalogue-5618a2#r7",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-CYL-0105 Cylinder liner O-ring kit",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c70",
+      "chunk_id": "ship-spares-catalogue-5618a2#r8",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0330 Exhaust valve spindle",
+      "attribute": "description",
+      "value": "Exhaust valve spindle",
+      "quote": "description: Exhaust valve spindle",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c71",
+      "chunk_id": "ship-spares-catalogue-5618a2#r8",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0330 Exhaust valve spindle",
+      "attribute": "category",
+      "value": "Exhaust",
+      "quote": "category: Exhaust",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c72",
+      "chunk_id": "ship-spares-catalogue-5618a2#r8",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0330 Exhaust valve spindle",
+      "attribute": "equipment",
+      "value": "Main engine (2-stroke)",
+      "quote": "equipment: Main engine (2-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c73",
+      "chunk_id": "ship-spares-catalogue-5618a2#r8",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0330 Exhaust valve spindle",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c74",
+      "chunk_id": "ship-spares-catalogue-5618a2#r8",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0330 Exhaust valve spindle",
+      "attribute": "unit_price_usd",
+      "value": "6800",
+      "quote": "unit_price_usd: 6800",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c75",
+      "chunk_id": "ship-spares-catalogue-5618a2#r8",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0330 Exhaust valve spindle",
+      "attribute": "lead_time_days",
+      "value": "60",
+      "quote": "lead_time_days: 60",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c76",
+      "chunk_id": "ship-spares-catalogue-5618a2#r8",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0330 Exhaust valve spindle",
+      "attribute": "stock_singapore",
+      "value": "0",
+      "quote": "stock_singapore: 0",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c77",
+      "chunk_id": "ship-spares-catalogue-5618a2#r8",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0330 Exhaust valve spindle",
+      "attribute": "stock_rotterdam",
+      "value": "1",
+      "quote": "stock_rotterdam: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c78",
+      "chunk_id": "ship-spares-catalogue-5618a2#r8",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0330 Exhaust valve spindle",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c79",
+      "chunk_id": "ship-spares-catalogue-5618a2#r8",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0330 Exhaust valve spindle",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c80",
+      "chunk_id": "ship-spares-catalogue-5618a2#r9",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0331 Exhaust valve seat",
+      "attribute": "description",
+      "value": "Exhaust valve seat",
+      "quote": "description: Exhaust valve seat",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c81",
+      "chunk_id": "ship-spares-catalogue-5618a2#r9",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0331 Exhaust valve seat",
+      "attribute": "category",
+      "value": "Exhaust",
+      "quote": "category: Exhaust",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c82",
+      "chunk_id": "ship-spares-catalogue-5618a2#r9",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0331 Exhaust valve seat",
+      "attribute": "equipment",
+      "value": "Main engine (2-stroke)",
+      "quote": "equipment: Main engine (2-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c83",
+      "chunk_id": "ship-spares-catalogue-5618a2#r9",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0331 Exhaust valve seat",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c84",
+      "chunk_id": "ship-spares-catalogue-5618a2#r9",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0331 Exhaust valve seat",
+      "attribute": "unit_price_usd",
+      "value": "2400",
+      "quote": "unit_price_usd: 2400",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c85",
+      "chunk_id": "ship-spares-catalogue-5618a2#r9",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0331 Exhaust valve seat",
+      "attribute": "lead_time_days",
+      "value": "45",
+      "quote": "lead_time_days: 45",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c86",
+      "chunk_id": "ship-spares-catalogue-5618a2#r9",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0331 Exhaust valve seat",
+      "attribute": "stock_singapore",
+      "value": "1",
+      "quote": "stock_singapore: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c87",
+      "chunk_id": "ship-spares-catalogue-5618a2#r9",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0331 Exhaust valve seat",
+      "attribute": "stock_rotterdam",
+      "value": "0",
+      "quote": "stock_rotterdam: 0",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c88",
+      "chunk_id": "ship-spares-catalogue-5618a2#r9",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0331 Exhaust valve seat",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c89",
+      "chunk_id": "ship-spares-catalogue-5618a2#r9",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-EXV-0331 Exhaust valve seat",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c90",
+      "chunk_id": "ship-spares-catalogue-5618a2#r10",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-TC-0501 Turbocharger bearing kit",
+      "attribute": "description",
+      "value": "Turbocharger bearing kit",
+      "quote": "description: Turbocharger bearing kit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c91",
+      "chunk_id": "ship-spares-catalogue-5618a2#r10",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-TC-0501 Turbocharger bearing kit",
+      "attribute": "category",
+      "value": "Turbocharger",
+      "quote": "category: Turbocharger",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c92",
+      "chunk_id": "ship-spares-catalogue-5618a2#r10",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-TC-0501 Turbocharger bearing kit",
+      "attribute": "equipment",
+      "value": "Main engine (2-stroke)",
+      "quote": "equipment: Main engine (2-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c93",
+      "chunk_id": "ship-spares-catalogue-5618a2#r10",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-TC-0501 Turbocharger bearing kit",
+      "attribute": "unit",
+      "value": "kit",
+      "quote": "unit: kit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c94",
+      "chunk_id": "ship-spares-catalogue-5618a2#r10",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-TC-0501 Turbocharger bearing kit",
+      "attribute": "unit_price_usd",
+      "value": "4150",
+      "quote": "unit_price_usd: 4150",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c95",
+      "chunk_id": "ship-spares-catalogue-5618a2#r10",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-TC-0501 Turbocharger bearing kit",
+      "attribute": "lead_time_days",
+      "value": "35",
+      "quote": "lead_time_days: 35",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c96",
+      "chunk_id": "ship-spares-catalogue-5618a2#r10",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-TC-0501 Turbocharger bearing kit",
+      "attribute": "stock_singapore",
+      "value": "1",
+      "quote": "stock_singapore: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c97",
+      "chunk_id": "ship-spares-catalogue-5618a2#r10",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-TC-0501 Turbocharger bearing kit",
+      "attribute": "stock_rotterdam",
+      "value": "1",
+      "quote": "stock_rotterdam: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c98",
+      "chunk_id": "ship-spares-catalogue-5618a2#r10",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-TC-0501 Turbocharger bearing kit",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c99",
+      "chunk_id": "ship-spares-catalogue-5618a2#r10",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ME-TC-0501 Turbocharger bearing kit",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c100",
+      "chunk_id": "ship-spares-catalogue-5618a2#r11",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-PST-1201 Piston ring set, auxiliary engine",
+      "attribute": "description",
+      "value": "Piston ring set, auxiliary engine",
+      "quote": "description: Piston ring set, auxiliary engine",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c101",
+      "chunk_id": "ship-spares-catalogue-5618a2#r11",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-PST-1201 Piston ring set, auxiliary engine",
+      "attribute": "category",
+      "value": "Cylinder unit",
+      "quote": "category: Cylinder unit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c102",
+      "chunk_id": "ship-spares-catalogue-5618a2#r11",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-PST-1201 Piston ring set, auxiliary engine",
+      "attribute": "equipment",
+      "value": "Auxiliary engine (4-stroke)",
+      "quote": "equipment: Auxiliary engine (4-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c103",
+      "chunk_id": "ship-spares-catalogue-5618a2#r11",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-PST-1201 Piston ring set, auxiliary engine",
+      "attribute": "unit",
+      "value": "set",
+      "quote": "unit: set",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c104",
+      "chunk_id": "ship-spares-catalogue-5618a2#r11",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-PST-1201 Piston ring set, auxiliary engine",
+      "attribute": "unit_price_usd",
+      "value": "640",
+      "quote": "unit_price_usd: 640",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c105",
+      "chunk_id": "ship-spares-catalogue-5618a2#r11",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-PST-1201 Piston ring set, auxiliary engine",
+      "attribute": "lead_time_days",
+      "value": "21",
+      "quote": "lead_time_days: 21",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c106",
+      "chunk_id": "ship-spares-catalogue-5618a2#r11",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-PST-1201 Piston ring set, auxiliary engine",
+      "attribute": "stock_singapore",
+      "value": "4",
+      "quote": "stock_singapore: 4",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c107",
+      "chunk_id": "ship-spares-catalogue-5618a2#r11",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-PST-1201 Piston ring set, auxiliary engine",
+      "attribute": "stock_rotterdam",
+      "value": "3",
+      "quote": "stock_rotterdam: 3",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c108",
+      "chunk_id": "ship-spares-catalogue-5618a2#r11",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-PST-1201 Piston ring set, auxiliary engine",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c109",
+      "chunk_id": "ship-spares-catalogue-5618a2#r11",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-PST-1201 Piston ring set, auxiliary engine",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c110",
+      "chunk_id": "ship-spares-catalogue-5618a2#r12",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-GSK-1220 Cylinder head gasket, auxiliary engine",
+      "attribute": "description",
+      "value": "Cylinder head gasket, auxiliary engine",
+      "quote": "description: Cylinder head gasket, auxiliary engine",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c111",
+      "chunk_id": "ship-spares-catalogue-5618a2#r12",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-GSK-1220 Cylinder head gasket, auxiliary engine",
+      "attribute": "category",
+      "value": "Cylinder unit",
+      "quote": "category: Cylinder unit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c112",
+      "chunk_id": "ship-spares-catalogue-5618a2#r12",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-GSK-1220 Cylinder head gasket, auxiliary engine",
+      "attribute": "equipment",
+      "value": "Auxiliary engine (4-stroke)",
+      "quote": "equipment: Auxiliary engine (4-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c113",
+      "chunk_id": "ship-spares-catalogue-5618a2#r12",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-GSK-1220 Cylinder head gasket, auxiliary engine",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c114",
+      "chunk_id": "ship-spares-catalogue-5618a2#r12",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-GSK-1220 Cylinder head gasket, auxiliary engine",
+      "attribute": "unit_price_usd",
+      "value": "95",
+      "quote": "unit_price_usd: 95",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c115",
+      "chunk_id": "ship-spares-catalogue-5618a2#r12",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-GSK-1220 Cylinder head gasket, auxiliary engine",
+      "attribute": "lead_time_days",
+      "value": "10",
+      "quote": "lead_time_days: 10",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c116",
+      "chunk_id": "ship-spares-catalogue-5618a2#r12",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-GSK-1220 Cylinder head gasket, auxiliary engine",
+      "attribute": "stock_singapore",
+      "value": "16",
+      "quote": "stock_singapore: 16",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c117",
+      "chunk_id": "ship-spares-catalogue-5618a2#r12",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-GSK-1220 Cylinder head gasket, auxiliary engine",
+      "attribute": "stock_rotterdam",
+      "value": "10",
+      "quote": "stock_rotterdam: 10",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c118",
+      "chunk_id": "ship-spares-catalogue-5618a2#r12",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-GSK-1220 Cylinder head gasket, auxiliary engine",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c119",
+      "chunk_id": "ship-spares-catalogue-5618a2#r12",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-GSK-1220 Cylinder head gasket, auxiliary engine",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c120",
+      "chunk_id": "ship-spares-catalogue-5618a2#r13",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-WP-1305 Jacket cooling water pump impeller",
+      "attribute": "description",
+      "value": "Jacket cooling water pump impeller",
+      "quote": "description: Jacket cooling water pump impeller",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c121",
+      "chunk_id": "ship-spares-catalogue-5618a2#r13",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-WP-1305 Jacket cooling water pump impeller",
+      "attribute": "category",
+      "value": "Cooling",
+      "quote": "category: Cooling",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c122",
+      "chunk_id": "ship-spares-catalogue-5618a2#r13",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-WP-1305 Jacket cooling water pump impeller",
+      "attribute": "equipment",
+      "value": "Auxiliary engine (4-stroke)",
+      "quote": "equipment: Auxiliary engine (4-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c123",
+      "chunk_id": "ship-spares-catalogue-5618a2#r13",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-WP-1305 Jacket cooling water pump impeller",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c124",
+      "chunk_id": "ship-spares-catalogue-5618a2#r13",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-WP-1305 Jacket cooling water pump impeller",
+      "attribute": "unit_price_usd",
+      "value": "260",
+      "quote": "unit_price_usd: 260",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c125",
+      "chunk_id": "ship-spares-catalogue-5618a2#r13",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-WP-1305 Jacket cooling water pump impeller",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c126",
+      "chunk_id": "ship-spares-catalogue-5618a2#r13",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-WP-1305 Jacket cooling water pump impeller",
+      "attribute": "stock_singapore",
+      "value": "5",
+      "quote": "stock_singapore: 5",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c127",
+      "chunk_id": "ship-spares-catalogue-5618a2#r13",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-WP-1305 Jacket cooling water pump impeller",
+      "attribute": "stock_rotterdam",
+      "value": "2",
+      "quote": "stock_rotterdam: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c128",
+      "chunk_id": "ship-spares-catalogue-5618a2#r13",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-WP-1305 Jacket cooling water pump impeller",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c129",
+      "chunk_id": "ship-spares-catalogue-5618a2#r13",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-WP-1305 Jacket cooling water pump impeller",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c130",
+      "chunk_id": "ship-spares-catalogue-5618a2#r14",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1310 Thermostat element, 75 degrees C",
+      "attribute": "description",
+      "value": "Thermostat element, 75 degrees C",
+      "quote": "description: Thermostat element, 75 degrees C",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c131",
+      "chunk_id": "ship-spares-catalogue-5618a2#r14",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1310 Thermostat element, 75 degrees C",
+      "attribute": "category",
+      "value": "Cooling",
+      "quote": "category: Cooling",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c132",
+      "chunk_id": "ship-spares-catalogue-5618a2#r14",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1310 Thermostat element, 75 degrees C",
+      "attribute": "equipment",
+      "value": "Auxiliary engine (4-stroke)",
+      "quote": "equipment: Auxiliary engine (4-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c133",
+      "chunk_id": "ship-spares-catalogue-5618a2#r14",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1310 Thermostat element, 75 degrees C",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c134",
+      "chunk_id": "ship-spares-catalogue-5618a2#r14",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1310 Thermostat element, 75 degrees C",
+      "attribute": "unit_price_usd",
+      "value": "88",
+      "quote": "unit_price_usd: 88",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c135",
+      "chunk_id": "ship-spares-catalogue-5618a2#r14",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1310 Thermostat element, 75 degrees C",
+      "attribute": "lead_time_days",
+      "value": "10",
+      "quote": "lead_time_days: 10",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c136",
+      "chunk_id": "ship-spares-catalogue-5618a2#r14",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1310 Thermostat element, 75 degrees C",
+      "attribute": "stock_singapore",
+      "value": "8",
+      "quote": "stock_singapore: 8",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c137",
+      "chunk_id": "ship-spares-catalogue-5618a2#r14",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1310 Thermostat element, 75 degrees C",
+      "attribute": "stock_rotterdam",
+      "value": "4",
+      "quote": "stock_rotterdam: 4",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c138",
+      "chunk_id": "ship-spares-catalogue-5618a2#r14",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1310 Thermostat element, 75 degrees C",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c139",
+      "chunk_id": "ship-spares-catalogue-5618a2#r14",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1310 Thermostat element, 75 degrees C",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c140",
+      "chunk_id": "ship-spares-catalogue-5618a2#r15",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1311 Thermostat element, 82 degrees C",
+      "attribute": "description",
+      "value": "Thermostat element, 82 degrees C",
+      "quote": "description: Thermostat element, 82 degrees C",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c141",
+      "chunk_id": "ship-spares-catalogue-5618a2#r15",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1311 Thermostat element, 82 degrees C",
+      "attribute": "category",
+      "value": "Cooling",
+      "quote": "category: Cooling",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c142",
+      "chunk_id": "ship-spares-catalogue-5618a2#r15",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1311 Thermostat element, 82 degrees C",
+      "attribute": "equipment",
+      "value": "Auxiliary engine (4-stroke)",
+      "quote": "equipment: Auxiliary engine (4-stroke)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c143",
+      "chunk_id": "ship-spares-catalogue-5618a2#r15",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1311 Thermostat element, 82 degrees C",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c144",
+      "chunk_id": "ship-spares-catalogue-5618a2#r15",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1311 Thermostat element, 82 degrees C",
+      "attribute": "unit_price_usd",
+      "value": "91",
+      "quote": "unit_price_usd: 91",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c145",
+      "chunk_id": "ship-spares-catalogue-5618a2#r15",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1311 Thermostat element, 82 degrees C",
+      "attribute": "lead_time_days",
+      "value": "10",
+      "quote": "lead_time_days: 10",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c146",
+      "chunk_id": "ship-spares-catalogue-5618a2#r15",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1311 Thermostat element, 82 degrees C",
+      "attribute": "stock_singapore",
+      "value": "6",
+      "quote": "stock_singapore: 6",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c147",
+      "chunk_id": "ship-spares-catalogue-5618a2#r15",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1311 Thermostat element, 82 degrees C",
+      "attribute": "stock_rotterdam",
+      "value": "6",
+      "quote": "stock_rotterdam: 6",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c148",
+      "chunk_id": "ship-spares-catalogue-5618a2#r15",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1311 Thermostat element, 82 degrees C",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c149",
+      "chunk_id": "ship-spares-catalogue-5618a2#r15",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AE-THM-1311 Thermostat element, 82 degrees C",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c150",
+      "chunk_id": "ship-spares-catalogue-5618a2#r16",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-BWL-4001 Separator bowl disc set",
+      "attribute": "description",
+      "value": "Separator bowl disc set",
+      "quote": "description: Separator bowl disc set",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c151",
+      "chunk_id": "ship-spares-catalogue-5618a2#r16",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-BWL-4001 Separator bowl disc set",
+      "attribute": "category",
+      "value": "Separator",
+      "quote": "category: Separator",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c152",
+      "chunk_id": "ship-spares-catalogue-5618a2#r16",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-BWL-4001 Separator bowl disc set",
+      "attribute": "equipment",
+      "value": "Fuel oil purifier",
+      "quote": "equipment: Fuel oil purifier",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c153",
+      "chunk_id": "ship-spares-catalogue-5618a2#r16",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-BWL-4001 Separator bowl disc set",
+      "attribute": "unit",
+      "value": "set",
+      "quote": "unit: set",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c154",
+      "chunk_id": "ship-spares-catalogue-5618a2#r16",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-BWL-4001 Separator bowl disc set",
+      "attribute": "unit_price_usd",
+      "value": "1850",
+      "quote": "unit_price_usd: 1850",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c155",
+      "chunk_id": "ship-spares-catalogue-5618a2#r16",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-BWL-4001 Separator bowl disc set",
+      "attribute": "lead_time_days",
+      "value": "28",
+      "quote": "lead_time_days: 28",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c156",
+      "chunk_id": "ship-spares-catalogue-5618a2#r16",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-BWL-4001 Separator bowl disc set",
+      "attribute": "stock_singapore",
+      "value": "1",
+      "quote": "stock_singapore: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c157",
+      "chunk_id": "ship-spares-catalogue-5618a2#r16",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-BWL-4001 Separator bowl disc set",
+      "attribute": "stock_rotterdam",
+      "value": "1",
+      "quote": "stock_rotterdam: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c158",
+      "chunk_id": "ship-spares-catalogue-5618a2#r16",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-BWL-4001 Separator bowl disc set",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c159",
+      "chunk_id": "ship-spares-catalogue-5618a2#r16",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-BWL-4001 Separator bowl disc set",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c160",
+      "chunk_id": "ship-spares-catalogue-5618a2#r17",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4010 Purifier major overhaul seal kit",
+      "attribute": "description",
+      "value": "Purifier major overhaul seal kit",
+      "quote": "description: Purifier major overhaul seal kit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c161",
+      "chunk_id": "ship-spares-catalogue-5618a2#r17",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4010 Purifier major overhaul seal kit",
+      "attribute": "category",
+      "value": "Separator",
+      "quote": "category: Separator",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c162",
+      "chunk_id": "ship-spares-catalogue-5618a2#r17",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4010 Purifier major overhaul seal kit",
+      "attribute": "equipment",
+      "value": "Fuel oil purifier",
+      "quote": "equipment: Fuel oil purifier",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c163",
+      "chunk_id": "ship-spares-catalogue-5618a2#r17",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4010 Purifier major overhaul seal kit",
+      "attribute": "unit",
+      "value": "kit",
+      "quote": "unit: kit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c164",
+      "chunk_id": "ship-spares-catalogue-5618a2#r17",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4010 Purifier major overhaul seal kit",
+      "attribute": "unit_price_usd",
+      "value": "420",
+      "quote": "unit_price_usd: 420",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c165",
+      "chunk_id": "ship-spares-catalogue-5618a2#r17",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4010 Purifier major overhaul seal kit",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c166",
+      "chunk_id": "ship-spares-catalogue-5618a2#r17",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4010 Purifier major overhaul seal kit",
+      "attribute": "stock_singapore",
+      "value": "4",
+      "quote": "stock_singapore: 4",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c167",
+      "chunk_id": "ship-spares-catalogue-5618a2#r17",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4010 Purifier major overhaul seal kit",
+      "attribute": "stock_rotterdam",
+      "value": "2",
+      "quote": "stock_rotterdam: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c168",
+      "chunk_id": "ship-spares-catalogue-5618a2#r17",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4010 Purifier major overhaul seal kit",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c169",
+      "chunk_id": "ship-spares-catalogue-5618a2#r17",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4010 Purifier major overhaul seal kit",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c170",
+      "chunk_id": "ship-spares-catalogue-5618a2#r18",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4011 Purifier minor service seal kit",
+      "attribute": "description",
+      "value": "Purifier minor service seal kit",
+      "quote": "description: Purifier minor service seal kit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c171",
+      "chunk_id": "ship-spares-catalogue-5618a2#r18",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4011 Purifier minor service seal kit",
+      "attribute": "category",
+      "value": "Separator",
+      "quote": "category: Separator",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c172",
+      "chunk_id": "ship-spares-catalogue-5618a2#r18",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4011 Purifier minor service seal kit",
+      "attribute": "equipment",
+      "value": "Fuel oil purifier",
+      "quote": "equipment: Fuel oil purifier",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c173",
+      "chunk_id": "ship-spares-catalogue-5618a2#r18",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4011 Purifier minor service seal kit",
+      "attribute": "unit",
+      "value": "kit",
+      "quote": "unit: kit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c174",
+      "chunk_id": "ship-spares-catalogue-5618a2#r18",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4011 Purifier minor service seal kit",
+      "attribute": "unit_price_usd",
+      "value": "160",
+      "quote": "unit_price_usd: 160",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c175",
+      "chunk_id": "ship-spares-catalogue-5618a2#r18",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4011 Purifier minor service seal kit",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c176",
+      "chunk_id": "ship-spares-catalogue-5618a2#r18",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4011 Purifier minor service seal kit",
+      "attribute": "stock_singapore",
+      "value": "7",
+      "quote": "stock_singapore: 7",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c177",
+      "chunk_id": "ship-spares-catalogue-5618a2#r18",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4011 Purifier minor service seal kit",
+      "attribute": "stock_rotterdam",
+      "value": "4",
+      "quote": "stock_rotterdam: 4",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c178",
+      "chunk_id": "ship-spares-catalogue-5618a2#r18",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4011 Purifier minor service seal kit",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c179",
+      "chunk_id": "ship-spares-catalogue-5618a2#r18",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-SEL-4011 Purifier minor service seal kit",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c180",
+      "chunk_id": "ship-spares-catalogue-5618a2#r19",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-GVT-4020 Gravity disc, 82 mm",
+      "attribute": "description",
+      "value": "Gravity disc, 82 mm",
+      "quote": "description: Gravity disc, 82 mm",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c181",
+      "chunk_id": "ship-spares-catalogue-5618a2#r19",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-GVT-4020 Gravity disc, 82 mm",
+      "attribute": "category",
+      "value": "Separator",
+      "quote": "category: Separator",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c182",
+      "chunk_id": "ship-spares-catalogue-5618a2#r19",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-GVT-4020 Gravity disc, 82 mm",
+      "attribute": "equipment",
+      "value": "Fuel oil purifier",
+      "quote": "equipment: Fuel oil purifier",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c183",
+      "chunk_id": "ship-spares-catalogue-5618a2#r19",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-GVT-4020 Gravity disc, 82 mm",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c184",
+      "chunk_id": "ship-spares-catalogue-5618a2#r19",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-GVT-4020 Gravity disc, 82 mm",
+      "attribute": "unit_price_usd",
+      "value": "55",
+      "quote": "unit_price_usd: 55",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c185",
+      "chunk_id": "ship-spares-catalogue-5618a2#r19",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-GVT-4020 Gravity disc, 82 mm",
+      "attribute": "lead_time_days",
+      "value": "7",
+      "quote": "lead_time_days: 7",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c186",
+      "chunk_id": "ship-spares-catalogue-5618a2#r19",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-GVT-4020 Gravity disc, 82 mm",
+      "attribute": "stock_singapore",
+      "value": "6",
+      "quote": "stock_singapore: 6",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c187",
+      "chunk_id": "ship-spares-catalogue-5618a2#r19",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-GVT-4020 Gravity disc, 82 mm",
+      "attribute": "stock_rotterdam",
+      "value": "3",
+      "quote": "stock_rotterdam: 3",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c188",
+      "chunk_id": "ship-spares-catalogue-5618a2#r19",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-GVT-4020 Gravity disc, 82 mm",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c189",
+      "chunk_id": "ship-spares-catalogue-5618a2#r19",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "PU-GVT-4020 Gravity disc, 82 mm",
+      "attribute": "criticality",
+      "value": "C",
+      "quote": "criticality: C",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c190",
+      "chunk_id": "ship-spares-catalogue-5618a2#r20",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5101 Compressor valve assembly, 1st stage",
+      "attribute": "description",
+      "value": "Compressor valve assembly, 1st stage",
+      "quote": "description: Compressor valve assembly, 1st stage",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c191",
+      "chunk_id": "ship-spares-catalogue-5618a2#r20",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5101 Compressor valve assembly, 1st stage",
+      "attribute": "category",
+      "value": "Valves",
+      "quote": "category: Valves",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c192",
+      "chunk_id": "ship-spares-catalogue-5618a2#r20",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5101 Compressor valve assembly, 1st stage",
+      "attribute": "equipment",
+      "value": "Main air compressor",
+      "quote": "equipment: Main air compressor",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c193",
+      "chunk_id": "ship-spares-catalogue-5618a2#r20",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5101 Compressor valve assembly, 1st stage",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c194",
+      "chunk_id": "ship-spares-catalogue-5618a2#r20",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5101 Compressor valve assembly, 1st stage",
+      "attribute": "unit_price_usd",
+      "value": "540",
+      "quote": "unit_price_usd: 540",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c195",
+      "chunk_id": "ship-spares-catalogue-5618a2#r20",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5101 Compressor valve assembly, 1st stage",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c196",
+      "chunk_id": "ship-spares-catalogue-5618a2#r20",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5101 Compressor valve assembly, 1st stage",
+      "attribute": "stock_singapore",
+      "value": "3",
+      "quote": "stock_singapore: 3",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c197",
+      "chunk_id": "ship-spares-catalogue-5618a2#r20",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5101 Compressor valve assembly, 1st stage",
+      "attribute": "stock_rotterdam",
+      "value": "2",
+      "quote": "stock_rotterdam: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c198",
+      "chunk_id": "ship-spares-catalogue-5618a2#r20",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5101 Compressor valve assembly, 1st stage",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c199",
+      "chunk_id": "ship-spares-catalogue-5618a2#r20",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5101 Compressor valve assembly, 1st stage",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c200",
+      "chunk_id": "ship-spares-catalogue-5618a2#r21",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5102 Compressor valve assembly, 2nd stage",
+      "attribute": "description",
+      "value": "Compressor valve assembly, 2nd stage",
+      "quote": "description: Compressor valve assembly, 2nd stage",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c201",
+      "chunk_id": "ship-spares-catalogue-5618a2#r21",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5102 Compressor valve assembly, 2nd stage",
+      "attribute": "category",
+      "value": "Valves",
+      "quote": "category: Valves",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c202",
+      "chunk_id": "ship-spares-catalogue-5618a2#r21",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5102 Compressor valve assembly, 2nd stage",
+      "attribute": "equipment",
+      "value": "Main air compressor",
+      "quote": "equipment: Main air compressor",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c203",
+      "chunk_id": "ship-spares-catalogue-5618a2#r21",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5102 Compressor valve assembly, 2nd stage",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c204",
+      "chunk_id": "ship-spares-catalogue-5618a2#r21",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5102 Compressor valve assembly, 2nd stage",
+      "attribute": "unit_price_usd",
+      "value": "575",
+      "quote": "unit_price_usd: 575",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c205",
+      "chunk_id": "ship-spares-catalogue-5618a2#r21",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5102 Compressor valve assembly, 2nd stage",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c206",
+      "chunk_id": "ship-spares-catalogue-5618a2#r21",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5102 Compressor valve assembly, 2nd stage",
+      "attribute": "stock_singapore",
+      "value": "2",
+      "quote": "stock_singapore: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c207",
+      "chunk_id": "ship-spares-catalogue-5618a2#r21",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5102 Compressor valve assembly, 2nd stage",
+      "attribute": "stock_rotterdam",
+      "value": "2",
+      "quote": "stock_rotterdam: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c208",
+      "chunk_id": "ship-spares-catalogue-5618a2#r21",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5102 Compressor valve assembly, 2nd stage",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c209",
+      "chunk_id": "ship-spares-catalogue-5618a2#r21",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-VLV-5102 Compressor valve assembly, 2nd stage",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c210",
+      "chunk_id": "ship-spares-catalogue-5618a2#r22",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-PST-5110 Compressor piston ring set",
+      "attribute": "description",
+      "value": "Compressor piston ring set",
+      "quote": "description: Compressor piston ring set",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c211",
+      "chunk_id": "ship-spares-catalogue-5618a2#r22",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-PST-5110 Compressor piston ring set",
+      "attribute": "category",
+      "value": "Cylinder unit",
+      "quote": "category: Cylinder unit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c212",
+      "chunk_id": "ship-spares-catalogue-5618a2#r22",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-PST-5110 Compressor piston ring set",
+      "attribute": "equipment",
+      "value": "Main air compressor",
+      "quote": "equipment: Main air compressor",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c213",
+      "chunk_id": "ship-spares-catalogue-5618a2#r22",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-PST-5110 Compressor piston ring set",
+      "attribute": "unit",
+      "value": "set",
+      "quote": "unit: set",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c214",
+      "chunk_id": "ship-spares-catalogue-5618a2#r22",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-PST-5110 Compressor piston ring set",
+      "attribute": "unit_price_usd",
+      "value": "230",
+      "quote": "unit_price_usd: 230",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c215",
+      "chunk_id": "ship-spares-catalogue-5618a2#r22",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-PST-5110 Compressor piston ring set",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c216",
+      "chunk_id": "ship-spares-catalogue-5618a2#r22",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-PST-5110 Compressor piston ring set",
+      "attribute": "stock_singapore",
+      "value": "4",
+      "quote": "stock_singapore: 4",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c217",
+      "chunk_id": "ship-spares-catalogue-5618a2#r22",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-PST-5110 Compressor piston ring set",
+      "attribute": "stock_rotterdam",
+      "value": "3",
+      "quote": "stock_rotterdam: 3",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c218",
+      "chunk_id": "ship-spares-catalogue-5618a2#r22",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-PST-5110 Compressor piston ring set",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c219",
+      "chunk_id": "ship-spares-catalogue-5618a2#r22",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-PST-5110 Compressor piston ring set",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c220",
+      "chunk_id": "ship-spares-catalogue-5618a2#r23",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-FLT-5120 Compressor air intake filter",
+      "attribute": "description",
+      "value": "Compressor air intake filter",
+      "quote": "description: Compressor air intake filter",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c221",
+      "chunk_id": "ship-spares-catalogue-5618a2#r23",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-FLT-5120 Compressor air intake filter",
+      "attribute": "category",
+      "value": "Filtration",
+      "quote": "category: Filtration",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c222",
+      "chunk_id": "ship-spares-catalogue-5618a2#r23",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-FLT-5120 Compressor air intake filter",
+      "attribute": "equipment",
+      "value": "Main air compressor",
+      "quote": "equipment: Main air compressor",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c223",
+      "chunk_id": "ship-spares-catalogue-5618a2#r23",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-FLT-5120 Compressor air intake filter",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c224",
+      "chunk_id": "ship-spares-catalogue-5618a2#r23",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-FLT-5120 Compressor air intake filter",
+      "attribute": "unit_price_usd",
+      "value": "42",
+      "quote": "unit_price_usd: 42",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c225",
+      "chunk_id": "ship-spares-catalogue-5618a2#r23",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-FLT-5120 Compressor air intake filter",
+      "attribute": "lead_time_days",
+      "value": "5",
+      "quote": "lead_time_days: 5",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c226",
+      "chunk_id": "ship-spares-catalogue-5618a2#r23",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-FLT-5120 Compressor air intake filter",
+      "attribute": "stock_singapore",
+      "value": "20",
+      "quote": "stock_singapore: 20",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c227",
+      "chunk_id": "ship-spares-catalogue-5618a2#r23",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-FLT-5120 Compressor air intake filter",
+      "attribute": "stock_rotterdam",
+      "value": "10",
+      "quote": "stock_rotterdam: 10",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c228",
+      "chunk_id": "ship-spares-catalogue-5618a2#r23",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-FLT-5120 Compressor air intake filter",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c229",
+      "chunk_id": "ship-spares-catalogue-5618a2#r23",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "AC-FLT-5120 Compressor air intake filter",
+      "attribute": "criticality",
+      "value": "C",
+      "quote": "criticality: C",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c230",
+      "chunk_id": "ship-spares-catalogue-5618a2#r24",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-IMP-6001 Bilge pump impeller, bronze",
+      "attribute": "description",
+      "value": "Bilge pump impeller, bronze",
+      "quote": "description: Bilge pump impeller, bronze",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c231",
+      "chunk_id": "ship-spares-catalogue-5618a2#r24",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-IMP-6001 Bilge pump impeller, bronze",
+      "attribute": "category",
+      "value": "Pumps",
+      "quote": "category: Pumps",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c232",
+      "chunk_id": "ship-spares-catalogue-5618a2#r24",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-IMP-6001 Bilge pump impeller, bronze",
+      "attribute": "equipment",
+      "value": "Bilge pump (centrifugal)",
+      "quote": "equipment: Bilge pump (centrifugal)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c233",
+      "chunk_id": "ship-spares-catalogue-5618a2#r24",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-IMP-6001 Bilge pump impeller, bronze",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c234",
+      "chunk_id": "ship-spares-catalogue-5618a2#r24",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-IMP-6001 Bilge pump impeller, bronze",
+      "attribute": "unit_price_usd",
+      "value": "340",
+      "quote": "unit_price_usd: 340",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c235",
+      "chunk_id": "ship-spares-catalogue-5618a2#r24",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-IMP-6001 Bilge pump impeller, bronze",
+      "attribute": "lead_time_days",
+      "value": "21",
+      "quote": "lead_time_days: 21",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c236",
+      "chunk_id": "ship-spares-catalogue-5618a2#r24",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-IMP-6001 Bilge pump impeller, bronze",
+      "attribute": "stock_singapore",
+      "value": "2",
+      "quote": "stock_singapore: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c237",
+      "chunk_id": "ship-spares-catalogue-5618a2#r24",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-IMP-6001 Bilge pump impeller, bronze",
+      "attribute": "stock_rotterdam",
+      "value": "2",
+      "quote": "stock_rotterdam: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c238",
+      "chunk_id": "ship-spares-catalogue-5618a2#r24",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-IMP-6001 Bilge pump impeller, bronze",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c239",
+      "chunk_id": "ship-spares-catalogue-5618a2#r24",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-IMP-6001 Bilge pump impeller, bronze",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c240",
+      "chunk_id": "ship-spares-catalogue-5618a2#r25",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-MS-6005 Bilge pump mechanical seal",
+      "attribute": "description",
+      "value": "Bilge pump mechanical seal",
+      "quote": "description: Bilge pump mechanical seal",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c241",
+      "chunk_id": "ship-spares-catalogue-5618a2#r25",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-MS-6005 Bilge pump mechanical seal",
+      "attribute": "category",
+      "value": "Pumps",
+      "quote": "category: Pumps",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c242",
+      "chunk_id": "ship-spares-catalogue-5618a2#r25",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-MS-6005 Bilge pump mechanical seal",
+      "attribute": "equipment",
+      "value": "Bilge pump (centrifugal)",
+      "quote": "equipment: Bilge pump (centrifugal)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c243",
+      "chunk_id": "ship-spares-catalogue-5618a2#r25",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-MS-6005 Bilge pump mechanical seal",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c244",
+      "chunk_id": "ship-spares-catalogue-5618a2#r25",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-MS-6005 Bilge pump mechanical seal",
+      "attribute": "unit_price_usd",
+      "value": "210",
+      "quote": "unit_price_usd: 210",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c245",
+      "chunk_id": "ship-spares-catalogue-5618a2#r25",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-MS-6005 Bilge pump mechanical seal",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c246",
+      "chunk_id": "ship-spares-catalogue-5618a2#r25",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-MS-6005 Bilge pump mechanical seal",
+      "attribute": "stock_singapore",
+      "value": "3",
+      "quote": "stock_singapore: 3",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c247",
+      "chunk_id": "ship-spares-catalogue-5618a2#r25",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-MS-6005 Bilge pump mechanical seal",
+      "attribute": "stock_rotterdam",
+      "value": "3",
+      "quote": "stock_rotterdam: 3",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c248",
+      "chunk_id": "ship-spares-catalogue-5618a2#r25",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-MS-6005 Bilge pump mechanical seal",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c249",
+      "chunk_id": "ship-spares-catalogue-5618a2#r25",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BP-MS-6005 Bilge pump mechanical seal",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c250",
+      "chunk_id": "ship-spares-catalogue-5618a2#r26",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-IMP-6101 Ballast pump impeller, stainless",
+      "attribute": "description",
+      "value": "Ballast pump impeller, stainless",
+      "quote": "description: Ballast pump impeller, stainless",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c251",
+      "chunk_id": "ship-spares-catalogue-5618a2#r26",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-IMP-6101 Ballast pump impeller, stainless",
+      "attribute": "category",
+      "value": "Pumps",
+      "quote": "category: Pumps",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c252",
+      "chunk_id": "ship-spares-catalogue-5618a2#r26",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-IMP-6101 Ballast pump impeller, stainless",
+      "attribute": "equipment",
+      "value": "Ballast pump (centrifugal)",
+      "quote": "equipment: Ballast pump (centrifugal)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c253",
+      "chunk_id": "ship-spares-catalogue-5618a2#r26",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-IMP-6101 Ballast pump impeller, stainless",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c254",
+      "chunk_id": "ship-spares-catalogue-5618a2#r26",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-IMP-6101 Ballast pump impeller, stainless",
+      "attribute": "unit_price_usd",
+      "value": "720",
+      "quote": "unit_price_usd: 720",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c255",
+      "chunk_id": "ship-spares-catalogue-5618a2#r26",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-IMP-6101 Ballast pump impeller, stainless",
+      "attribute": "lead_time_days",
+      "value": "28",
+      "quote": "lead_time_days: 28",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c256",
+      "chunk_id": "ship-spares-catalogue-5618a2#r26",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-IMP-6101 Ballast pump impeller, stainless",
+      "attribute": "stock_singapore",
+      "value": "1",
+      "quote": "stock_singapore: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c257",
+      "chunk_id": "ship-spares-catalogue-5618a2#r26",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-IMP-6101 Ballast pump impeller, stainless",
+      "attribute": "stock_rotterdam",
+      "value": "1",
+      "quote": "stock_rotterdam: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c258",
+      "chunk_id": "ship-spares-catalogue-5618a2#r26",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-IMP-6101 Ballast pump impeller, stainless",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c259",
+      "chunk_id": "ship-spares-catalogue-5618a2#r26",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-IMP-6101 Ballast pump impeller, stainless",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c260",
+      "chunk_id": "ship-spares-catalogue-5618a2#r27",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-MS-6105 Ballast pump mechanical seal",
+      "attribute": "description",
+      "value": "Ballast pump mechanical seal",
+      "quote": "description: Ballast pump mechanical seal",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c261",
+      "chunk_id": "ship-spares-catalogue-5618a2#r27",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-MS-6105 Ballast pump mechanical seal",
+      "attribute": "category",
+      "value": "Pumps",
+      "quote": "category: Pumps",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c262",
+      "chunk_id": "ship-spares-catalogue-5618a2#r27",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-MS-6105 Ballast pump mechanical seal",
+      "attribute": "equipment",
+      "value": "Ballast pump (centrifugal)",
+      "quote": "equipment: Ballast pump (centrifugal)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c263",
+      "chunk_id": "ship-spares-catalogue-5618a2#r27",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-MS-6105 Ballast pump mechanical seal",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c264",
+      "chunk_id": "ship-spares-catalogue-5618a2#r27",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-MS-6105 Ballast pump mechanical seal",
+      "attribute": "unit_price_usd",
+      "value": "260",
+      "quote": "unit_price_usd: 260",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c265",
+      "chunk_id": "ship-spares-catalogue-5618a2#r27",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-MS-6105 Ballast pump mechanical seal",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c266",
+      "chunk_id": "ship-spares-catalogue-5618a2#r27",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-MS-6105 Ballast pump mechanical seal",
+      "attribute": "stock_singapore",
+      "value": "2",
+      "quote": "stock_singapore: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c267",
+      "chunk_id": "ship-spares-catalogue-5618a2#r27",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-MS-6105 Ballast pump mechanical seal",
+      "attribute": "stock_rotterdam",
+      "value": "2",
+      "quote": "stock_rotterdam: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c268",
+      "chunk_id": "ship-spares-catalogue-5618a2#r27",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-MS-6105 Ballast pump mechanical seal",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c269",
+      "chunk_id": "ship-spares-catalogue-5618a2#r27",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BL-MS-6105 Ballast pump mechanical seal",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c270",
+      "chunk_id": "ship-spares-catalogue-5618a2#r28",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-SEL-7001 Steering gear ram seal kit",
+      "attribute": "description",
+      "value": "Steering gear ram seal kit",
+      "quote": "description: Steering gear ram seal kit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c271",
+      "chunk_id": "ship-spares-catalogue-5618a2#r28",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-SEL-7001 Steering gear ram seal kit",
+      "attribute": "category",
+      "value": "Hydraulics",
+      "quote": "category: Hydraulics",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c272",
+      "chunk_id": "ship-spares-catalogue-5618a2#r28",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-SEL-7001 Steering gear ram seal kit",
+      "attribute": "equipment",
+      "value": "Steering gear (electro-hydraulic)",
+      "quote": "equipment: Steering gear (electro-hydraulic)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c273",
+      "chunk_id": "ship-spares-catalogue-5618a2#r28",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-SEL-7001 Steering gear ram seal kit",
+      "attribute": "unit",
+      "value": "kit",
+      "quote": "unit: kit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c274",
+      "chunk_id": "ship-spares-catalogue-5618a2#r28",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-SEL-7001 Steering gear ram seal kit",
+      "attribute": "unit_price_usd",
+      "value": "890",
+      "quote": "unit_price_usd: 890",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c275",
+      "chunk_id": "ship-spares-catalogue-5618a2#r28",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-SEL-7001 Steering gear ram seal kit",
+      "attribute": "lead_time_days",
+      "value": "30",
+      "quote": "lead_time_days: 30",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c276",
+      "chunk_id": "ship-spares-catalogue-5618a2#r28",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-SEL-7001 Steering gear ram seal kit",
+      "attribute": "stock_singapore",
+      "value": "1",
+      "quote": "stock_singapore: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c277",
+      "chunk_id": "ship-spares-catalogue-5618a2#r28",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-SEL-7001 Steering gear ram seal kit",
+      "attribute": "stock_rotterdam",
+      "value": "1",
+      "quote": "stock_rotterdam: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c278",
+      "chunk_id": "ship-spares-catalogue-5618a2#r28",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-SEL-7001 Steering gear ram seal kit",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c279",
+      "chunk_id": "ship-spares-catalogue-5618a2#r28",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-SEL-7001 Steering gear ram seal kit",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c280",
+      "chunk_id": "ship-spares-catalogue-5618a2#r29",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-FLT-7010 Steering gear hydraulic oil filter",
+      "attribute": "description",
+      "value": "Steering gear hydraulic oil filter",
+      "quote": "description: Steering gear hydraulic oil filter",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c281",
+      "chunk_id": "ship-spares-catalogue-5618a2#r29",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-FLT-7010 Steering gear hydraulic oil filter",
+      "attribute": "category",
+      "value": "Filtration",
+      "quote": "category: Filtration",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c282",
+      "chunk_id": "ship-spares-catalogue-5618a2#r29",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-FLT-7010 Steering gear hydraulic oil filter",
+      "attribute": "equipment",
+      "value": "Steering gear (electro-hydraulic)",
+      "quote": "equipment: Steering gear (electro-hydraulic)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c283",
+      "chunk_id": "ship-spares-catalogue-5618a2#r29",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-FLT-7010 Steering gear hydraulic oil filter",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c284",
+      "chunk_id": "ship-spares-catalogue-5618a2#r29",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-FLT-7010 Steering gear hydraulic oil filter",
+      "attribute": "unit_price_usd",
+      "value": "76",
+      "quote": "unit_price_usd: 76",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c285",
+      "chunk_id": "ship-spares-catalogue-5618a2#r29",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-FLT-7010 Steering gear hydraulic oil filter",
+      "attribute": "lead_time_days",
+      "value": "7",
+      "quote": "lead_time_days: 7",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c286",
+      "chunk_id": "ship-spares-catalogue-5618a2#r29",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-FLT-7010 Steering gear hydraulic oil filter",
+      "attribute": "stock_singapore",
+      "value": "8",
+      "quote": "stock_singapore: 8",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c287",
+      "chunk_id": "ship-spares-catalogue-5618a2#r29",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-FLT-7010 Steering gear hydraulic oil filter",
+      "attribute": "stock_rotterdam",
+      "value": "6",
+      "quote": "stock_rotterdam: 6",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c288",
+      "chunk_id": "ship-spares-catalogue-5618a2#r29",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-FLT-7010 Steering gear hydraulic oil filter",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c289",
+      "chunk_id": "ship-spares-catalogue-5618a2#r29",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-FLT-7010 Steering gear hydraulic oil filter",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c290",
+      "chunk_id": "ship-spares-catalogue-5618a2#r30",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-PMP-7020 Steering gear hydraulic pump cartridge",
+      "attribute": "description",
+      "value": "Steering gear hydraulic pump cartridge",
+      "quote": "description: Steering gear hydraulic pump cartridge",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c291",
+      "chunk_id": "ship-spares-catalogue-5618a2#r30",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-PMP-7020 Steering gear hydraulic pump cartridge",
+      "attribute": "category",
+      "value": "Hydraulics",
+      "quote": "category: Hydraulics",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c292",
+      "chunk_id": "ship-spares-catalogue-5618a2#r30",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-PMP-7020 Steering gear hydraulic pump cartridge",
+      "attribute": "equipment",
+      "value": "Steering gear (electro-hydraulic)",
+      "quote": "equipment: Steering gear (electro-hydraulic)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c293",
+      "chunk_id": "ship-spares-catalogue-5618a2#r30",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-PMP-7020 Steering gear hydraulic pump cartridge",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c294",
+      "chunk_id": "ship-spares-catalogue-5618a2#r30",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-PMP-7020 Steering gear hydraulic pump cartridge",
+      "attribute": "unit_price_usd",
+      "value": "3300",
+      "quote": "unit_price_usd: 3300",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c295",
+      "chunk_id": "ship-spares-catalogue-5618a2#r30",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-PMP-7020 Steering gear hydraulic pump cartridge",
+      "attribute": "lead_time_days",
+      "value": "40",
+      "quote": "lead_time_days: 40",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c296",
+      "chunk_id": "ship-spares-catalogue-5618a2#r30",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-PMP-7020 Steering gear hydraulic pump cartridge",
+      "attribute": "stock_singapore",
+      "value": "0",
+      "quote": "stock_singapore: 0",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c297",
+      "chunk_id": "ship-spares-catalogue-5618a2#r30",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-PMP-7020 Steering gear hydraulic pump cartridge",
+      "attribute": "stock_rotterdam",
+      "value": "1",
+      "quote": "stock_rotterdam: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c298",
+      "chunk_id": "ship-spares-catalogue-5618a2#r30",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-PMP-7020 Steering gear hydraulic pump cartridge",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c299",
+      "chunk_id": "ship-spares-catalogue-5618a2#r30",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SG-PMP-7020 Steering gear hydraulic pump cartridge",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c300",
+      "chunk_id": "ship-spares-catalogue-5618a2#r31",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-NOZ-8001 Boiler burner nozzle",
+      "attribute": "description",
+      "value": "Boiler burner nozzle",
+      "quote": "description: Boiler burner nozzle",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c301",
+      "chunk_id": "ship-spares-catalogue-5618a2#r31",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-NOZ-8001 Boiler burner nozzle",
+      "attribute": "category",
+      "value": "Combustion",
+      "quote": "category: Combustion",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c302",
+      "chunk_id": "ship-spares-catalogue-5618a2#r31",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-NOZ-8001 Boiler burner nozzle",
+      "attribute": "equipment",
+      "value": "Auxiliary boiler",
+      "quote": "equipment: Auxiliary boiler",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c303",
+      "chunk_id": "ship-spares-catalogue-5618a2#r31",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-NOZ-8001 Boiler burner nozzle",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c304",
+      "chunk_id": "ship-spares-catalogue-5618a2#r31",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-NOZ-8001 Boiler burner nozzle",
+      "attribute": "unit_price_usd",
+      "value": "145",
+      "quote": "unit_price_usd: 145",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c305",
+      "chunk_id": "ship-spares-catalogue-5618a2#r31",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-NOZ-8001 Boiler burner nozzle",
+      "attribute": "lead_time_days",
+      "value": "10",
+      "quote": "lead_time_days: 10",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c306",
+      "chunk_id": "ship-spares-catalogue-5618a2#r31",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-NOZ-8001 Boiler burner nozzle",
+      "attribute": "stock_singapore",
+      "value": "6",
+      "quote": "stock_singapore: 6",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c307",
+      "chunk_id": "ship-spares-catalogue-5618a2#r31",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-NOZ-8001 Boiler burner nozzle",
+      "attribute": "stock_rotterdam",
+      "value": "4",
+      "quote": "stock_rotterdam: 4",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c308",
+      "chunk_id": "ship-spares-catalogue-5618a2#r31",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-NOZ-8001 Boiler burner nozzle",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c309",
+      "chunk_id": "ship-spares-catalogue-5618a2#r31",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-NOZ-8001 Boiler burner nozzle",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c310",
+      "chunk_id": "ship-spares-catalogue-5618a2#r32",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-IGN-8005 Boiler ignition electrode",
+      "attribute": "description",
+      "value": "Boiler ignition electrode",
+      "quote": "description: Boiler ignition electrode",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c311",
+      "chunk_id": "ship-spares-catalogue-5618a2#r32",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-IGN-8005 Boiler ignition electrode",
+      "attribute": "category",
+      "value": "Combustion",
+      "quote": "category: Combustion",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c312",
+      "chunk_id": "ship-spares-catalogue-5618a2#r32",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-IGN-8005 Boiler ignition electrode",
+      "attribute": "equipment",
+      "value": "Auxiliary boiler",
+      "quote": "equipment: Auxiliary boiler",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c313",
+      "chunk_id": "ship-spares-catalogue-5618a2#r32",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-IGN-8005 Boiler ignition electrode",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c314",
+      "chunk_id": "ship-spares-catalogue-5618a2#r32",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-IGN-8005 Boiler ignition electrode",
+      "attribute": "unit_price_usd",
+      "value": "62",
+      "quote": "unit_price_usd: 62",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c315",
+      "chunk_id": "ship-spares-catalogue-5618a2#r32",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-IGN-8005 Boiler ignition electrode",
+      "attribute": "lead_time_days",
+      "value": "7",
+      "quote": "lead_time_days: 7",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c316",
+      "chunk_id": "ship-spares-catalogue-5618a2#r32",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-IGN-8005 Boiler ignition electrode",
+      "attribute": "stock_singapore",
+      "value": "10",
+      "quote": "stock_singapore: 10",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c317",
+      "chunk_id": "ship-spares-catalogue-5618a2#r32",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-IGN-8005 Boiler ignition electrode",
+      "attribute": "stock_rotterdam",
+      "value": "6",
+      "quote": "stock_rotterdam: 6",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c318",
+      "chunk_id": "ship-spares-catalogue-5618a2#r32",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-IGN-8005 Boiler ignition electrode",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c319",
+      "chunk_id": "ship-spares-catalogue-5618a2#r32",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-IGN-8005 Boiler ignition electrode",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c320",
+      "chunk_id": "ship-spares-catalogue-5618a2#r33",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-GLS-8010 Boiler water level gauge glass",
+      "attribute": "description",
+      "value": "Boiler water level gauge glass",
+      "quote": "description: Boiler water level gauge glass",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c321",
+      "chunk_id": "ship-spares-catalogue-5618a2#r33",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-GLS-8010 Boiler water level gauge glass",
+      "attribute": "category",
+      "value": "Instrumentation",
+      "quote": "category: Instrumentation",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c322",
+      "chunk_id": "ship-spares-catalogue-5618a2#r33",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-GLS-8010 Boiler water level gauge glass",
+      "attribute": "equipment",
+      "value": "Auxiliary boiler",
+      "quote": "equipment: Auxiliary boiler",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c323",
+      "chunk_id": "ship-spares-catalogue-5618a2#r33",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-GLS-8010 Boiler water level gauge glass",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c324",
+      "chunk_id": "ship-spares-catalogue-5618a2#r33",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-GLS-8010 Boiler water level gauge glass",
+      "attribute": "unit_price_usd",
+      "value": "48",
+      "quote": "unit_price_usd: 48",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c325",
+      "chunk_id": "ship-spares-catalogue-5618a2#r33",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-GLS-8010 Boiler water level gauge glass",
+      "attribute": "lead_time_days",
+      "value": "7",
+      "quote": "lead_time_days: 7",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c326",
+      "chunk_id": "ship-spares-catalogue-5618a2#r33",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-GLS-8010 Boiler water level gauge glass",
+      "attribute": "stock_singapore",
+      "value": "12",
+      "quote": "stock_singapore: 12",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c327",
+      "chunk_id": "ship-spares-catalogue-5618a2#r33",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-GLS-8010 Boiler water level gauge glass",
+      "attribute": "stock_rotterdam",
+      "value": "8",
+      "quote": "stock_rotterdam: 8",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c328",
+      "chunk_id": "ship-spares-catalogue-5618a2#r33",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-GLS-8010 Boiler water level gauge glass",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c329",
+      "chunk_id": "ship-spares-catalogue-5618a2#r33",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "BO-GLS-8010 Boiler water level gauge glass",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c330",
+      "chunk_id": "ship-spares-catalogue-5618a2#r34",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-MEM-8501 Fresh water generator evaporator plate gasket set",
+      "attribute": "description",
+      "value": "Fresh water generator evaporator plate gasket set",
+      "quote": "description: Fresh water generator evaporator plate gasket set",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c331",
+      "chunk_id": "ship-spares-catalogue-5618a2#r34",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-MEM-8501 Fresh water generator evaporator plate gasket set",
+      "attribute": "category",
+      "value": "Heat exchange",
+      "quote": "category: Heat exchange",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c332",
+      "chunk_id": "ship-spares-catalogue-5618a2#r34",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-MEM-8501 Fresh water generator evaporator plate gasket set",
+      "attribute": "equipment",
+      "value": "Fresh water generator",
+      "quote": "equipment: Fresh water generator",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c333",
+      "chunk_id": "ship-spares-catalogue-5618a2#r34",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-MEM-8501 Fresh water generator evaporator plate gasket set",
+      "attribute": "unit",
+      "value": "set",
+      "quote": "unit: set",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c334",
+      "chunk_id": "ship-spares-catalogue-5618a2#r34",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-MEM-8501 Fresh water generator evaporator plate gasket set",
+      "attribute": "unit_price_usd",
+      "value": "980",
+      "quote": "unit_price_usd: 980",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c335",
+      "chunk_id": "ship-spares-catalogue-5618a2#r34",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-MEM-8501 Fresh water generator evaporator plate gasket set",
+      "attribute": "lead_time_days",
+      "value": "30",
+      "quote": "lead_time_days: 30",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c336",
+      "chunk_id": "ship-spares-catalogue-5618a2#r34",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-MEM-8501 Fresh water generator evaporator plate gasket set",
+      "attribute": "stock_singapore",
+      "value": "1",
+      "quote": "stock_singapore: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c337",
+      "chunk_id": "ship-spares-catalogue-5618a2#r34",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-MEM-8501 Fresh water generator evaporator plate gasket set",
+      "attribute": "stock_rotterdam",
+      "value": "1",
+      "quote": "stock_rotterdam: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c338",
+      "chunk_id": "ship-spares-catalogue-5618a2#r34",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-MEM-8501 Fresh water generator evaporator plate gasket set",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c339",
+      "chunk_id": "ship-spares-catalogue-5618a2#r34",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-MEM-8501 Fresh water generator evaporator plate gasket set",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c340",
+      "chunk_id": "ship-spares-catalogue-5618a2#r35",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-EJP-8510 Fresh water generator ejector pump seal",
+      "attribute": "description",
+      "value": "Fresh water generator ejector pump seal",
+      "quote": "description: Fresh water generator ejector pump seal",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c341",
+      "chunk_id": "ship-spares-catalogue-5618a2#r35",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-EJP-8510 Fresh water generator ejector pump seal",
+      "attribute": "category",
+      "value": "Pumps",
+      "quote": "category: Pumps",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c342",
+      "chunk_id": "ship-spares-catalogue-5618a2#r35",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-EJP-8510 Fresh water generator ejector pump seal",
+      "attribute": "equipment",
+      "value": "Fresh water generator",
+      "quote": "equipment: Fresh water generator",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c343",
+      "chunk_id": "ship-spares-catalogue-5618a2#r35",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-EJP-8510 Fresh water generator ejector pump seal",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c344",
+      "chunk_id": "ship-spares-catalogue-5618a2#r35",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-EJP-8510 Fresh water generator ejector pump seal",
+      "attribute": "unit_price_usd",
+      "value": "175",
+      "quote": "unit_price_usd: 175",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c345",
+      "chunk_id": "ship-spares-catalogue-5618a2#r35",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-EJP-8510 Fresh water generator ejector pump seal",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c346",
+      "chunk_id": "ship-spares-catalogue-5618a2#r35",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-EJP-8510 Fresh water generator ejector pump seal",
+      "attribute": "stock_singapore",
+      "value": "3",
+      "quote": "stock_singapore: 3",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c347",
+      "chunk_id": "ship-spares-catalogue-5618a2#r35",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-EJP-8510 Fresh water generator ejector pump seal",
+      "attribute": "stock_rotterdam",
+      "value": "2",
+      "quote": "stock_rotterdam: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c348",
+      "chunk_id": "ship-spares-catalogue-5618a2#r35",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-EJP-8510 Fresh water generator ejector pump seal",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c349",
+      "chunk_id": "ship-spares-catalogue-5618a2#r35",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "FW-EJP-8510 Fresh water generator ejector pump seal",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c350",
+      "chunk_id": "ship-spares-catalogue-5618a2#r36",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-MBR-9001 Sewage treatment plant aeration diffuser",
+      "attribute": "description",
+      "value": "Sewage treatment plant aeration diffuser",
+      "quote": "description: Sewage treatment plant aeration diffuser",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c351",
+      "chunk_id": "ship-spares-catalogue-5618a2#r36",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-MBR-9001 Sewage treatment plant aeration diffuser",
+      "attribute": "category",
+      "value": "Environmental",
+      "quote": "category: Environmental",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c352",
+      "chunk_id": "ship-spares-catalogue-5618a2#r36",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-MBR-9001 Sewage treatment plant aeration diffuser",
+      "attribute": "equipment",
+      "value": "Sewage treatment plant",
+      "quote": "equipment: Sewage treatment plant",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c353",
+      "chunk_id": "ship-spares-catalogue-5618a2#r36",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-MBR-9001 Sewage treatment plant aeration diffuser",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c354",
+      "chunk_id": "ship-spares-catalogue-5618a2#r36",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-MBR-9001 Sewage treatment plant aeration diffuser",
+      "attribute": "unit_price_usd",
+      "value": "120",
+      "quote": "unit_price_usd: 120",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c355",
+      "chunk_id": "ship-spares-catalogue-5618a2#r36",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-MBR-9001 Sewage treatment plant aeration diffuser",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c356",
+      "chunk_id": "ship-spares-catalogue-5618a2#r36",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-MBR-9001 Sewage treatment plant aeration diffuser",
+      "attribute": "stock_singapore",
+      "value": "4",
+      "quote": "stock_singapore: 4",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c357",
+      "chunk_id": "ship-spares-catalogue-5618a2#r36",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-MBR-9001 Sewage treatment plant aeration diffuser",
+      "attribute": "stock_rotterdam",
+      "value": "2",
+      "quote": "stock_rotterdam: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c358",
+      "chunk_id": "ship-spares-catalogue-5618a2#r36",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-MBR-9001 Sewage treatment plant aeration diffuser",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c359",
+      "chunk_id": "ship-spares-catalogue-5618a2#r36",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-MBR-9001 Sewage treatment plant aeration diffuser",
+      "attribute": "criticality",
+      "value": "C",
+      "quote": "criticality: C",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c360",
+      "chunk_id": "ship-spares-catalogue-5618a2#r37",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-UV-9010 Sewage treatment UV lamp",
+      "attribute": "description",
+      "value": "Sewage treatment UV lamp",
+      "quote": "description: Sewage treatment UV lamp",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c361",
+      "chunk_id": "ship-spares-catalogue-5618a2#r37",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-UV-9010 Sewage treatment UV lamp",
+      "attribute": "category",
+      "value": "Environmental",
+      "quote": "category: Environmental",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c362",
+      "chunk_id": "ship-spares-catalogue-5618a2#r37",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-UV-9010 Sewage treatment UV lamp",
+      "attribute": "equipment",
+      "value": "Sewage treatment plant",
+      "quote": "equipment: Sewage treatment plant",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c363",
+      "chunk_id": "ship-spares-catalogue-5618a2#r37",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-UV-9010 Sewage treatment UV lamp",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c364",
+      "chunk_id": "ship-spares-catalogue-5618a2#r37",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-UV-9010 Sewage treatment UV lamp",
+      "attribute": "unit_price_usd",
+      "value": "210",
+      "quote": "unit_price_usd: 210",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c365",
+      "chunk_id": "ship-spares-catalogue-5618a2#r37",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-UV-9010 Sewage treatment UV lamp",
+      "attribute": "lead_time_days",
+      "value": "14",
+      "quote": "lead_time_days: 14",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c366",
+      "chunk_id": "ship-spares-catalogue-5618a2#r37",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-UV-9010 Sewage treatment UV lamp",
+      "attribute": "stock_singapore",
+      "value": "3",
+      "quote": "stock_singapore: 3",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c367",
+      "chunk_id": "ship-spares-catalogue-5618a2#r37",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-UV-9010 Sewage treatment UV lamp",
+      "attribute": "stock_rotterdam",
+      "value": "3",
+      "quote": "stock_rotterdam: 3",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c368",
+      "chunk_id": "ship-spares-catalogue-5618a2#r37",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-UV-9010 Sewage treatment UV lamp",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c369",
+      "chunk_id": "ship-spares-catalogue-5618a2#r37",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "ST-UV-9010 Sewage treatment UV lamp",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c370",
+      "chunk_id": "ship-spares-catalogue-5618a2#r38",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-FLT-9101 Oily water separator coalescer element",
+      "attribute": "description",
+      "value": "Oily water separator coalescer element",
+      "quote": "description: Oily water separator coalescer element",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c371",
+      "chunk_id": "ship-spares-catalogue-5618a2#r38",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-FLT-9101 Oily water separator coalescer element",
+      "attribute": "category",
+      "value": "Environmental",
+      "quote": "category: Environmental",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c372",
+      "chunk_id": "ship-spares-catalogue-5618a2#r38",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-FLT-9101 Oily water separator coalescer element",
+      "attribute": "equipment",
+      "value": "Oily water separator (15 ppm)",
+      "quote": "equipment: Oily water separator (15 ppm)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c373",
+      "chunk_id": "ship-spares-catalogue-5618a2#r38",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-FLT-9101 Oily water separator coalescer element",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c374",
+      "chunk_id": "ship-spares-catalogue-5618a2#r38",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-FLT-9101 Oily water separator coalescer element",
+      "attribute": "unit_price_usd",
+      "value": "390",
+      "quote": "unit_price_usd: 390",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c375",
+      "chunk_id": "ship-spares-catalogue-5618a2#r38",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-FLT-9101 Oily water separator coalescer element",
+      "attribute": "lead_time_days",
+      "value": "21",
+      "quote": "lead_time_days: 21",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c376",
+      "chunk_id": "ship-spares-catalogue-5618a2#r38",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-FLT-9101 Oily water separator coalescer element",
+      "attribute": "stock_singapore",
+      "value": "2",
+      "quote": "stock_singapore: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c377",
+      "chunk_id": "ship-spares-catalogue-5618a2#r38",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-FLT-9101 Oily water separator coalescer element",
+      "attribute": "stock_rotterdam",
+      "value": "2",
+      "quote": "stock_rotterdam: 2",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c378",
+      "chunk_id": "ship-spares-catalogue-5618a2#r38",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-FLT-9101 Oily water separator coalescer element",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c379",
+      "chunk_id": "ship-spares-catalogue-5618a2#r38",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-FLT-9101 Oily water separator coalescer element",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c380",
+      "chunk_id": "ship-spares-catalogue-5618a2#r39",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-SEN-9110 Oil content meter sensor cell",
+      "attribute": "description",
+      "value": "Oil content meter sensor cell",
+      "quote": "description: Oil content meter sensor cell",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c381",
+      "chunk_id": "ship-spares-catalogue-5618a2#r39",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-SEN-9110 Oil content meter sensor cell",
+      "attribute": "category",
+      "value": "Instrumentation",
+      "quote": "category: Instrumentation",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c382",
+      "chunk_id": "ship-spares-catalogue-5618a2#r39",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-SEN-9110 Oil content meter sensor cell",
+      "attribute": "equipment",
+      "value": "Oily water separator (15 ppm)",
+      "quote": "equipment: Oily water separator (15 ppm)",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c383",
+      "chunk_id": "ship-spares-catalogue-5618a2#r39",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-SEN-9110 Oil content meter sensor cell",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c384",
+      "chunk_id": "ship-spares-catalogue-5618a2#r39",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-SEN-9110 Oil content meter sensor cell",
+      "attribute": "unit_price_usd",
+      "value": "1450",
+      "quote": "unit_price_usd: 1450",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c385",
+      "chunk_id": "ship-spares-catalogue-5618a2#r39",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-SEN-9110 Oil content meter sensor cell",
+      "attribute": "lead_time_days",
+      "value": "30",
+      "quote": "lead_time_days: 30",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c386",
+      "chunk_id": "ship-spares-catalogue-5618a2#r39",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-SEN-9110 Oil content meter sensor cell",
+      "attribute": "stock_singapore",
+      "value": "1",
+      "quote": "stock_singapore: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c387",
+      "chunk_id": "ship-spares-catalogue-5618a2#r39",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-SEN-9110 Oil content meter sensor cell",
+      "attribute": "stock_rotterdam",
+      "value": "0",
+      "quote": "stock_rotterdam: 0",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c388",
+      "chunk_id": "ship-spares-catalogue-5618a2#r39",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-SEN-9110 Oil content meter sensor cell",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c389",
+      "chunk_id": "ship-spares-catalogue-5618a2#r39",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "OW-SEN-9110 Oil content meter sensor cell",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c390",
+      "chunk_id": "ship-spares-catalogue-5618a2#r40",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-AVR-9501 Generator automatic voltage regulator",
+      "attribute": "description",
+      "value": "Generator automatic voltage regulator",
+      "quote": "description: Generator automatic voltage regulator",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c391",
+      "chunk_id": "ship-spares-catalogue-5618a2#r40",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-AVR-9501 Generator automatic voltage regulator",
+      "attribute": "category",
+      "value": "Electrical",
+      "quote": "category: Electrical",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c392",
+      "chunk_id": "ship-spares-catalogue-5618a2#r40",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-AVR-9501 Generator automatic voltage regulator",
+      "attribute": "equipment",
+      "value": "Main switchboard / generators",
+      "quote": "equipment: Main switchboard / generators",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c393",
+      "chunk_id": "ship-spares-catalogue-5618a2#r40",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-AVR-9501 Generator automatic voltage regulator",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c394",
+      "chunk_id": "ship-spares-catalogue-5618a2#r40",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-AVR-9501 Generator automatic voltage regulator",
+      "attribute": "unit_price_usd",
+      "value": "1250",
+      "quote": "unit_price_usd: 1250",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c395",
+      "chunk_id": "ship-spares-catalogue-5618a2#r40",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-AVR-9501 Generator automatic voltage regulator",
+      "attribute": "lead_time_days",
+      "value": "30",
+      "quote": "lead_time_days: 30",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c396",
+      "chunk_id": "ship-spares-catalogue-5618a2#r40",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-AVR-9501 Generator automatic voltage regulator",
+      "attribute": "stock_singapore",
+      "value": "1",
+      "quote": "stock_singapore: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c397",
+      "chunk_id": "ship-spares-catalogue-5618a2#r40",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-AVR-9501 Generator automatic voltage regulator",
+      "attribute": "stock_rotterdam",
+      "value": "1",
+      "quote": "stock_rotterdam: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c398",
+      "chunk_id": "ship-spares-catalogue-5618a2#r40",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-AVR-9501 Generator automatic voltage regulator",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c399",
+      "chunk_id": "ship-spares-catalogue-5618a2#r40",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-AVR-9501 Generator automatic voltage regulator",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c400",
+      "chunk_id": "ship-spares-catalogue-5618a2#r41",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-BRK-9510 Air circuit breaker trip unit",
+      "attribute": "description",
+      "value": "Air circuit breaker trip unit",
+      "quote": "description: Air circuit breaker trip unit",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c401",
+      "chunk_id": "ship-spares-catalogue-5618a2#r41",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-BRK-9510 Air circuit breaker trip unit",
+      "attribute": "category",
+      "value": "Electrical",
+      "quote": "category: Electrical",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c402",
+      "chunk_id": "ship-spares-catalogue-5618a2#r41",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-BRK-9510 Air circuit breaker trip unit",
+      "attribute": "equipment",
+      "value": "Main switchboard / generators",
+      "quote": "equipment: Main switchboard / generators",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c403",
+      "chunk_id": "ship-spares-catalogue-5618a2#r41",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-BRK-9510 Air circuit breaker trip unit",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c404",
+      "chunk_id": "ship-spares-catalogue-5618a2#r41",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-BRK-9510 Air circuit breaker trip unit",
+      "attribute": "unit_price_usd",
+      "value": "2100",
+      "quote": "unit_price_usd: 2100",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c405",
+      "chunk_id": "ship-spares-catalogue-5618a2#r41",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-BRK-9510 Air circuit breaker trip unit",
+      "attribute": "lead_time_days",
+      "value": "45",
+      "quote": "lead_time_days: 45",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c406",
+      "chunk_id": "ship-spares-catalogue-5618a2#r41",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-BRK-9510 Air circuit breaker trip unit",
+      "attribute": "stock_singapore",
+      "value": "0",
+      "quote": "stock_singapore: 0",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c407",
+      "chunk_id": "ship-spares-catalogue-5618a2#r41",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-BRK-9510 Air circuit breaker trip unit",
+      "attribute": "stock_rotterdam",
+      "value": "1",
+      "quote": "stock_rotterdam: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c408",
+      "chunk_id": "ship-spares-catalogue-5618a2#r41",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-BRK-9510 Air circuit breaker trip unit",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c409",
+      "chunk_id": "ship-spares-catalogue-5618a2#r41",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-BRK-9510 Air circuit breaker trip unit",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c410",
+      "chunk_id": "ship-spares-catalogue-5618a2#r42",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-LMP-9520 Navigation light LED lamp, masthead",
+      "attribute": "description",
+      "value": "Navigation light LED lamp, masthead",
+      "quote": "description: Navigation light LED lamp, masthead",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c411",
+      "chunk_id": "ship-spares-catalogue-5618a2#r42",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-LMP-9520 Navigation light LED lamp, masthead",
+      "attribute": "category",
+      "value": "Electrical",
+      "quote": "category: Electrical",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c412",
+      "chunk_id": "ship-spares-catalogue-5618a2#r42",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-LMP-9520 Navigation light LED lamp, masthead",
+      "attribute": "equipment",
+      "value": "Navigation lights",
+      "quote": "equipment: Navigation lights",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c413",
+      "chunk_id": "ship-spares-catalogue-5618a2#r42",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-LMP-9520 Navigation light LED lamp, masthead",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c414",
+      "chunk_id": "ship-spares-catalogue-5618a2#r42",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-LMP-9520 Navigation light LED lamp, masthead",
+      "attribute": "unit_price_usd",
+      "value": "85",
+      "quote": "unit_price_usd: 85",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c415",
+      "chunk_id": "ship-spares-catalogue-5618a2#r42",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-LMP-9520 Navigation light LED lamp, masthead",
+      "attribute": "lead_time_days",
+      "value": "7",
+      "quote": "lead_time_days: 7",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c416",
+      "chunk_id": "ship-spares-catalogue-5618a2#r42",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-LMP-9520 Navigation light LED lamp, masthead",
+      "attribute": "stock_singapore",
+      "value": "10",
+      "quote": "stock_singapore: 10",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c417",
+      "chunk_id": "ship-spares-catalogue-5618a2#r42",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-LMP-9520 Navigation light LED lamp, masthead",
+      "attribute": "stock_rotterdam",
+      "value": "6",
+      "quote": "stock_rotterdam: 6",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c418",
+      "chunk_id": "ship-spares-catalogue-5618a2#r42",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-LMP-9520 Navigation light LED lamp, masthead",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c419",
+      "chunk_id": "ship-spares-catalogue-5618a2#r42",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "EL-LMP-9520 Navigation light LED lamp, masthead",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c420",
+      "chunk_id": "ship-spares-catalogue-5618a2#r43",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-WIR-9601 Mooring wire rope, 36 mm, per metre",
+      "attribute": "description",
+      "value": "Mooring wire rope, 36 mm, per metre",
+      "quote": "description: Mooring wire rope, 36 mm, per metre",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c421",
+      "chunk_id": "ship-spares-catalogue-5618a2#r43",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-WIR-9601 Mooring wire rope, 36 mm, per metre",
+      "attribute": "category",
+      "value": "Deck",
+      "quote": "category: Deck",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c422",
+      "chunk_id": "ship-spares-catalogue-5618a2#r43",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-WIR-9601 Mooring wire rope, 36 mm, per metre",
+      "attribute": "equipment",
+      "value": "Mooring equipment",
+      "quote": "equipment: Mooring equipment",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c423",
+      "chunk_id": "ship-spares-catalogue-5618a2#r43",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-WIR-9601 Mooring wire rope, 36 mm, per metre",
+      "attribute": "unit",
+      "value": "metre",
+      "quote": "unit: metre",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c424",
+      "chunk_id": "ship-spares-catalogue-5618a2#r43",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-WIR-9601 Mooring wire rope, 36 mm, per metre",
+      "attribute": "unit_price_usd",
+      "value": "19",
+      "quote": "unit_price_usd: 19",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c425",
+      "chunk_id": "ship-spares-catalogue-5618a2#r43",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-WIR-9601 Mooring wire rope, 36 mm, per metre",
+      "attribute": "lead_time_days",
+      "value": "21",
+      "quote": "lead_time_days: 21",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c426",
+      "chunk_id": "ship-spares-catalogue-5618a2#r43",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-WIR-9601 Mooring wire rope, 36 mm, per metre",
+      "attribute": "stock_singapore",
+      "value": "400",
+      "quote": "stock_singapore: 400",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c427",
+      "chunk_id": "ship-spares-catalogue-5618a2#r43",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-WIR-9601 Mooring wire rope, 36 mm, per metre",
+      "attribute": "stock_rotterdam",
+      "value": "220",
+      "quote": "stock_rotterdam: 220",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c428",
+      "chunk_id": "ship-spares-catalogue-5618a2#r43",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-WIR-9601 Mooring wire rope, 36 mm, per metre",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c429",
+      "chunk_id": "ship-spares-catalogue-5618a2#r43",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-WIR-9601 Mooring wire rope, 36 mm, per metre",
+      "attribute": "criticality",
+      "value": "B",
+      "quote": "criticality: B",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c430",
+      "chunk_id": "ship-spares-catalogue-5618a2#r44",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-BRK-9610 Windlass brake lining set",
+      "attribute": "description",
+      "value": "Windlass brake lining set",
+      "quote": "description: Windlass brake lining set",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c431",
+      "chunk_id": "ship-spares-catalogue-5618a2#r44",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-BRK-9610 Windlass brake lining set",
+      "attribute": "category",
+      "value": "Deck",
+      "quote": "category: Deck",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c432",
+      "chunk_id": "ship-spares-catalogue-5618a2#r44",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-BRK-9610 Windlass brake lining set",
+      "attribute": "equipment",
+      "value": "Anchor windlass",
+      "quote": "equipment: Anchor windlass",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c433",
+      "chunk_id": "ship-spares-catalogue-5618a2#r44",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-BRK-9610 Windlass brake lining set",
+      "attribute": "unit",
+      "value": "set",
+      "quote": "unit: set",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c434",
+      "chunk_id": "ship-spares-catalogue-5618a2#r44",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-BRK-9610 Windlass brake lining set",
+      "attribute": "unit_price_usd",
+      "value": "680",
+      "quote": "unit_price_usd: 680",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c435",
+      "chunk_id": "ship-spares-catalogue-5618a2#r44",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-BRK-9610 Windlass brake lining set",
+      "attribute": "lead_time_days",
+      "value": "28",
+      "quote": "lead_time_days: 28",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c436",
+      "chunk_id": "ship-spares-catalogue-5618a2#r44",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-BRK-9610 Windlass brake lining set",
+      "attribute": "stock_singapore",
+      "value": "1",
+      "quote": "stock_singapore: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c437",
+      "chunk_id": "ship-spares-catalogue-5618a2#r44",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-BRK-9610 Windlass brake lining set",
+      "attribute": "stock_rotterdam",
+      "value": "1",
+      "quote": "stock_rotterdam: 1",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c438",
+      "chunk_id": "ship-spares-catalogue-5618a2#r44",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-BRK-9610 Windlass brake lining set",
+      "attribute": "preferred_supplier",
+      "value": "Kestrel Marine Supply",
+      "quote": "preferred_supplier: Kestrel Marine Supply",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c439",
+      "chunk_id": "ship-spares-catalogue-5618a2#r44",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "DK-BRK-9610 Windlass brake lining set",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c440",
+      "chunk_id": "ship-spares-catalogue-5618a2#r45",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-LJ-9701 Lifejacket, SOLAS approved, adult",
+      "attribute": "description",
+      "value": "Lifejacket, SOLAS approved, adult",
+      "quote": "description: Lifejacket, SOLAS approved, adult",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c441",
+      "chunk_id": "ship-spares-catalogue-5618a2#r45",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-LJ-9701 Lifejacket, SOLAS approved, adult",
+      "attribute": "category",
+      "value": "Safety",
+      "quote": "category: Safety",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c442",
+      "chunk_id": "ship-spares-catalogue-5618a2#r45",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-LJ-9701 Lifejacket, SOLAS approved, adult",
+      "attribute": "equipment",
+      "value": "Life-saving appliances",
+      "quote": "equipment: Life-saving appliances",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c443",
+      "chunk_id": "ship-spares-catalogue-5618a2#r45",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-LJ-9701 Lifejacket, SOLAS approved, adult",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c444",
+      "chunk_id": "ship-spares-catalogue-5618a2#r45",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-LJ-9701 Lifejacket, SOLAS approved, adult",
+      "attribute": "unit_price_usd",
+      "value": "58",
+      "quote": "unit_price_usd: 58",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c445",
+      "chunk_id": "ship-spares-catalogue-5618a2#r45",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-LJ-9701 Lifejacket, SOLAS approved, adult",
+      "attribute": "lead_time_days",
+      "value": "7",
+      "quote": "lead_time_days: 7",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c446",
+      "chunk_id": "ship-spares-catalogue-5618a2#r45",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-LJ-9701 Lifejacket, SOLAS approved, adult",
+      "attribute": "stock_singapore",
+      "value": "40",
+      "quote": "stock_singapore: 40",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c447",
+      "chunk_id": "ship-spares-catalogue-5618a2#r45",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-LJ-9701 Lifejacket, SOLAS approved, adult",
+      "attribute": "stock_rotterdam",
+      "value": "30",
+      "quote": "stock_rotterdam: 30",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c448",
+      "chunk_id": "ship-spares-catalogue-5618a2#r45",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-LJ-9701 Lifejacket, SOLAS approved, adult",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c449",
+      "chunk_id": "ship-spares-catalogue-5618a2#r45",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-LJ-9701 Lifejacket, SOLAS approved, adult",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c450",
+      "chunk_id": "ship-spares-catalogue-5618a2#r46",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-EXT-9710 Portable CO2 extinguisher, 5 kg",
+      "attribute": "description",
+      "value": "Portable CO2 extinguisher, 5 kg",
+      "quote": "description: Portable CO2 extinguisher, 5 kg",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c451",
+      "chunk_id": "ship-spares-catalogue-5618a2#r46",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-EXT-9710 Portable CO2 extinguisher, 5 kg",
+      "attribute": "category",
+      "value": "Safety",
+      "quote": "category: Safety",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c452",
+      "chunk_id": "ship-spares-catalogue-5618a2#r46",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-EXT-9710 Portable CO2 extinguisher, 5 kg",
+      "attribute": "equipment",
+      "value": "Fire-fighting equipment",
+      "quote": "equipment: Fire-fighting equipment",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c453",
+      "chunk_id": "ship-spares-catalogue-5618a2#r46",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-EXT-9710 Portable CO2 extinguisher, 5 kg",
+      "attribute": "unit",
+      "value": "piece",
+      "quote": "unit: piece",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c454",
+      "chunk_id": "ship-spares-catalogue-5618a2#r46",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-EXT-9710 Portable CO2 extinguisher, 5 kg",
+      "attribute": "unit_price_usd",
+      "value": "140",
+      "quote": "unit_price_usd: 140",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c455",
+      "chunk_id": "ship-spares-catalogue-5618a2#r46",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-EXT-9710 Portable CO2 extinguisher, 5 kg",
+      "attribute": "lead_time_days",
+      "value": "10",
+      "quote": "lead_time_days: 10",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c456",
+      "chunk_id": "ship-spares-catalogue-5618a2#r46",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-EXT-9710 Portable CO2 extinguisher, 5 kg",
+      "attribute": "stock_singapore",
+      "value": "12",
+      "quote": "stock_singapore: 12",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c457",
+      "chunk_id": "ship-spares-catalogue-5618a2#r46",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-EXT-9710 Portable CO2 extinguisher, 5 kg",
+      "attribute": "stock_rotterdam",
+      "value": "8",
+      "quote": "stock_rotterdam: 8",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c458",
+      "chunk_id": "ship-spares-catalogue-5618a2#r46",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-EXT-9710 Portable CO2 extinguisher, 5 kg",
+      "attribute": "preferred_supplier",
+      "value": "Harbourline Ship Stores",
+      "quote": "preferred_supplier: Harbourline Ship Stores",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c459",
+      "chunk_id": "ship-spares-catalogue-5618a2#r46",
+      "source": "ship_spares_catalogue.csv",
+      "subject": "SF-EXT-9710 Portable CO2 extinguisher, 5 kg",
+      "attribute": "criticality",
+      "value": "A",
+      "quote": "criticality: A",
+      "origin": "csv"
+    },
+    {
+      "claim_id": "c460",
+      "chunk_id": "procurement-procedure-ecb39b#c0",
+      "source": "procurement_procedure.docx",
+      "subject": "competitive quotations",
+      "attribute": "requirement threshold",
+      "value": "above USD 10,000",
+      "quote": "Three competitive quotations are required for any order above USD 10,000.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c461",
+      "chunk_id": "procurement-procedure-ecb39b#c1",
+      "source": "procurement_procedure.docx",
+      "subject": "criticality A parts",
+      "attribute": "minimum stock level",
+      "value": "2 units",
+      "quote": "A minimum of 2 units of every criticality A part must be held",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c462",
+      "chunk_id": "procurement-procedure-ecb39b#c1",
+      "source": "procurement_procedure.docx",
+      "subject": "emergency purchase",
+      "attribute": "retroactive approval deadline",
+      "value": "2 working days",
+      "quote": "The purchase must be approved retroactively within 2 working days",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c463",
+      "chunk_id": "procurement-procedure-ecb39b#c2",
+      "source": "procurement_procedure.docx",
+      "subject": "purchase order value up to 5,000",
+      "attribute": "approver",
+      "value": "Purchase officer",
+      "quote": "Up to 5,000 | Purchase officer",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c464",
+      "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "subject": "Harbourline Ship Stores",
+      "attribute": "payment terms",
+      "value": "net 30 days",
+      "quote": "Payment terms are net 30 days.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c465",
+      "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "subject": "Harbourline Ship Stores",
+      "attribute": "early payment discount",
+      "value": "2% within 10 days",
+      "quote": "An early payment discount of 2% is offered when an invoice is paid within 10 days.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c466",
+      "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "subject": "delivery to Singapore anchorage",
+      "attribute": "cost",
+      "value": "USD 180 per delivery",
+      "quote": "Delivery to vessels at Singapore anchorage is made by delivery boat at USD 180 per delivery.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c467",
+      "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "subject": "compressor valve assemblies",
+      "attribute": "lead time",
+      "value": "21 days",
+      "quote": "Compressor valve assemblies (AC-VLV-5101 and AC-VLV-5102) are made to order and have a lead time of 21 days.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c468",
+      "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "subject": "Kestrel Marine Supply Ltd",
+      "attribute": "payment terms",
+      "value": "net 45 days from the invoice date",
+      "quote": "Payment terms are net 45 days from the invoice date.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c469",
+      "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "subject": "Kestrel Marine Supply Ltd",
+      "attribute": "minimum order value",
+      "value": "USD 500 per purchase order",
+      "quote": "The minimum order value is USD 500 per purchase order.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c470",
+      "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "subject": "Kestrel Marine Supply Ltd",
+      "attribute": "volume discount",
+      "value": "5% for orders above USD 10,000",
+      "quote": "A volume discount of 5% applies to orders above USD 10,000",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c471",
+      "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "subject": "Kestrel Marine Supply Ltd",
+      "attribute": "express delivery surcharge",
+      "value": "12% of the order value",
+      "quote": "Express delivery (dispatch within 48 hours) carries a surcharge of 12% of the order value.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c472",
+      "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "subject": "Kestrel Marine Supply Ltd",
+      "attribute": "warranty period",
+      "value": "12 months from installation or 18 months from delivery",
+      "quote": "Parts carry a warranty of 12 months from installation or 18 months from delivery",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c473",
+      "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "subject": "fuel injector nozzle ME-INJ-0412",
+      "attribute": "price",
+      "value": "USD 455 per piece from 1 March 2026",
+      "quote": "the price of fuel injector nozzle ME-INJ-0412 for the main engine is USD 455 per piece from 1 March 2026.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c474",
+      "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "subject": "exhaust valve spindle ME-EXV-0330",
+      "attribute": "lead time",
+      "value": "75 days",
+      "quote": "The exhaust valve spindle ME-EXV-0330 now has a lead time of 75 days",
+      "origin": "llm"
+    }
+  ],
+  "entities": {
+    "0412": {
+      "label": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "sources": [
+        "ship_spares_catalogue.csv",
+        "supplier_kestrel_marine_supply.pdf"
+      ],
+      "claim_ids": [
+        "c0",
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c5",
+        "c6",
+        "c7",
+        "c8",
+        "c9",
+        "c473"
+      ]
+    },
+    "1107": {
+      "label": "AE-INJ-1107 Fuel injector nozzle, auxiliary engine",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c10",
+        "c11",
+        "c12",
+        "c13",
+        "c14",
+        "c15",
+        "c16",
+        "c17",
+        "c18",
+        "c19"
+      ]
+    },
+    "2201": {
+      "label": "ME-FIL-2201 Fuel oil filter element, 25 micron",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c20",
+        "c21",
+        "c22",
+        "c23",
+        "c24",
+        "c25",
+        "c26",
+        "c27",
+        "c28",
+        "c29"
+      ]
+    },
+    "2202": {
+      "label": "ME-FIL-2202 Fuel oil filter element, 10 micron",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c30",
+        "c31",
+        "c32",
+        "c33",
+        "c34",
+        "c35",
+        "c36",
+        "c37",
+        "c38",
+        "c39"
+      ]
+    },
+    "2210": {
+      "label": "ME-FIL-2210 Lube oil filter cartridge, automatic filter",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c40",
+        "c41",
+        "c42",
+        "c43",
+        "c44",
+        "c45",
+        "c46",
+        "c47",
+        "c48",
+        "c49"
+      ]
+    },
+    "0101": {
+      "label": "ME-PST-0101 Piston ring set, main engine",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c50",
+        "c51",
+        "c52",
+        "c53",
+        "c54",
+        "c55",
+        "c56",
+        "c57",
+        "c58",
+        "c59"
+      ]
+    },
+    "0105": {
+      "label": "ME-CYL-0105 Cylinder liner O-ring kit",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c60",
+        "c61",
+        "c62",
+        "c63",
+        "c64",
+        "c65",
+        "c66",
+        "c67",
+        "c68",
+        "c69"
+      ]
+    },
+    "0330": {
+      "label": "ME-EXV-0330 Exhaust valve spindle",
+      "sources": [
+        "ship_spares_catalogue.csv",
+        "supplier_kestrel_marine_supply.pdf"
+      ],
+      "claim_ids": [
+        "c70",
+        "c71",
+        "c72",
+        "c73",
+        "c74",
+        "c75",
+        "c76",
+        "c77",
+        "c78",
+        "c79",
+        "c474"
+      ]
+    },
+    "0331": {
+      "label": "ME-EXV-0331 Exhaust valve seat",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c80",
+        "c81",
+        "c82",
+        "c83",
+        "c84",
+        "c85",
+        "c86",
+        "c87",
+        "c88",
+        "c89"
+      ]
+    },
+    "0501": {
+      "label": "ME-TC-0501 Turbocharger bearing kit",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c90",
+        "c91",
+        "c92",
+        "c93",
+        "c94",
+        "c95",
+        "c96",
+        "c97",
+        "c98",
+        "c99"
+      ]
+    },
+    "1201": {
+      "label": "AE-PST-1201 Piston ring set, auxiliary engine",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c100",
+        "c101",
+        "c102",
+        "c103",
+        "c104",
+        "c105",
+        "c106",
+        "c107",
+        "c108",
+        "c109"
+      ]
+    },
+    "1220": {
+      "label": "AE-GSK-1220 Cylinder head gasket, auxiliary engine",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c110",
+        "c111",
+        "c112",
+        "c113",
+        "c114",
+        "c115",
+        "c116",
+        "c117",
+        "c118",
+        "c119"
+      ]
+    },
+    "1305": {
+      "label": "AE-WP-1305 Jacket cooling water pump impeller",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c120",
+        "c121",
+        "c122",
+        "c123",
+        "c124",
+        "c125",
+        "c126",
+        "c127",
+        "c128",
+        "c129"
+      ]
+    },
+    "1310": {
+      "label": "AE-THM-1310 Thermostat element, 75 degrees C",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c130",
+        "c131",
+        "c132",
+        "c133",
+        "c134",
+        "c135",
+        "c136",
+        "c137",
+        "c138",
+        "c139"
+      ]
+    },
+    "1311": {
+      "label": "AE-THM-1311 Thermostat element, 82 degrees C",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c140",
+        "c141",
+        "c142",
+        "c143",
+        "c144",
+        "c145",
+        "c146",
+        "c147",
+        "c148",
+        "c149"
+      ]
+    },
+    "4001": {
+      "label": "PU-BWL-4001 Separator bowl disc set",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c150",
+        "c151",
+        "c152",
+        "c153",
+        "c154",
+        "c155",
+        "c156",
+        "c157",
+        "c158",
+        "c159"
+      ]
+    },
+    "4010": {
+      "label": "PU-SEL-4010 Purifier major overhaul seal kit",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c160",
+        "c161",
+        "c162",
+        "c163",
+        "c164",
+        "c165",
+        "c166",
+        "c167",
+        "c168",
+        "c169"
+      ]
+    },
+    "4011": {
+      "label": "PU-SEL-4011 Purifier minor service seal kit",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c170",
+        "c171",
+        "c172",
+        "c173",
+        "c174",
+        "c175",
+        "c176",
+        "c177",
+        "c178",
+        "c179"
+      ]
+    },
+    "4020": {
+      "label": "PU-GVT-4020 Gravity disc, 82 mm",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c180",
+        "c181",
+        "c182",
+        "c183",
+        "c184",
+        "c185",
+        "c186",
+        "c187",
+        "c188",
+        "c189"
+      ]
+    },
+    "5101": {
+      "label": "AC-VLV-5101 Compressor valve assembly, 1st stage",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c190",
+        "c191",
+        "c192",
+        "c193",
+        "c194",
+        "c195",
+        "c196",
+        "c197",
+        "c198",
+        "c199"
+      ]
+    },
+    "5102": {
+      "label": "AC-VLV-5102 Compressor valve assembly, 2nd stage",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c200",
+        "c201",
+        "c202",
+        "c203",
+        "c204",
+        "c205",
+        "c206",
+        "c207",
+        "c208",
+        "c209"
+      ]
+    },
+    "5110": {
+      "label": "AC-PST-5110 Compressor piston ring set",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c210",
+        "c211",
+        "c212",
+        "c213",
+        "c214",
+        "c215",
+        "c216",
+        "c217",
+        "c218",
+        "c219"
+      ]
+    },
+    "5120": {
+      "label": "AC-FLT-5120 Compressor air intake filter",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c220",
+        "c221",
+        "c222",
+        "c223",
+        "c224",
+        "c225",
+        "c226",
+        "c227",
+        "c228",
+        "c229"
+      ]
+    },
+    "6001": {
+      "label": "BP-IMP-6001 Bilge pump impeller, bronze",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c230",
+        "c231",
+        "c232",
+        "c233",
+        "c234",
+        "c235",
+        "c236",
+        "c237",
+        "c238",
+        "c239"
+      ]
+    },
+    "6005": {
+      "label": "BP-MS-6005 Bilge pump mechanical seal",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c240",
+        "c241",
+        "c242",
+        "c243",
+        "c244",
+        "c245",
+        "c246",
+        "c247",
+        "c248",
+        "c249"
+      ]
+    },
+    "6101": {
+      "label": "BL-IMP-6101 Ballast pump impeller, stainless",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c250",
+        "c251",
+        "c252",
+        "c253",
+        "c254",
+        "c255",
+        "c256",
+        "c257",
+        "c258",
+        "c259"
+      ]
+    },
+    "6105": {
+      "label": "BL-MS-6105 Ballast pump mechanical seal",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c260",
+        "c261",
+        "c262",
+        "c263",
+        "c264",
+        "c265",
+        "c266",
+        "c267",
+        "c268",
+        "c269"
+      ]
+    },
+    "7001": {
+      "label": "SG-SEL-7001 Steering gear ram seal kit",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c270",
+        "c271",
+        "c272",
+        "c273",
+        "c274",
+        "c275",
+        "c276",
+        "c277",
+        "c278",
+        "c279"
+      ]
+    },
+    "7010": {
+      "label": "SG-FLT-7010 Steering gear hydraulic oil filter",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c280",
+        "c281",
+        "c282",
+        "c283",
+        "c284",
+        "c285",
+        "c286",
+        "c287",
+        "c288",
+        "c289"
+      ]
+    },
+    "7020": {
+      "label": "SG-PMP-7020 Steering gear hydraulic pump cartridge",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c290",
+        "c291",
+        "c292",
+        "c293",
+        "c294",
+        "c295",
+        "c296",
+        "c297",
+        "c298",
+        "c299"
+      ]
+    },
+    "8001": {
+      "label": "BO-NOZ-8001 Boiler burner nozzle",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c300",
+        "c301",
+        "c302",
+        "c303",
+        "c304",
+        "c305",
+        "c306",
+        "c307",
+        "c308",
+        "c309"
+      ]
+    },
+    "8005": {
+      "label": "BO-IGN-8005 Boiler ignition electrode",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c310",
+        "c311",
+        "c312",
+        "c313",
+        "c314",
+        "c315",
+        "c316",
+        "c317",
+        "c318",
+        "c319"
+      ]
+    },
+    "8010": {
+      "label": "BO-GLS-8010 Boiler water level gauge glass",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c320",
+        "c321",
+        "c322",
+        "c323",
+        "c324",
+        "c325",
+        "c326",
+        "c327",
+        "c328",
+        "c329"
+      ]
+    },
+    "8501": {
+      "label": "FW-MEM-8501 Fresh water generator evaporator plate gasket set",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c330",
+        "c331",
+        "c332",
+        "c333",
+        "c334",
+        "c335",
+        "c336",
+        "c337",
+        "c338",
+        "c339"
+      ]
+    },
+    "8510": {
+      "label": "FW-EJP-8510 Fresh water generator ejector pump seal",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c340",
+        "c341",
+        "c342",
+        "c343",
+        "c344",
+        "c345",
+        "c346",
+        "c347",
+        "c348",
+        "c349"
+      ]
+    },
+    "9001": {
+      "label": "ST-MBR-9001 Sewage treatment plant aeration diffuser",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c350",
+        "c351",
+        "c352",
+        "c353",
+        "c354",
+        "c355",
+        "c356",
+        "c357",
+        "c358",
+        "c359"
+      ]
+    },
+    "9010": {
+      "label": "ST-UV-9010 Sewage treatment UV lamp",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c360",
+        "c361",
+        "c362",
+        "c363",
+        "c364",
+        "c365",
+        "c366",
+        "c367",
+        "c368",
+        "c369"
+      ]
+    },
+    "9101": {
+      "label": "OW-FLT-9101 Oily water separator coalescer element",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c370",
+        "c371",
+        "c372",
+        "c373",
+        "c374",
+        "c375",
+        "c376",
+        "c377",
+        "c378",
+        "c379"
+      ]
+    },
+    "9110": {
+      "label": "OW-SEN-9110 Oil content meter sensor cell",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c380",
+        "c381",
+        "c382",
+        "c383",
+        "c384",
+        "c385",
+        "c386",
+        "c387",
+        "c388",
+        "c389"
+      ]
+    },
+    "9501": {
+      "label": "EL-AVR-9501 Generator automatic voltage regulator",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c390",
+        "c391",
+        "c392",
+        "c393",
+        "c394",
+        "c395",
+        "c396",
+        "c397",
+        "c398",
+        "c399"
+      ]
+    },
+    "9510": {
+      "label": "EL-BRK-9510 Air circuit breaker trip unit",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c400",
+        "c401",
+        "c402",
+        "c403",
+        "c404",
+        "c405",
+        "c406",
+        "c407",
+        "c408",
+        "c409"
+      ]
+    },
+    "9520": {
+      "label": "EL-LMP-9520 Navigation light LED lamp, masthead",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c410",
+        "c411",
+        "c412",
+        "c413",
+        "c414",
+        "c415",
+        "c416",
+        "c417",
+        "c418",
+        "c419"
+      ]
+    },
+    "9601": {
+      "label": "DK-WIR-9601 Mooring wire rope, 36 mm, per metre",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c420",
+        "c421",
+        "c422",
+        "c423",
+        "c424",
+        "c425",
+        "c426",
+        "c427",
+        "c428",
+        "c429"
+      ]
+    },
+    "9610": {
+      "label": "DK-BRK-9610 Windlass brake lining set",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c430",
+        "c431",
+        "c432",
+        "c433",
+        "c434",
+        "c435",
+        "c436",
+        "c437",
+        "c438",
+        "c439"
+      ]
+    },
+    "9701": {
+      "label": "SF-LJ-9701 Lifejacket, SOLAS approved, adult",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c440",
+        "c441",
+        "c442",
+        "c443",
+        "c444",
+        "c445",
+        "c446",
+        "c447",
+        "c448",
+        "c449"
+      ]
+    },
+    "9710": {
+      "label": "SF-EXT-9710 Portable CO2 extinguisher, 5 kg",
+      "sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "claim_ids": [
+        "c450",
+        "c451",
+        "c452",
+        "c453",
+        "c454",
+        "c455",
+        "c456",
+        "c457",
+        "c458",
+        "c459"
+      ]
+    },
+    "competitive quotation": {
+      "label": "competitive quotations",
+      "sources": [
+        "procurement_procedure.docx"
+      ],
+      "claim_ids": [
+        "c460"
+      ]
+    },
+    "criticality part": {
+      "label": "criticality A parts",
+      "sources": [
+        "procurement_procedure.docx"
+      ],
+      "claim_ids": [
+        "c461"
+      ]
+    },
+    "emergency purchase": {
+      "label": "emergency purchase",
+      "sources": [
+        "procurement_procedure.docx"
+      ],
+      "claim_ids": [
+        "c462"
+      ]
+    },
+    "5": {
+      "label": "purchase order value up to 5,000",
+      "sources": [
+        "procurement_procedure.docx"
+      ],
+      "claim_ids": [
+        "c463"
+      ]
+    },
+    "harbourline ship stor": {
+      "label": "Harbourline Ship Stores",
+      "sources": [
+        "supplier_harbourline_ship_stores.pdf"
+      ],
+      "claim_ids": [
+        "c464",
+        "c465"
+      ]
+    },
+    "anchorage delivery singapore": {
+      "label": "delivery to Singapore anchorage",
+      "sources": [
+        "supplier_harbourline_ship_stores.pdf"
+      ],
+      "claim_ids": [
+        "c466"
+      ]
+    },
+    "assembl compressor valve": {
+      "label": "compressor valve assemblies",
+      "sources": [
+        "supplier_harbourline_ship_stores.pdf"
+      ],
+      "claim_ids": [
+        "c467"
+      ]
+    },
+    "kestrel ltd marine supply": {
+      "label": "Kestrel Marine Supply Ltd",
+      "sources": [
+        "supplier_kestrel_marine_supply.pdf"
+      ],
+      "claim_ids": [
+        "c468",
+        "c469",
+        "c470",
+        "c471",
+        "c472"
+      ]
+    }
+  },
+  "conflicts": [
+    {
+      "conflict_id": "k0",
+      "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+      "attribute": "unit_price_usd",
+      "claims": [
+        {
+          "claim_id": "c4",
+          "chunk_id": "ship-spares-catalogue-5618a2#r1",
+          "source": "ship_spares_catalogue.csv",
+          "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+          "attribute": "unit_price_usd",
+          "value": "420",
+          "quote": "unit_price_usd: 420",
+          "origin": "csv"
+        },
+        {
+          "claim_id": "c473",
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "subject": "fuel injector nozzle ME-INJ-0412",
+          "attribute": "price",
+          "value": "USD 455 per piece from 1 March 2026",
+          "quote": "the price of fuel injector nozzle ME-INJ-0412 for the main engine is USD 455 per piece from 1 March 2026.",
+          "origin": "llm"
+        }
+      ],
+      "sources": [
+        "ship_spares_catalogue.csv",
+        "supplier_kestrel_marine_supply.pdf"
+      ],
+      "verdict": "contradiction",
+      "explanation": "The catalogue entry provides a static price of 420 USD without specifying a date or condition, while the supplier document states a price of 455 USD effective from 1 March 2026; since the catalogue does not explicitly state it applies to a different time period or condition, the values conflict for ",
+      "user_question": "What is the current unit price for the ME-INJ-0412 fuel injector nozzle?",
+      "scope_quotes": {
+        "c4": "",
+        "c473": "from 1 March 2026"
+      },
+      "downgraded": false
+    },
+    {
+      "conflict_id": "k1",
+      "subject": "ME-EXV-0330 Exhaust valve spindle",
+      "attribute": "lead_time_days",
+      "claims": [
+        {
+          "claim_id": "c75",
+          "chunk_id": "ship-spares-catalogue-5618a2#r8",
+          "source": "ship_spares_catalogue.csv",
+          "subject": "ME-EXV-0330 Exhaust valve spindle",
+          "attribute": "lead_time_days",
+          "value": "60",
+          "quote": "lead_time_days: 60",
+          "origin": "csv"
+        },
+        {
+          "claim_id": "c474",
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "subject": "exhaust valve spindle ME-EXV-0330",
+          "attribute": "lead time",
+          "value": "75 days",
+          "quote": "The exhaust valve spindle ME-EXV-0330 now has a lead time of 75 days",
+          "origin": "llm"
+        }
+      ],
+      "sources": [
+        "ship_spares_catalogue.csv",
+        "supplier_kestrel_marine_supply.pdf"
+      ],
+      "verdict": "contradiction",
+      "explanation": "The catalogue lists a lead time of 60 days without a specific date or condition, while the supplier document states the lead time is now 75 days; as the catalogue does not define a distinct scope (such as a past date or different condition) that differs from the 'now' in the supplier document, the v",
+      "user_question": "What is the current lead time for the ME-EXV-0330 exhaust valve spindle?",
+      "scope_quotes": {
+        "c75": "",
+        "c474": "now"
+      },
+      "downgraded": false
+    }
+  ],
+  "distractors": [
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r20",
+      "chunk_b": "ship-spares-catalogue-5618a2#r21",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.994,
+      "numbers_only_in_a": [
+        "1",
+        "20",
+        "3",
+        "5101",
+        "540"
+      ],
+      "numbers_only_in_b": [
+        "21",
+        "5102",
+        "575"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r14",
+      "chunk_b": "ship-spares-catalogue-5618a2#r15",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.993,
+      "numbers_only_in_a": [
+        "1310",
+        "14",
+        "75",
+        "8",
+        "88"
+      ],
+      "numbers_only_in_b": [
+        "1311",
+        "15",
+        "6",
+        "82",
+        "91"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r3",
+      "chunk_b": "ship-spares-catalogue-5618a2#r4",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.991,
+      "numbers_only_in_a": [
+        "18",
+        "2201",
+        "25",
+        "3",
+        "30",
+        "64"
+      ],
+      "numbers_only_in_b": [
+        "10",
+        "12",
+        "2202",
+        "24",
+        "4",
+        "71"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r17",
+      "chunk_b": "ship-spares-catalogue-5618a2#r18",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.984,
+      "numbers_only_in_a": [
+        "17",
+        "2",
+        "4010",
+        "420"
+      ],
+      "numbers_only_in_b": [
+        "160",
+        "18",
+        "4011",
+        "7"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r24",
+      "chunk_b": "ship-spares-catalogue-5618a2#r25",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.977,
+      "numbers_only_in_a": [
+        "2",
+        "21",
+        "24",
+        "340",
+        "6001"
+      ],
+      "numbers_only_in_b": [
+        "14",
+        "210",
+        "25",
+        "3",
+        "6005"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r26",
+      "chunk_b": "ship-spares-catalogue-5618a2#r27",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.976,
+      "numbers_only_in_a": [
+        "1",
+        "26",
+        "28",
+        "6101",
+        "720"
+      ],
+      "numbers_only_in_b": [
+        "14",
+        "2",
+        "260",
+        "27",
+        "6105"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r8",
+      "chunk_b": "ship-spares-catalogue-5618a2#r9",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.968,
+      "numbers_only_in_a": [
+        "330",
+        "60",
+        "6800",
+        "8"
+      ],
+      "numbers_only_in_b": [
+        "2400",
+        "331",
+        "45",
+        "9"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r1",
+      "chunk_b": "ship-spares-catalogue-5618a2#r2",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.962,
+      "numbers_only_in_a": [
+        "1",
+        "21",
+        "412",
+        "420"
+      ],
+      "numbers_only_in_b": [
+        "10",
+        "1107",
+        "14",
+        "185",
+        "6"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r11",
+      "chunk_b": "ship-spares-catalogue-5618a2#r12",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.957,
+      "numbers_only_in_a": [
+        "11",
+        "1201",
+        "21",
+        "3",
+        "640"
+      ],
+      "numbers_only_in_b": [
+        "10",
+        "12",
+        "1220",
+        "16",
+        "95"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r28",
+      "chunk_b": "ship-spares-catalogue-5618a2#r30",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.957,
+      "numbers_only_in_a": [
+        "28",
+        "7001",
+        "890"
+      ],
+      "numbers_only_in_b": [
+        "0",
+        "3300",
+        "40",
+        "7020"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r29",
+      "chunk_b": "ship-spares-catalogue-5618a2#r30",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.953,
+      "numbers_only_in_a": [
+        "29",
+        "6",
+        "7",
+        "7010",
+        "76",
+        "8"
+      ],
+      "numbers_only_in_b": [
+        "0",
+        "1",
+        "30",
+        "3300",
+        "40",
+        "7020"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r6",
+      "chunk_b": "ship-spares-catalogue-5618a2#r11",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.952,
+      "numbers_only_in_a": [
+        "1",
+        "101",
+        "2",
+        "2950",
+        "45",
+        "6"
+      ],
+      "numbers_only_in_b": [
+        "11",
+        "1201",
+        "21",
+        "3",
+        "4",
+        "640"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r16",
+      "chunk_b": "ship-spares-catalogue-5618a2#r19",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.948,
+      "numbers_only_in_a": [
+        "1",
+        "16",
+        "1850",
+        "28",
+        "4001"
+      ],
+      "numbers_only_in_b": [
+        "19",
+        "3",
+        "4020",
+        "55",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r16",
+      "chunk_b": "ship-spares-catalogue-5618a2#r17",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.947,
+      "numbers_only_in_a": [
+        "1",
+        "16",
+        "1850",
+        "28",
+        "4001"
+      ],
+      "numbers_only_in_b": [
+        "14",
+        "17",
+        "2",
+        "4",
+        "4010",
+        "420"
+      ]
+    },
+    {
+      "chunk_a": "ship-spares-catalogue-5618a2#r21",
+      "chunk_b": "ship-spares-catalogue-5618a2#r22",
+      "source_a": "ship_spares_catalogue.csv",
+      "source_b": "ship_spares_catalogue.csv",
+      "similarity": 0.946,
+      "numbers_only_in_a": [
+        "2",
+        "21",
+        "5102",
+        "575"
+      ],
+      "numbers_only_in_b": [
+        "22",
+        "230",
+        "3",
+        "4",
+        "5110"
+      ]
+    }
+  ],
+  "stats": {
+    "claims": 475,
+    "entities": 54,
+    "cross_document_entities": 2,
+    "conflict_candidates": 2,
+    "confirmed_contradictions": 2,
+    "distractor_pairs": 15,
+    "sources": [
+      "procurement_procedure.docx",
+      "ship_spares_catalogue.csv",
+      "supplier_harbourline_ship_stores.pdf",
+      "supplier_kestrel_marine_supply.pdf"
+    ]
+  },
+  "extraction_report": {
+    "text_chunks_analysed": 9,
+    "csv_claims": 460,
+    "llm_calls": 2,
+    "dropped_unverified": 0,
+    "failed_batches": 0,
+    "llm_claims": 15
+  }
+}

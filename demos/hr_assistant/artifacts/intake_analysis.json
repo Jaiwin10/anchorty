@@ -1,0 +1,19 @@
+{
+  "understood_purpose": "Build an AI assistant that answers shore staff HR policy questions using the supplied official documents.",
+  "audience_guess": "Shore‑based employees of Meridian Fleet Services (permanent and fixed‑term staff in Singapore, Mumbai and Rotterdam).",
+  "capabilities_requested": [
+    "answer policy queries",
+    "provide policy references",
+    "handle location‑specific rules",
+    "explain eligibility and entitlements",
+    "direct users to relevant documents"
+  ],
+  "ambiguities": [
+    "The brief does not specify whether the assistant should also cover policies that differ from the handbook (e.g., when a policy overrides the handbook).",
+    "It is unclear if the assistant should provide guidance on policy updates or only the current versions of the documents.",
+    "The tone and formality level expected for responses are not defined.",
+    "The brief does not state whether the assistant should refuse to answer questions outside the scope of the supplied documents.",
+    "No guidance is given on how to handle conflicting information between the handbook and the leave policy."
+  ],
+  "questions": []
+}

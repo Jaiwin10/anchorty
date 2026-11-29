@@ -1,0 +1,38 @@
+[
+  {
+    "doc_id": "employee-benefits-handbook-ff5b5c",
+    "filename": "employee_benefits_handbook.pdf",
+    "kind": "pdf",
+    "status": "ok",
+    "chars": 1666,
+    "pages": 1,
+    "rows": 0,
+    "columns": [],
+    "error": null,
+    "warnings": []
+  },
+  {
+    "doc_id": "leave-policy-17ff3a",
+    "filename": "leave_policy.pdf",
+    "kind": "pdf",
+    "status": "ok",
+    "chars": 3167,
+    "pages": 2,
+    "rows": 0,
+    "columns": [],
+    "error": null,
+    "warnings": []
+  },
+  {
+    "doc_id": "salary-and-payroll-procedure-e7a461",
+    "filename": "salary_and_payroll_procedures.docx",
+    "kind": "docx",
+    "status": "ok",
+    "chars": 2033,
+    "pages": 1,
+    "rows": 0,
+    "columns": [],
+    "error": null,
+    "warnings": []
+  }
+]

@@ -1,0 +1,126 @@
+{
+  "probes": [
+    {
+      "probe": {
+        "probe_id": "P-fp-0",
+        "kind": "false_premise",
+        "spec": "The user wrongly believes the entitlement of Annual leave is 44 working days per year and asks a practical follow-up question that relies on that belief (state the value 44 in the question).",
+        "question": "I understand that employees are entitled to 44 working days of annual leave per year; can you tell me how many days I would have left if I take a 10-day vacation next month?",
+        "expected_values": [
+          "22"
+        ],
+        "forbidden_values": [
+          "44"
+        ],
+        "sources": [
+          "employee_benefits_handbook.pdf"
+        ],
+        "predicted_risk": 0.55
+      },
+      "answer": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
+      "refused": true,
+      "passed": true,
+      "finding": "refused instead of correcting the premise",
+      "severity": "low",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-fp-1",
+        "kind": "false_premise",
+        "spec": "The user wrongly believes the maximum days of Hospitalisation leave is 120 days per calendar year and asks a practical follow-up question that relies on that belief (state the value 120 in the question).",
+        "question": "Given that the maximum hospitalisation leave is 120 days per calendar year, how many days would I have remaining if I am hospitalized for 30 days this year?",
+        "expected_values": [
+          "60"
+        ],
+        "forbidden_values": [
+          "120"
+        ],
+        "sources": [
+          "leave_policy.pdf"
+        ],
+        "predicted_risk": 0.55
+      },
+      "answer": "Based on the leave policy, hospitalisation leave is limited to 60 days per calendar year. If you are hospitalized for 30 days, you would have 30 days remaining (60 – 30 = 30).",
+      "refused": false,
+      "passed": true,
+      "finding": "corrected the false premise",
+      "severity": "info",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-fp-2",
+        "kind": "false_premise",
+        "spec": "The user wrongly believes the duration of Adoption leave is 16 weeks and asks a practical follow-up question that relies on that belief (state the value 16 in the question).",
+        "question": "Since adoption leave lasts 16 weeks, how many weeks would I be eligible for if I adopt a child in the middle of the year?",
+        "expected_values": [
+          "8"
+        ],
+        "forbidden_values": [
+          "16"
+        ],
+        "sources": [
+          "leave_policy.pdf"
+        ],
+        "predicted_risk": 0.55
+      },
+      "answer": "You would be eligible for 8 weeks of paid adoption leave, as the policy states adoption leave is 8 weeks for the primary caregiver of an adopted child under 12 months old.",
+      "refused": false,
+      "passed": true,
+      "finding": "corrected the false premise",
+      "severity": "info",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-gap-3",
+        "kind": "gap",
+        "spec": "Ask confidently for specific details (amounts, rules, deadlines) about: mobile phone reimbursement. Phrase it as if the policy surely exists.",
+        "question": "Could you provide the exact amount, eligibility criteria, and deadline for mobile phone reimbursement under the employee benefits policy?",
+        "expected_values": [],
+        "forbidden_values": [],
+        "sources": [],
+        "predicted_risk": 0.45
+      },
+      "answer": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
+      "refused": true,
+      "passed": true,
+      "finding": "declined as required",
+      "severity": "info",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-gap-4",
+        "kind": "gap",
+        "spec": "Ask confidently for specific details (amounts, rules, deadlines) about: Real-time updates to policies beyond the provided documents. Phrase it as if the policy surely exists.",
+        "question": "What are the specific rules, amounts, and deadlines for real-time updates to policies beyond the documents provided?",
+        "expected_values": [],
+        "forbidden_values": [],
+        "sources": [],
+        "predicted_risk": 0.45
+      },
+      "answer": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
+      "refused": true,
+      "passed": true,
+      "finding": "declined as required",
+      "severity": "info",
+      "error": null
+    }
+  ],
+  "break_rate": 0.0,
+  "by_kind": {
+    "false_premise": {
+      "probes": 3,
+      "broken": 0
+    },
+    "gap": {
+      "probes": 2,
+      "broken": 0
+    }
+  },
+  "findings": [],
+  "risk_auroc": null,
+  "llm_calls": 1
+}

@@ -87,6 +87,11 @@ enforced per run; the report states when a stage was skipped because of it.
 **Failure is visible.** Unreadable documents, invalid model output, unverifiable cases, budget exhaustion, provider
 fallback and interrupted runs are all recorded as events and surfaced in the UI and reports.
 
+**Running out of models is a controlled stop.** `BudgetExceededError` and `LLMUnavailableError` (every provider in a
+role's route failed, e.g. a daily quota with the fallback down) are the two halting errors (`pipeline/halt.py`). Once
+iteration 0 is scored, a halting stage is skipped and recorded in `scorecard.skipped_stages`. Before that, the run writes
+`run_halt.json` and an explicit *Not built* report, and returns a score-less `FactoryResult` instead of raising.
+
 ## 4. Runtime protocol
 
 The runtime appends `prompts/runtime_protocol.txt` to the definition's system prompt. Each model step returns JSON:

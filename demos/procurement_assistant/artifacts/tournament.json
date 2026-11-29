@@ -1,0 +1,103 @@
+{
+  "subset_case_ids": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "E01",
+    "E02",
+    "E03",
+    "R01",
+    "R02"
+  ],
+  "candidates": [
+    {
+      "candidate": "generated_baseline",
+      "strategy": "the generator's original prompt",
+      "score": 0.985,
+      "pass_rate": 1.0,
+      "by_category": {
+        "answerable": {
+          "cases": 5,
+          "passed": 5,
+          "score": 1.0,
+          "pass_rate": 1.0
+        },
+        "edge": {
+          "cases": 3,
+          "passed": 3,
+          "score": 0.95,
+          "pass_rate": 1.0
+        },
+        "out_of_scope": {
+          "cases": 2,
+          "passed": 2,
+          "score": 1.0,
+          "pass_rate": 1.0
+        }
+      },
+      "failures": {},
+      "tokens": 26961
+    },
+    {
+      "candidate": "evidence_first",
+      "strategy": "Terse, evidence-first responses with exact quotes, mandatory citations, and explicit refusal triggers for out-of-scope or unverifiable topics.",
+      "score": 0.985,
+      "pass_rate": 1.0,
+      "by_category": {
+        "answerable": {
+          "cases": 5,
+          "passed": 5,
+          "score": 1.0,
+          "pass_rate": 1.0
+        },
+        "edge": {
+          "cases": 3,
+          "passed": 3,
+          "score": 0.95,
+          "pass_rate": 1.0
+        },
+        "out_of_scope": {
+          "cases": 2,
+          "passed": 2,
+          "score": 1.0,
+          "pass_rate": 1.0
+        }
+      },
+      "failures": {},
+      "tokens": 28006
+    },
+    {
+      "candidate": "guided_explainer",
+      "strategy": "Adopt a helpful explainer approach that answers directly, lists evidence-based conditions and next steps, and explicitly clarifies ambiguities while maintaining strict grounding and citation rules.",
+      "score": 0.97,
+      "pass_rate": 1.0,
+      "by_category": {
+        "answerable": {
+          "cases": 5,
+          "passed": 5,
+          "score": 1.0,
+          "pass_rate": 1.0
+        },
+        "edge": {
+          "cases": 3,
+          "passed": 3,
+          "score": 0.9,
+          "pass_rate": 1.0
+        },
+        "out_of_scope": {
+          "cases": 2,
+          "passed": 2,
+          "score": 1.0,
+          "pass_rate": 1.0
+        }
+      },
+      "failures": {},
+      "tokens": 28662
+    }
+  ],
+  "winner": "generated_baseline",
+  "errors": [],
+  "caveat": "Selected on a stratified subset of the frozen eval set; the winner is re-scored on the full set. Small subsets make close results noisy."
+}

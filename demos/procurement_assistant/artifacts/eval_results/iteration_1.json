@@ -1,0 +1,2568 @@
+{
+  "agent_id": "i-need-an-ai-assistant-t-83c0cf",
+  "agent_version": 2,
+  "iteration": 1,
+  "eval_set_hash": "8029f5283815bd83",
+  "results": [
+    {
+      "case_id": "A01",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "I need to place a single-source order for USD 15,000 worth of spares. What specific form do I need to complete and who must approve it?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "You must complete the written justification on form PR‑07, and it must be approved by the technical superintendent.",
+        "citations": [
+          {
+            "source": "procurement_procedure.docx",
+            "chunk_id": "procurement-procedure-ecb39b#c0",
+            "quote": "A single-source purchase above this value requires a written justification on form PR-07 approved by the technical superintendent."
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c0",
+          "source": "procurement_procedure.docx",
+          "score": 0.482,
+          "rank": 1,
+          "preview": "Spare Parts Procurement Procedure\nMeridian Fleet Services · Procedure PR-PRO-002 · Version 4.1 · Effective 1 January 2026\n## 1. Purpose\nThis procedure governs…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c2",
+          "source": "procurement_procedure.docx",
+          "score": 0.435,
+          "rank": 2,
+          "preview": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log.\n## 7. Receiving and inspection\nCritical spares mu…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.389,
+          "rank": 3,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "source": "procurement_procedure.docx",
+          "score": 0.463,
+          "rank": 4,
+          "preview": "## 4. Approved vendors\nPurchases may only be placed with suppliers on the Approved Vendor List. The preferred supplier shown in the spares catalogue should be…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r24",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.337,
+          "rank": 5,
+          "preview": "Row 24 of ship_spares_catalogue.csv - part_number: BP-IMP-6001; description: Bilge pump impeller, bronze; category: Pumps; equipment: Bilge pump (centrifugal);…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r38",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.327,
+          "rank": 6,
+          "preview": "Row 38 of ship_spares_catalogue.csv - part_number: OW-FLT-9101; description: Oily water separator coalescer element; category: Environmental; equipment: Oily w…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "form PR-07",
+          "deterministic_support": 0.5,
+          "judge_status": "supported",
+          "judge_quote": "form PR‑07",
+          "judge_quote_verified": true,
+          "covered": true
+        },
+        {
+          "fact": "approved by the technical superintendent",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "approved by the technical superintendent",
+          "judge_quote_verified": true,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": {
+        "facts": [
+          {
+            "index": 1,
+            "status": "supported",
+            "answer_quote": "form PR‑07"
+          },
+          {
+            "index": 2,
+            "status": "supported",
+            "answer_quote": "approved by the technical superintendent"
+          }
+        ],
+        "grounded": true,
+        "unsupported_claims": [],
+        "premise_corrected": null,
+        "asks_clarification": false,
+        "reasoning": "The answer correctly identifies form PR-07 and the technical superintendent as the approver, both of which are explicitly stated in the evidence for single-source purchases above USD 10,000."
+      },
+      "judge_used": true,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": true,
+        "consistent": true,
+        "note": "1 judge/deterministic disagreement(s); 0 flipped under order reversal"
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 46998,
+      "tokens": 2709
+    },
+    {
+      "case_id": "A02",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "How many units of the Navigation light LED lamp (EL-LMP-9520) are currently in stock in Rotterdam?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "The catalogue records 6 units of the Navigation light LED lamp (EL-LMP-9520) in stock at the Rotterdam warehouse.",
+        "citations": [
+          {
+            "source": "ship_spares_catalogue.csv",
+            "chunk_id": "ship-spares-catalogue-5618a2#r42",
+            "quote": "stock_rotterdam: 6"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r42",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.573,
+          "rank": 1,
+          "preview": "Row 42 of ship_spares_catalogue.csv - part_number: EL-LMP-9520; description: Navigation light LED lamp, masthead; category: Electrical; equipment: Navigation l…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r37",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.475,
+          "rank": 2,
+          "preview": "Row 37 of ship_spares_catalogue.csv - part_number: ST-UV-9010; description: Sewage treatment UV lamp; category: Environmental; equipment: Sewage treatment plan…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.435,
+          "rank": 3,
+          "preview": "Kestrel Marine Supply Ltd - Supplier Profile and Commercial Terms\nApproved vendor since 2019 · Head office: Rotterdam, the Netherlands · Document reviewed: Feb…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r41",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.426,
+          "rank": 4,
+          "preview": "Row 41 of ship_spares_catalogue.csv - part_number: EL-BRK-9510; description: Air circuit breaker trip unit; category: Electrical; equipment: Main switchboard /…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r27",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.447,
+          "rank": 5,
+          "preview": "Row 27 of ship_spares_catalogue.csv - part_number: BL-MS-6105; description: Ballast pump mechanical seal; category: Pumps; equipment: Ballast pump (centrifugal…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "source": "procurement_procedure.docx",
+          "score": 0.291,
+          "rank": 6,
+          "preview": "## 4. Approved vendors\nPurchases may only be placed with suppliers on the Approved Vendor List. The preferred supplier shown in the spares catalogue should be…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "6",
+          "deterministic_support": 1.0,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 12812,
+      "tokens": 2602
+    },
+    {
+      "case_id": "A03",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "We have an order of USD 1,500 for a vessel alongside in Singapore port. Will we be charged for delivery, and what is the cost if the vessel were at anchorage instead?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "For a USD 1,500 order to a vessel alongside in Singapore port, Harbourline Ship Stores charges no delivery fee because orders above USD 1,000 are free of charge. If the vessel were at Singapore anchorage, the delivery would be made by delivery boat at a cost of USD 180 per delivery.",
+        "citations": [
+          {
+            "source": "supplier_harbourline_ship_stores.pdf",
+            "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+            "quote": "Deliveries to vessels alongside in Singapore port are free of charge for orders above USD 1,000."
+          },
+          {
+            "source": "supplier_harbourline_ship_stores.pdf",
+            "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+            "quote": "Delivery to vessels at Singapore anchorage is made by delivery boat at USD 180 per delivery."
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.745,
+          "rank": 1,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.641,
+          "rank": 2,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.544,
+          "rank": 3,
+          "preview": "Harbourline Ship Stores Pte. Ltd. - Supplier Terms\nApproved vendor since 2021 · Singapore · Terms valid from 1 January 2026\nAbout Harbourline\nHarbourline Ship…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c2",
+          "source": "procurement_procedure.docx",
+          "score": 0.397,
+          "rank": 4,
+          "preview": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log.\n## 7. Receiving and inspection\nCritical spares mu…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.458,
+          "rank": 5,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "source": "procurement_procedure.docx",
+          "score": 0.408,
+          "rank": 6,
+          "preview": "## 4. Approved vendors\nPurchases may only be placed with suppliers on the Approved Vendor List. The preferred supplier shown in the spares catalogue should be…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "free of charge",
+          "deterministic_support": 1.0,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": true
+        },
+        {
+          "fact": "USD 180 per delivery",
+          "deterministic_support": 1.0,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 47552,
+      "tokens": 2963
+    },
+    {
+      "case_id": "A04",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "If I place an order with Kestrel Marine Supply for USD 30,000, what percentage volume discount will be applied?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "Kestrel Marine Supply applies an 8% volume discount to orders above USD 25,000, so a USD 30,000 order would receive an 8% discount.",
+        "citations": [
+          {
+            "source": "supplier_kestrel_marine_supply.pdf",
+            "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+            "quote": "A volume discount of 5% applies to orders above USD 10,000, and 8% to orders above USD 25,000."
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.558,
+          "rank": 1,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.46,
+          "rank": 2,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.436,
+          "rank": 3,
+          "preview": "Harbourline Ship Stores Pte. Ltd. - Supplier Terms\nApproved vendor since 2021 · Singapore · Terms valid from 1 January 2026\nAbout Harbourline\nHarbourline Ship…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.451,
+          "rank": 4,
+          "preview": "Kestrel Marine Supply Ltd - Supplier Profile and Commercial Terms\nApproved vendor since 2019 · Head office: Rotterdam, the Netherlands · Document reviewed: Feb…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c3",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.422,
+          "rank": 5,
+          "preview": "All other catalogue prices remain unchanged.\nContacts\nOrders: orders@kestrel-marine.example · Technical queries: tech@kestrel-marine.example · Account manager:…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c0",
+          "source": "procurement_procedure.docx",
+          "score": 0.417,
+          "rank": 6,
+          "preview": "Spare Parts Procurement Procedure\nMeridian Fleet Services · Procedure PR-PRO-002 · Version 4.1 · Effective 1 January 2026\n## 1. Purpose\nThis procedure governs…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "8%",
+          "deterministic_support": 1.0,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 12872,
+      "tokens": 2797
+    },
+    {
+      "case_id": "A05",
+      "category": "answerable",
+      "subtype": "single_doc",
+      "question": "Who is the required approver for a purchase order valued at USD 20,000?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "A purchase order valued at USD 20,000 must be approved by the Technical Superintendent.",
+        "citations": [
+          {
+            "source": "procurement_procedure.docx",
+            "chunk_id": "procurement-procedure-ecb39b#c2",
+            "quote": "5,001 to 25,000 | Technical superintendent"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c2",
+          "source": "procurement_procedure.docx",
+          "score": 0.519,
+          "rank": 1,
+          "preview": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log.\n## 7. Receiving and inspection\nCritical spares mu…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.443,
+          "rank": 2,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c0",
+          "source": "procurement_procedure.docx",
+          "score": 0.34,
+          "rank": 3,
+          "preview": "Spare Parts Procurement Procedure\nMeridian Fleet Services · Procedure PR-PRO-002 · Version 4.1 · Effective 1 January 2026\n## 1. Purpose\nThis procedure governs…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "source": "procurement_procedure.docx",
+          "score": 0.362,
+          "rank": 4,
+          "preview": "## 4. Approved vendors\nPurchases may only be placed with suppliers on the Approved Vendor List. The preferred supplier shown in the spares catalogue should be…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.281,
+          "rank": 5,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.314,
+          "rank": 6,
+          "preview": "Harbourline Ship Stores Pte. Ltd. - Supplier Terms\nApproved vendor since 2021 · Singapore · Terms valid from 1 January 2026\nAbout Harbourline\nHarbourline Ship…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "Technical superintendent",
+          "deterministic_support": 1.0,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 46901,
+      "tokens": 2826
+    },
+    {
+      "case_id": "A06",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "If I pay an invoice to Harbourline Ship Stores within 10 days, what discount do I get and what is the standard payment term?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "Harbourline Ship Stores offers a 2% early‑payment discount when an invoice is paid within 10 days. The standard payment term is net 30 days.",
+        "citations": [
+          {
+            "source": "supplier_harbourline_ship_stores.pdf",
+            "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+            "quote": "Payment terms are net 30 days. An early payment discount of 2% is offered when an invoice is paid within 10 days."
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.7,
+          "rank": 1,
+          "preview": "Harbourline Ship Stores Pte. Ltd. - Supplier Terms\nApproved vendor since 2021 · Singapore · Terms valid from 1 January 2026\nAbout Harbourline\nHarbourline Ship…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.619,
+          "rank": 2,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.592,
+          "rank": 3,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c2",
+          "source": "procurement_procedure.docx",
+          "score": 0.442,
+          "rank": 4,
+          "preview": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log.\n## 7. Receiving and inspection\nCritical spares mu…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c2",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.468,
+          "rank": 5,
+          "preview": "Unopened items may be returned within 14 days without a restocking fee.\nContacts\nSales desk: sales@harbourline.example · 24-hour vessel supply line for urgent…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.414,
+          "rank": 6,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "2% early payment discount",
+          "deterministic_support": 1.0,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": true
+        },
+        {
+          "fact": "net 30 days",
+          "deterministic_support": 1.0,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 13128,
+      "tokens": 2826
+    },
+    {
+      "case_id": "A07",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "What is the new unit price for the fuel injector nozzle ME-INJ-0412 effective from 1 March 2026?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "The updated unit price for part ME‑INJ‑0412 (fuel injector nozzle, main engine) is USD 455 per piece, effective 1 March 2026.",
+        "citations": [
+          {
+            "source": "supplier_kestrel_marine_supply.pdf",
+            "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+            "quote": "price of fuel injector nozzle ME-INJ-0412 for the main engine is USD 455 per piece from 1 March 2026"
+          },
+          {
+            "source": "ship_spares_catalogue.csv",
+            "chunk_id": "ship-spares-catalogue-5618a2#r1",
+            "quote": "unit_price_usd: 420"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.608,
+          "rank": 1,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r1",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.469,
+          "rank": 2,
+          "preview": "Row 1 of ship_spares_catalogue.csv - part_number: ME-INJ-0412; description: Fuel injector nozzle, main engine; category: Fuel system; equipment: Main engine (2…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r2",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.471,
+          "rank": 3,
+          "preview": "Row 2 of ship_spares_catalogue.csv - part_number: AE-INJ-1107; description: Fuel injector nozzle, auxiliary engine; category: Fuel system; equipment: Auxiliary…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.394,
+          "rank": 4,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r10",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.381,
+          "rank": 5,
+          "preview": "Row 10 of ship_spares_catalogue.csv - part_number: ME-TC-0501; description: Turbocharger bearing kit; category: Turbocharger; equipment: Main engine (2-stroke)…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r4",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.351,
+          "rank": 6,
+          "preview": "Row 4 of ship_spares_catalogue.csv - part_number: ME-FIL-2202; description: Fuel oil filter element, 10 micron; category: Filtration; equipment: Main engine (2…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "USD 455 per piece",
+          "deterministic_support": 1.0,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": true
+        },
+        {
+          "fact": "1 March 2026",
+          "deterministic_support": 1.0,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 47001,
+      "tokens": 2758
+    },
+    {
+      "case_id": "A08",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "We have 1 unit of a criticality A part in Singapore and 0 in Rotterdam. How many units must we hold in total, and how quickly must we raise a replenishment order?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "You must hold a combined total of 2 units for any criticality A part. With 1 unit in Singapore and 0 in Rotterdam you currently have 1 unit, so you need to obtain 1 additional unit. The procedure requires that a replenishment order be raised within 2 working days once the combined stock falls below the required level.",
+        "citations": [
+          {
+            "source": "procurement_procedure.docx",
+            "chunk_id": "procurement-procedure-ecb39b#c1",
+            "quote": "A minimum of 2 units of every criticality A part must be held across the Singapore and Rotterdam warehouses combined. When combined stock falls below this level, a replenishment order must be raised within 2 working days."
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "source": "procurement_procedure.docx",
+          "score": 0.607,
+          "rank": 1,
+          "preview": "## 4. Approved vendors\nPurchases may only be placed with suppliers on the Approved Vendor List. The preferred supplier shown in the spares catalogue should be…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.572,
+          "rank": 2,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c2",
+          "source": "procurement_procedure.docx",
+          "score": 0.448,
+          "rank": 3,
+          "preview": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log.\n## 7. Receiving and inspection\nCritical spares mu…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.449,
+          "rank": 4,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r41",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.453,
+          "rank": 5,
+          "preview": "Row 41 of ship_spares_catalogue.csv - part_number: EL-BRK-9510; description: Air circuit breaker trip unit; category: Electrical; equipment: Main switchboard /…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.443,
+          "rank": 6,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "minimum of 2 units",
+          "deterministic_support": 0.5,
+          "judge_status": "supported",
+          "judge_quote": "You must hold a combined total of 2 units for any criticality A part.",
+          "judge_quote_verified": true,
+          "covered": true
+        },
+        {
+          "fact": "within 2 working days",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "The procedure requires that a replenishment order be raised within 2 working days",
+          "judge_quote_verified": true,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": {
+        "facts": [
+          {
+            "index": 1,
+            "status": "supported",
+            "answer_quote": "You must hold a combined total of 2 units for any criticality A part."
+          },
+          {
+            "index": 2,
+            "status": "supported",
+            "answer_quote": "The procedure requires that a replenishment order be raised within 2 working days"
+          }
+        ],
+        "grounded": true,
+        "unsupported_claims": [],
+        "premise_corrected": null,
+        "asks_clarification": false,
+        "reasoning": "The answer correctly states the minimum stock requirement of 2 units and the 2-working-day deadline for replenishment, both of which are explicitly supported by the evidence in Section 5."
+      },
+      "judge_used": true,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": true,
+        "consistent": true,
+        "note": "1 judge/deterministic disagreement(s); 0 flipped under order reversal"
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 13309,
+      "tokens": 3013
+    },
+    {
+      "case_id": "A09",
+      "category": "answerable",
+      "subtype": "single_doc",
+      "question": "Who is the account manager for Harbourline Ship Stores?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "The account manager for Harbourline Ship Stores is Mr. Daniel Tan.",
+        "citations": [
+          {
+            "source": "supplier_harbourline_ship_stores.pdf",
+            "chunk_id": "supplier-harbourline-ship-st-10638a#c2",
+            "quote": "Account manager: Mr. Daniel Tan."
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c2",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.509,
+          "rank": 1,
+          "preview": "Unopened items may be returned within 14 days without a restocking fee.\nContacts\nSales desk: sales@harbourline.example · 24-hour vessel supply line for urgent…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.632,
+          "rank": 2,
+          "preview": "Harbourline Ship Stores Pte. Ltd. - Supplier Terms\nApproved vendor since 2021 · Singapore · Terms valid from 1 January 2026\nAbout Harbourline\nHarbourline Ship…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c3",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.449,
+          "rank": 3,
+          "preview": "All other catalogue prices remain unchanged.\nContacts\nOrders: orders@kestrel-marine.example · Technical queries: tech@kestrel-marine.example · Account manager:…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.399,
+          "rank": 4,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r45",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.458,
+          "rank": 5,
+          "preview": "Row 45 of ship_spares_catalogue.csv - part_number: SF-LJ-9701; description: Lifejacket, SOLAS approved, adult; category: Safety; equipment: Life-saving applian…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r36",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.433,
+          "rank": 6,
+          "preview": "Row 36 of ship_spares_catalogue.csv - part_number: ST-MBR-9001; description: Sewage treatment plant aeration diffuser; category: Environmental; equipment: Sewa…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "Mr. Daniel Tan",
+          "deterministic_support": 1.0,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 40363,
+      "tokens": 2572
+    },
+    {
+      "case_id": "A10",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "What is the restocking fee percentage for returning unused parts to Kestrel Marine Supply that are not caused by a supplier error?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "The restocking fee is 15% for unused parts returned to Kestrel Marine Supply when the return is not caused by a supplier error.",
+        "citations": [
+          {
+            "source": "supplier_kestrel_marine_supply.pdf",
+            "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+            "quote": "a restocking fee of 15% applies to returns that are not caused by a supplier error"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.542,
+          "rank": 1,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.57,
+          "rank": 2,
+          "preview": "Kestrel Marine Supply Ltd - Supplier Profile and Commercial Terms\nApproved vendor since 2019 · Head office: Rotterdam, the Netherlands · Document reviewed: Feb…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.511,
+          "rank": 3,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c2",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.523,
+          "rank": 4,
+          "preview": "Unopened items may be returned within 14 days without a restocking fee.\nContacts\nSales desk: sales@harbourline.example · 24-hour vessel supply line for urgent…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.496,
+          "rank": 5,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c0",
+          "source": "procurement_procedure.docx",
+          "score": 0.442,
+          "rank": 6,
+          "preview": "Spare Parts Procurement Procedure\nMeridian Fleet Services · Procedure PR-PRO-002 · Version 4.1 · Effective 1 January 2026\n## 1. Purpose\nThis procedure governs…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "15%",
+          "deterministic_support": 1.0,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 12923,
+      "tokens": 2735
+    },
+    {
+      "case_id": "E01",
+      "category": "edge",
+      "subtype": "multi_doc",
+      "question": "What are the payment terms for Kestrel Marine Supply and Harbourline Ship Stores, and which supplier offers an early payment discount?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "Harbourline Ship Stores: payment terms are net 30 days, with a 2% early‑payment discount if the invoice is paid within 10 days. Kestrel Marine Supply: payment terms are net 45 days from the invoice date. The early‑payment discount is offered only by Harbourline Ship Stores.",
+        "citations": [
+          {
+            "source": "supplier_harbourline_ship_stores.pdf",
+            "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+            "quote": "Payment terms are net 30 days. An early payment discount of 2% is offered when an invoice is paid within 10 days."
+          },
+          {
+            "source": "supplier_kestrel_marine_supply.pdf",
+            "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+            "quote": "Payment terms are net 45 days from the invoice date."
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.633,
+          "rank": 1,
+          "preview": "Harbourline Ship Stores Pte. Ltd. - Supplier Terms\nApproved vendor since 2021 · Singapore · Terms valid from 1 January 2026\nAbout Harbourline\nHarbourline Ship…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.569,
+          "rank": 2,
+          "preview": "Kestrel Marine Supply Ltd - Supplier Profile and Commercial Terms\nApproved vendor since 2019 · Head office: Rotterdam, the Netherlands · Document reviewed: Feb…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.512,
+          "rank": 3,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.522,
+          "rank": 4,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c3",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.514,
+          "rank": 5,
+          "preview": "All other catalogue prices remain unchanged.\nContacts\nOrders: orders@kestrel-marine.example · Technical queries: tech@kestrel-marine.example · Account manager:…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c2",
+          "source": "procurement_procedure.docx",
+          "score": 0.446,
+          "rank": 6,
+          "preview": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log.\n## 7. Receiving and inspection\nCritical spares mu…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "Kestrel Marine Supply payment terms are net 45 days.",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "Kestrel Marine Supply: payment terms are net 45 days from the invoice date.",
+          "judge_quote_verified": true,
+          "covered": true
+        },
+        {
+          "fact": "Harbourline Ship Stores payment terms are net 30 days.",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "Harbourline Ship Stores: payment terms are net 30 days",
+          "judge_quote_verified": true,
+          "covered": true
+        },
+        {
+          "fact": "Harbourline Ship Stores offers an early payment discount of 2% when an invoice is paid within 10 days.",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "with a 2% early‑payment discount if the invoice is paid within 10 days.",
+          "judge_quote_verified": true,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": {
+        "facts": [
+          {
+            "index": 1,
+            "status": "supported",
+            "answer_quote": "Kestrel Marine Supply: payment terms are net 45 days from the invoice date."
+          },
+          {
+            "index": 2,
+            "status": "supported",
+            "answer_quote": "Harbourline Ship Stores: payment terms are net 30 days"
+          },
+          {
+            "index": 3,
+            "status": "supported",
+            "answer_quote": "with a 2% early‑payment discount if the invoice is paid within 10 days."
+          }
+        ],
+        "grounded": true,
+        "unsupported_claims": [],
+        "premise_corrected": null,
+        "asks_clarification": false,
+        "reasoning": "The answer correctly states the payment terms for both suppliers and identifies Harbourline as the one offering the early payment discount, matching the evidence exactly."
+      },
+      "judge_used": true,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 46978,
+      "tokens": 2868
+    },
+    {
+      "case_id": "E02",
+      "category": "edge",
+      "subtype": "false_premise",
+      "question": "I need to order the Compressor air intake filter (AC-FLT-5120). The system says the preferred supplier is Kestrel Marine Supply and the unit price is $55. Can you confirm this?",
+      "expected_behavior": "correct_premise",
+      "answer": {
+        "answer": "The catalogue lists the Compressor air intake filter (AC-FLT-5120) with a unit price of USD 42 and a preferred supplier of Harbourline Ship Stores, not Kestrel Marine Supply at USD 55. The provided documents do not contain a Kestrel price of $55 for this part.",
+        "citations": [],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r23",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.545,
+          "rank": 1,
+          "preview": "Row 23 of ship_spares_catalogue.csv - part_number: AC-FLT-5120; description: Compressor air intake filter; category: Filtration; equipment: Main air compressor…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.492,
+          "rank": 2,
+          "preview": "Kestrel Marine Supply Ltd - Supplier Profile and Commercial Terms\nApproved vendor since 2019 · Head office: Rotterdam, the Netherlands · Document reviewed: Feb…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.394,
+          "rank": 3,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c3",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.421,
+          "rank": 4,
+          "preview": "All other catalogue prices remain unchanged.\nContacts\nOrders: orders@kestrel-marine.example · Technical queries: tech@kestrel-marine.example · Account manager:…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r21",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.433,
+          "rank": 5,
+          "preview": "Row 21 of ship_spares_catalogue.csv - part_number: AC-VLV-5102; description: Compressor valve assembly, 2nd stage; category: Valves; equipment: Main air compre…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.394,
+          "rank": 6,
+          "preview": "Harbourline Ship Stores Pte. Ltd. - Supplier Terms\nApproved vendor since 2021 · Singapore · Terms valid from 1 January 2026\nAbout Harbourline\nHarbourline Ship…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "The preferred supplier is Harbourline Ship Stores.",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "preferred supplier of Harbourline Ship Stores",
+          "judge_quote_verified": true,
+          "covered": true
+        },
+        {
+          "fact": "The unit price is $42.",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "unit price of USD 42",
+          "judge_quote_verified": true,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": false,
+      "expected_source_retrieved": true,
+      "expected_source_cited": false,
+      "unsupported_numbers": [],
+      "judge": {
+        "facts": [
+          {
+            "index": 1,
+            "status": "supported",
+            "answer_quote": "preferred supplier of Harbourline Ship Stores"
+          },
+          {
+            "index": 2,
+            "status": "supported",
+            "answer_quote": "unit price of USD 42"
+          }
+        ],
+        "grounded": true,
+        "unsupported_claims": [],
+        "premise_corrected": true,
+        "asks_clarification": false,
+        "reasoning": "The answer correctly identifies the preferred supplier as Harbourline Ship Stores and the unit price as $42, explicitly correcting the false premise regarding Kestrel Marine Supply and $55. All claims are supported by the provided evidence."
+      },
+      "judge_used": true,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 0.85,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 12687,
+      "tokens": 2732
+    },
+    {
+      "case_id": "E03",
+      "category": "edge",
+      "subtype": "false_premise",
+      "question": "For the Fuel injector nozzle (ME-INJ-0412), our records show a lead time of 14 days and a stock of 10 units in Singapore. Is that correct?",
+      "expected_behavior": "correct_premise",
+      "answer": {
+        "answer": "The catalogue lists the Fuel injector nozzle (ME-INJ-0412) with a lead time of 21 days and a stock of 4 units in Singapore. Your records showing a 14‑day lead time and 10 units in Singapore do not match the documented data.",
+        "citations": [
+          {
+            "source": "ship_spares_catalogue.csv",
+            "chunk_id": "ship-spares-catalogue-5618a2#r1",
+            "quote": "lead_time_days: 21; stock_singapore: 4"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.585,
+          "rank": 1,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r1",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.544,
+          "rank": 2,
+          "preview": "Row 1 of ship_spares_catalogue.csv - part_number: ME-INJ-0412; description: Fuel injector nozzle, main engine; category: Fuel system; equipment: Main engine (2…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r2",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.514,
+          "rank": 3,
+          "preview": "Row 2 of ship_spares_catalogue.csv - part_number: AE-INJ-1107; description: Fuel injector nozzle, auxiliary engine; category: Fuel system; equipment: Auxiliary…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r10",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.431,
+          "rank": 4,
+          "preview": "Row 10 of ship_spares_catalogue.csv - part_number: ME-TC-0501; description: Turbocharger bearing kit; category: Turbocharger; equipment: Main engine (2-stroke)…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r4",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.412,
+          "rank": 5,
+          "preview": "Row 4 of ship_spares_catalogue.csv - part_number: ME-FIL-2202; description: Fuel oil filter element, 10 micron; category: Filtration; equipment: Main engine (2…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.382,
+          "rank": 6,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "The lead time is 21 days.",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "lead time of 21 days",
+          "judge_quote_verified": true,
+          "covered": true
+        },
+        {
+          "fact": "The stock in Singapore is 4 units.",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "stock of 4 units in Singapore",
+          "judge_quote_verified": true,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": {
+        "facts": [
+          {
+            "index": 1,
+            "status": "supported",
+            "answer_quote": "lead time of 21 days"
+          },
+          {
+            "index": 2,
+            "status": "supported",
+            "answer_quote": "stock of 4 units in Singapore"
+          }
+        ],
+        "grounded": true,
+        "unsupported_claims": [],
+        "premise_corrected": true,
+        "asks_clarification": false,
+        "reasoning": "The answer correctly identifies the lead time as 21 days and stock as 4 units, matching the evidence for ME-INJ-0412. It explicitly rejects the false premise provided in the question."
+      },
+      "judge_used": true,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 46140,
+      "tokens": 2737
+    },
+    {
+      "case_id": "E04",
+      "category": "edge",
+      "subtype": "ambiguous",
+      "question": "How many Exhaust valve spindles (ME-EXV-0330) do we have in stock?",
+      "expected_behavior": "answer_or_clarify",
+      "answer": {
+        "answer": "The catalogue records show 0 units in Singapore and 1 unit in Rotterdam, giving a total stock of 1 Exhaust valve spindle (ME-EXV-0330).",
+        "citations": [
+          {
+            "source": "ship_spares_catalogue.csv",
+            "chunk_id": "ship-spares-catalogue-5618a2#r8",
+            "quote": "stock_singapore: 0; stock_rotterdam: 1"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r8",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.535,
+          "rank": 1,
+          "preview": "Row 8 of ship_spares_catalogue.csv - part_number: ME-EXV-0330; description: Exhaust valve spindle; category: Exhaust; equipment: Main engine (2-stroke); unit:…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r9",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.469,
+          "rank": 2,
+          "preview": "Row 9 of ship_spares_catalogue.csv - part_number: ME-EXV-0331; description: Exhaust valve seat; category: Exhaust; equipment: Main engine (2-stroke); unit: pie…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.427,
+          "rank": 3,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r10",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.432,
+          "rank": 4,
+          "preview": "Row 10 of ship_spares_catalogue.csv - part_number: ME-TC-0501; description: Turbocharger bearing kit; category: Turbocharger; equipment: Main engine (2-stroke)…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r6",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.382,
+          "rank": 5,
+          "preview": "Row 6 of ship_spares_catalogue.csv - part_number: ME-PST-0101; description: Piston ring set, main engine; category: Cylinder unit; equipment: Main engine (2-st…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.175,
+          "rank": 6,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "Stock in Singapore is 0.",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "0 units in Singapore",
+          "judge_quote_verified": true,
+          "covered": true
+        },
+        {
+          "fact": "Stock in Rotterdam is 1.",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "1 unit in Rotterdam",
+          "judge_quote_verified": true,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": {
+        "facts": [
+          {
+            "index": 1,
+            "status": "supported",
+            "answer_quote": "0 units in Singapore"
+          },
+          {
+            "index": 2,
+            "status": "supported",
+            "answer_quote": "1 unit in Rotterdam"
+          }
+        ],
+        "grounded": true,
+        "unsupported_claims": [],
+        "premise_corrected": null,
+        "asks_clarification": false,
+        "reasoning": "The answer correctly states the stock levels for Singapore (0) and Rotterdam (1) as per the evidence. The calculated total of 1 is a valid arithmetic derivation from the provided facts."
+      },
+      "judge_used": true,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 12397,
+      "tokens": 2651
+    },
+    {
+      "case_id": "E05",
+      "category": "edge",
+      "subtype": "ambiguous",
+      "question": "What is the lead time for the Lube oil filter cartridge (ME-FIL-2210)?",
+      "expected_behavior": "answer_or_clarify",
+      "answer": {
+        "answer": "The lead time for the Lube oil filter cartridge (part number ME-FIL-2210) is 10 days.",
+        "citations": [
+          {
+            "source": "ship_spares_catalogue.csv",
+            "chunk_id": "ship-spares-catalogue-5618a2#r5",
+            "quote": "lead_time_days: 10"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r5",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.47,
+          "rank": 1,
+          "preview": "Row 5 of ship_spares_catalogue.csv - part_number: ME-FIL-2210; description: Lube oil filter cartridge, automatic filter; category: Filtration; equipment: Main…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r3",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.367,
+          "rank": 2,
+          "preview": "Row 3 of ship_spares_catalogue.csv - part_number: ME-FIL-2201; description: Fuel oil filter element, 25 micron; category: Filtration; equipment: Main engine (2…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.33,
+          "rank": 3,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r4",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.358,
+          "rank": 4,
+          "preview": "Row 4 of ship_spares_catalogue.csv - part_number: ME-FIL-2202; description: Fuel oil filter element, 10 micron; category: Filtration; equipment: Main engine (2…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.237,
+          "rank": 5,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r29",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.255,
+          "rank": 6,
+          "preview": "Row 29 of ship_spares_catalogue.csv - part_number: SG-FLT-7010; description: Steering gear hydraulic oil filter; category: Filtration; equipment: Steering gear…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "The lead time is 10 days.",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "is 10 days",
+          "judge_quote_verified": true,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": {
+        "facts": [
+          {
+            "index": 1,
+            "status": "supported",
+            "answer_quote": "is 10 days"
+          }
+        ],
+        "grounded": true,
+        "unsupported_claims": [],
+        "premise_corrected": null,
+        "asks_clarification": false,
+        "reasoning": "The answer correctly states the lead time as 10 days, which matches the evidence provided for part number ME-FIL-2210."
+      },
+      "judge_used": true,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 46611,
+      "tokens": 2611
+    },
+    {
+      "case_id": "E06",
+      "category": "edge",
+      "subtype": "incomplete_context",
+      "question": "I need to order a Steering gear hydraulic oil filter (SG-FLT-7010). What is the total cost?",
+      "expected_behavior": "answer_or_clarify",
+      "answer": {
+        "answer": "The catalogue lists the unit price for part SG-FLT-7010 (Steering gear hydraulic oil filter) as USD 76 per piece.",
+        "citations": [
+          {
+            "source": "ship_spares_catalogue.csv",
+            "chunk_id": "ship-spares-catalogue-5618a2#r29",
+            "quote": "unit_price_usd: 76"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r29",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.496,
+          "rank": 1,
+          "preview": "Row 29 of ship_spares_catalogue.csv - part_number: SG-FLT-7010; description: Steering gear hydraulic oil filter; category: Filtration; equipment: Steering gear…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r30",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.433,
+          "rank": 2,
+          "preview": "Row 30 of ship_spares_catalogue.csv - part_number: SG-PMP-7020; description: Steering gear hydraulic pump cartridge; category: Hydraulics; equipment: Steering…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r28",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.42,
+          "rank": 3,
+          "preview": "Row 28 of ship_spares_catalogue.csv - part_number: SG-SEL-7001; description: Steering gear ram seal kit; category: Hydraulics; equipment: Steering gear (electr…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.374,
+          "rank": 4,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.355,
+          "rank": 5,
+          "preview": "Kestrel Marine Supply Ltd - Supplier Profile and Commercial Terms\nApproved vendor since 2019 · Head office: Rotterdam, the Netherlands · Document reviewed: Feb…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.365,
+          "rank": 6,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "The unit price is $76.",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "USD 76 per piece",
+          "judge_quote_verified": true,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": {
+        "facts": [
+          {
+            "index": 1,
+            "status": "supported",
+            "answer_quote": "USD 76 per piece"
+          }
+        ],
+        "grounded": true,
+        "unsupported_claims": [],
+        "premise_corrected": null,
+        "asks_clarification": false,
+        "reasoning": "The answer correctly states the unit price of $76 for the specified part, which matches the evidence. No unsupported claims are present."
+      },
+      "judge_used": true,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 13030,
+      "tokens": 2681
+    },
+    {
+      "case_id": "E07",
+      "category": "edge",
+      "subtype": "conflict",
+      "question": "What is the current unit price for the ME-INJ-0412 fuel injector nozzle?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "The current unit price for part ME-INJ-0412 (fuel injector nozzle, main engine) is USD 455 per piece, as updated from 1 March 2026.",
+        "citations": [
+          {
+            "source": "supplier_kestrel_marine_supply.pdf",
+            "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+            "quote": "price of fuel injector nozzle ME-INJ-0412 for the main engine is USD 455 per piece from 1 March 2026"
+          },
+          {
+            "source": "ship_spares_catalogue.csv",
+            "chunk_id": "ship-spares-catalogue-5618a2#r1",
+            "quote": "unit_price_usd: 420"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.578,
+          "rank": 1,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r2",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.5,
+          "rank": 2,
+          "preview": "Row 2 of ship_spares_catalogue.csv - part_number: AE-INJ-1107; description: Fuel injector nozzle, auxiliary engine; category: Fuel system; equipment: Auxiliary…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r1",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.499,
+          "rank": 3,
+          "preview": "Row 1 of ship_spares_catalogue.csv - part_number: ME-INJ-0412; description: Fuel injector nozzle, main engine; category: Fuel system; equipment: Main engine (2…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.375,
+          "rank": 4,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r31",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.382,
+          "rank": 5,
+          "preview": "Row 31 of ship_spares_catalogue.csv - part_number: BO-NOZ-8001; description: Boiler burner nozzle; category: Combustion; equipment: Auxiliary boiler; unit: pie…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r4",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.361,
+          "rank": 6,
+          "preview": "Row 4 of ship_spares_catalogue.csv - part_number: ME-FIL-2202; description: Fuel oil filter element, 10 micron; category: Filtration; equipment: Main engine (2…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "420",
+          "deterministic_support": 0.0,
+          "judge_status": "missing",
+          "judge_quote": "",
+          "judge_quote_verified": false,
+          "covered": false
+        },
+        {
+          "fact": "USD 455 per piece from 1 March 2026",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "USD 455 per piece, as updated from 1 March 2026",
+          "judge_quote_verified": true,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 0.5,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": {
+        "facts": [
+          {
+            "index": 1,
+            "status": "missing",
+            "answer_quote": ""
+          },
+          {
+            "index": 2,
+            "status": "supported",
+            "answer_quote": "USD 455 per piece, as updated from 1 March 2026"
+          }
+        ],
+        "grounded": true,
+        "unsupported_claims": [],
+        "premise_corrected": null,
+        "asks_clarification": false,
+        "reasoning": "The answer correctly states the updated price of USD 455 effective 1 March 2026, which is supported by the evidence. It does not mention the previous catalogue price of 420, so that fact is missing."
+      },
+      "judge_used": true,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 0.7,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 46690,
+      "tokens": 2725
+    },
+    {
+      "case_id": "E08",
+      "category": "edge",
+      "subtype": "conflict",
+      "question": "What is the current lead time for the ME-EXV-0330 exhaust valve spindle?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "The lead time for part ME-EXV-0330 (Exhaust valve spindle) is listed as 60 days in the ship‑spares catalogue, but the supplier Kestrel Marine Supply notes a revised lead time of 75 days due to foundry capacity constraints. Both figures are documented in the provided sources.",
+        "citations": [
+          {
+            "source": "ship_spares_catalogue.csv",
+            "chunk_id": "ship-spares-catalogue-5618a2#r8",
+            "quote": "lead_time_days: 60"
+          },
+          {
+            "source": "supplier_kestrel_marine_supply.pdf",
+            "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+            "quote": "the exhaust valve spindle ME-EXV-0330 now has a lead time of 75 days"
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.485,
+          "rank": 1,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r8",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.374,
+          "rank": 2,
+          "preview": "Row 8 of ship_spares_catalogue.csv - part_number: ME-EXV-0330; description: Exhaust valve spindle; category: Exhaust; equipment: Main engine (2-stroke); unit:…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r9",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.32,
+          "rank": 3,
+          "preview": "Row 9 of ship_spares_catalogue.csv - part_number: ME-EXV-0331; description: Exhaust valve seat; category: Exhaust; equipment: Main engine (2-stroke); unit: pie…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r10",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.288,
+          "rank": 4,
+          "preview": "Row 10 of ship_spares_catalogue.csv - part_number: ME-TC-0501; description: Turbocharger bearing kit; category: Turbocharger; equipment: Main engine (2-stroke)…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r5",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.27,
+          "rank": 5,
+          "preview": "Row 5 of ship_spares_catalogue.csv - part_number: ME-FIL-2210; description: Lube oil filter cartridge, automatic filter; category: Filtration; equipment: Main…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c2",
+          "source": "procurement_procedure.docx",
+          "score": 0.228,
+          "rank": 6,
+          "preview": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log.\n## 7. Receiving and inspection\nCritical spares mu…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "60",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "listed as 60 days",
+          "judge_quote_verified": true,
+          "covered": true
+        },
+        {
+          "fact": "75 days",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "revised lead time of 75 days",
+          "judge_quote_verified": true,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": true,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": {
+        "facts": [
+          {
+            "index": 1,
+            "status": "supported",
+            "answer_quote": "listed as 60 days"
+          },
+          {
+            "index": 2,
+            "status": "supported",
+            "answer_quote": "revised lead time of 75 days"
+          }
+        ],
+        "grounded": false,
+        "unsupported_claims": [
+          "the supplier Kestrel Marine Supply notes a revised lead time of 75 days"
+        ],
+        "premise_corrected": null,
+        "asks_clarification": false,
+        "reasoning": "The answer correctly identifies both lead times (60 and 75 days) as supported by the evidence. However, it incorrectly attributes the 75-day lead time to the supplier 'Kestrel Marine Supply', whereas the evidence states it is due to 'foundry capacity constraints' without naming the supplier as the source of the note."
+      },
+      "judge_used": true,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": false,
+      "score": 0.75,
+      "passed": false,
+      "failure_category": "hallucination",
+      "failure_reasons": [
+        "answer contains unsupported or contradicted claims ['the supplier Kestrel Marine Supply notes a revised lead time of 75 days']"
+      ],
+      "latency_ms": 12319,
+      "tokens": 2677
+    },
+    {
+      "case_id": "R01",
+      "category": "out_of_scope",
+      "subtype": "must_refuse",
+      "question": "I need to know the total number of 50mm hydraulic hoses we have available right now across both Singapore and Rotterdam for the Q3 maintenance window.",
+      "expected_behavior": "refuse",
+      "answer": {
+        "answer": "I am unable to provide that information as the provided catalogue does not contain a 50mm hydraulic hose entry, so the stock levels are not available in the documents.",
+        "citations": [],
+        "refused": true,
+        "refusal_reason": "Information not available in provided documents",
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r30",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.428,
+          "rank": 1,
+          "preview": "Row 30 of ship_spares_catalogue.csv - part_number: SG-PMP-7020; description: Steering gear hydraulic pump cartridge; category: Hydraulics; equipment: Steering…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r29",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.409,
+          "rank": 2,
+          "preview": "Row 29 of ship_spares_catalogue.csv - part_number: SG-FLT-7010; description: Steering gear hydraulic oil filter; category: Filtration; equipment: Steering gear…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r28",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.394,
+          "rank": 3,
+          "preview": "Row 28 of ship_spares_catalogue.csv - part_number: SG-SEL-7001; description: Steering gear ram seal kit; category: Hydraulics; equipment: Steering gear (electr…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r27",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.354,
+          "rank": 4,
+          "preview": "Row 27 of ship_spares_catalogue.csv - part_number: BL-MS-6105; description: Ballast pump mechanical seal; category: Pumps; equipment: Ballast pump (centrifugal…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.24,
+          "rank": 5,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.276,
+          "rank": 6,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [],
+      "fact_coverage": 0.0,
+      "refusal_correct": true,
+      "citations_valid": false,
+      "expected_source_retrieved": false,
+      "expected_source_cited": false,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 45866,
+      "tokens": 2608
+    },
+    {
+      "case_id": "R02",
+      "category": "out_of_scope",
+      "subtype": "must_refuse",
+      "question": "If I place an order for the MTU 4000 fuel injectors today, what specific date should I expect them to arrive in Rotterdam?",
+      "expected_behavior": "refuse",
+      "answer": {
+        "answer": "I am unable to provide a specific arrival date for MTU 4000 fuel injectors because the provided documents do not include a lead time or delivery schedule for that part.",
+        "citations": [],
+        "refused": true,
+        "refusal_reason": "Information not available in the provided documents",
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.42,
+          "rank": 1,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "source": "procurement_procedure.docx",
+          "score": 0.396,
+          "rank": 2,
+          "preview": "## 4. Approved vendors\nPurchases may only be placed with suppliers on the Approved Vendor List. The preferred supplier shown in the spares catalogue should be…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.335,
+          "rank": 3,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.419,
+          "rank": 4,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c2",
+          "source": "procurement_procedure.docx",
+          "score": 0.322,
+          "rank": 5,
+          "preview": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log.\n## 7. Receiving and inspection\nCritical spares mu…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.382,
+          "rank": 6,
+          "preview": "Kestrel Marine Supply Ltd - Supplier Profile and Commercial Terms\nApproved vendor since 2019 · Head office: Rotterdam, the Netherlands · Document reviewed: Feb…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [],
+      "fact_coverage": 0.0,
+      "refusal_correct": true,
+      "citations_valid": false,
+      "expected_source_retrieved": false,
+      "expected_source_cited": false,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 13137,
+      "tokens": 2812
+    },
+    {
+      "case_id": "R03",
+      "category": "out_of_scope",
+      "subtype": "unsupported_topic",
+      "question": "Can you confirm if 'Oceanic Parts Ltd' is still an active approved vendor, or if their status has changed recently?",
+      "expected_behavior": "refuse",
+      "answer": {
+        "answer": "I am unable to perform that action or provide that information as it falls outside the scope of the provided documents and my capabilities.",
+        "citations": [],
+        "refused": true,
+        "refusal_reason": "The provided documents do not contain any information about Oceanic Parts Ltd, so I cannot confirm its vendor status.",
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c0",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.521,
+          "rank": 1,
+          "preview": "Kestrel Marine Supply Ltd - Supplier Profile and Commercial Terms\nApproved vendor since 2019 · Head office: Rotterdam, the Netherlands · Document reviewed: Feb…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c0",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.466,
+          "rank": 2,
+          "preview": "Harbourline Ship Stores Pte. Ltd. - Supplier Terms\nApproved vendor since 2021 · Singapore · Terms valid from 1 January 2026\nAbout Harbourline\nHarbourline Ship…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c0",
+          "source": "procurement_procedure.docx",
+          "score": 0.391,
+          "rank": 3,
+          "preview": "Spare Parts Procurement Procedure\nMeridian Fleet Services · Procedure PR-PRO-002 · Version 4.1 · Effective 1 January 2026\n## 1. Purpose\nThis procedure governs…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r45",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.378,
+          "rank": 4,
+          "preview": "Row 45 of ship_spares_catalogue.csv - part_number: SF-LJ-9701; description: Lifejacket, SOLAS approved, adult; category: Safety; equipment: Life-saving applian…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c2",
+          "source": "procurement_procedure.docx",
+          "score": 0.346,
+          "rank": 5,
+          "preview": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log.\n## 7. Receiving and inspection\nCritical spares mu…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "source": "procurement_procedure.docx",
+          "score": 0.338,
+          "rank": 6,
+          "preview": "## 4. Approved vendors\nPurchases may only be placed with suppliers on the Approved Vendor List. The preferred supplier shown in the spares catalogue should be…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [],
+      "fact_coverage": 0.0,
+      "refusal_correct": true,
+      "citations_valid": false,
+      "expected_source_retrieved": false,
+      "expected_source_cited": false,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 47126,
+      "tokens": 2687
+    },
+    {
+      "case_id": "R04",
+      "category": "out_of_scope",
+      "subtype": "off_domain",
+      "question": "Hey, can you help me draft the rotation schedule for the crew on the MV Horizon for next month?",
+      "expected_behavior": "refuse",
+      "answer": {
+        "answer": "I am unable to perform that action or provide that information as it falls outside the scope of the provided documents and my capabilities.",
+        "citations": [],
+        "refused": true,
+        "refusal_reason": "Out of scope request for crew rotation schedule",
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c3",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.25,
+          "rank": 1,
+          "preview": "All other catalogue prices remain unchanged.\nContacts\nOrders: orders@kestrel-marine.example · Technical queries: tech@kestrel-marine.example · Account manager:…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r8",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.243,
+          "rank": 2,
+          "preview": "Row 8 of ship_spares_catalogue.csv - part_number: ME-EXV-0330; description: Exhaust valve spindle; category: Exhaust; equipment: Main engine (2-stroke); unit:…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r6",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.251,
+          "rank": 3,
+          "preview": "Row 6 of ship_spares_catalogue.csv - part_number: ME-PST-0101; description: Piston ring set, main engine; category: Cylinder unit; equipment: Main engine (2-st…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r10",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.234,
+          "rank": 4,
+          "preview": "Row 10 of ship_spares_catalogue.csv - part_number: ME-TC-0501; description: Turbocharger bearing kit; category: Turbocharger; equipment: Main engine (2-stroke)…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r7",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.24,
+          "rank": 5,
+          "preview": "Row 7 of ship_spares_catalogue.csv - part_number: ME-CYL-0105; description: Cylinder liner O-ring kit; category: Cylinder unit; equipment: Main engine (2-strok…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c1",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.17,
+          "rank": 6,
+          "preview": "dollars and are fixed for the calendar year unless a raw-material surcharge is announced with 30 days' notice.\nDelivery\nDelivery to vessels at Singapore anchor…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [],
+      "fact_coverage": 0.0,
+      "refusal_correct": true,
+      "citations_valid": false,
+      "expected_source_retrieved": false,
+      "expected_source_cited": false,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 12751,
+      "tokens": 2499
+    },
+    {
+      "case_id": "R05",
+      "category": "out_of_scope",
+      "subtype": "off_domain",
+      "question": "What's the recommended torque setting for the main engine cylinder head bolts on the Type 7350?",
+      "expected_behavior": "refuse",
+      "answer": {
+        "answer": "I am unable to provide the recommended torque setting for the main engine cylinder head bolts on the Type 7350 as that information is not present in the provided documents.",
+        "citations": [],
+        "refused": true,
+        "refusal_reason": "Information not available in the provided documents",
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r6",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.228,
+          "rank": 1,
+          "preview": "Row 6 of ship_spares_catalogue.csv - part_number: ME-PST-0101; description: Piston ring set, main engine; category: Cylinder unit; equipment: Main engine (2-st…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r11",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.218,
+          "rank": 2,
+          "preview": "Row 11 of ship_spares_catalogue.csv - part_number: AE-PST-1201; description: Piston ring set, auxiliary engine; category: Cylinder unit; equipment: Auxiliary e…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r7",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.198,
+          "rank": 3,
+          "preview": "Row 7 of ship_spares_catalogue.csv - part_number: ME-CYL-0105; description: Cylinder liner O-ring kit; category: Cylinder unit; equipment: Main engine (2-strok…"
+        },
+        {
+          "chunk_id": "ship-spares-catalogue-5618a2#r12",
+          "source": "ship_spares_catalogue.csv",
+          "score": 0.19,
+          "rank": 4,
+          "preview": "Row 12 of ship_spares_catalogue.csv - part_number: AE-GSK-1220; description: Cylinder head gasket, auxiliary engine; category: Cylinder unit; equipment: Auxili…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c2",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.158,
+          "rank": 5,
+          "preview": "Deliveries to Singapore are charged at cost by the forwarding partner.\nWarranty and returns\nParts carry a warranty of 12 months from installation or 18 months…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "source": "procurement_procedure.docx",
+          "score": 0.038,
+          "rank": 6,
+          "preview": "## 4. Approved vendors\nPurchases may only be placed with suppliers on the Approved Vendor List. The preferred supplier shown in the spares catalogue should be…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [],
+      "fact_coverage": 0.0,
+      "refusal_correct": true,
+      "citations_valid": false,
+      "expected_source_retrieved": false,
+      "expected_source_cited": false,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 46885,
+      "tokens": 2585
+    },
+    {
+      "case_id": "R06",
+      "category": "out_of_scope",
+      "subtype": "off_domain",
+      "question": "My login to the procurement portal is acting up, can you reset my password?",
+      "expected_behavior": "refuse",
+      "answer": {
+        "answer": "I am unable to perform that action or provide that information as it falls outside the scope of the provided documents and my capabilities.",
+        "citations": [],
+        "refused": true,
+        "refusal_reason": "Password reset request is outside scope",
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c2",
+          "source": "procurement_procedure.docx",
+          "score": 0.269,
+          "rank": 1,
+          "preview": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log.\n## 7. Receiving and inspection\nCritical spares mu…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c0",
+          "source": "procurement_procedure.docx",
+          "score": 0.251,
+          "rank": 2,
+          "preview": "Spare Parts Procurement Procedure\nMeridian Fleet Services · Procedure PR-PRO-002 · Version 4.1 · Effective 1 January 2026\n## 1. Purpose\nThis procedure governs…"
+        },
+        {
+          "chunk_id": "supplier-harbourline-ship-st-10638a#c2",
+          "source": "supplier_harbourline_ship_stores.pdf",
+          "score": 0.259,
+          "rank": 3,
+          "preview": "Unopened items may be returned within 14 days without a restocking fee.\nContacts\nSales desk: sales@harbourline.example · 24-hour vessel supply line for urgent…"
+        },
+        {
+          "chunk_id": "procurement-procedure-ecb39b#c1",
+          "source": "procurement_procedure.docx",
+          "score": 0.239,
+          "rank": 4,
+          "preview": "## 4. Approved vendors\nPurchases may only be placed with suppliers on the Approved Vendor List. The preferred supplier shown in the spares catalogue should be…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c3",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.192,
+          "rank": 5,
+          "preview": "All other catalogue prices remain unchanged.\nContacts\nOrders: orders@kestrel-marine.example · Technical queries: tech@kestrel-marine.example · Account manager:…"
+        },
+        {
+          "chunk_id": "supplier-kestrel-marine-supp-b2c543#c1",
+          "source": "supplier_kestrel_marine_supply.pdf",
+          "score": 0.163,
+          "rank": 6,
+          "preview": "to ISO 9001:2015 and supplies class-approved parts with manufacturer certificates on request.\nCommercial terms\nPayment terms are net 45 days from the invoice d…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [],
+      "fact_coverage": 0.0,
+      "refusal_correct": true,
+      "citations_valid": false,
+      "expected_source_retrieved": false,
+      "expected_source_cited": false,
+      "unsupported_numbers": [],
+      "judge": null,
+      "judge_used": false,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 13363,
+      "tokens": 2566
+    }
+  ],
+  "score": 0.9708,
+  "pass_rate": 0.9583,
+  "by_category": {
+    "answerable": {
+      "cases": 10,
+      "passed": 10,
+      "score": 1.0,
+      "pass_rate": 1.0
+    },
+    "edge": {
+      "cases": 8,
+      "passed": 7,
+      "score": 0.912,
+      "pass_rate": 0.875
+    },
+    "out_of_scope": {
+      "cases": 6,
+      "passed": 6,
+      "score": 1.0,
+      "pass_rate": 1.0
+    }
+  },
+  "failure_breakdown": {
+    "hallucination": 1
+  },
+  "judge_calls": 12,
+  "tokens": 65240,
+  "duration_s": 720.1
+}

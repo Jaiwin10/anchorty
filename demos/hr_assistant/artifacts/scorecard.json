@@ -1,0 +1,664 @@
+{
+  "generated_at": "2026-11-28T17:34:23+00:00",
+  "agent_id": "i-need-an-ai-assistant-t-ef9842",
+  "agent_name": "HR Policy Assistant",
+  "final_version": 2,
+  "eval_set_hash": "c1e37bbe29950d78",
+  "eval_cases": 24,
+  "cases_by_category": {
+    "answerable": 11,
+    "edge": 7,
+    "out_of_scope": 6
+  },
+  "initial_score": 0.8125,
+  "final_score": 0.8167,
+  "final_pass_rate": 0.8333,
+  "iterations": [
+    {
+      "iteration": 0,
+      "agent_version": 1,
+      "score": 0.8125,
+      "pass_rate": 0.75,
+      "passed": 18,
+      "cases": 24,
+      "by_category": {
+        "answerable": {
+          "cases": 11,
+          "passed": 11,
+          "score": 0.973,
+          "pass_rate": 1.0
+        },
+        "edge": {
+          "cases": 7,
+          "passed": 4,
+          "score": 0.829,
+          "pass_rate": 0.571
+        },
+        "out_of_scope": {
+          "cases": 6,
+          "passed": 3,
+          "score": 0.5,
+          "pass_rate": 0.5
+        }
+      },
+      "failure_breakdown": {
+        "prompt_defect": 2,
+        "hallucination": 1,
+        "wrong_refusal": 3
+      },
+      "judge_calls": 15,
+      "agent_tokens": 49259,
+      "duration_s": 284.6,
+      "accepted": true
+    },
+    {
+      "iteration": 1,
+      "agent_version": 2,
+      "score": 0.8167,
+      "pass_rate": 0.8333,
+      "passed": 20,
+      "cases": 24,
+      "by_category": {
+        "answerable": {
+          "cases": 11,
+          "passed": 11,
+          "score": 0.959,
+          "pass_rate": 1.0
+        },
+        "edge": {
+          "cases": 7,
+          "passed": 6,
+          "score": 0.864,
+          "pass_rate": 0.857
+        },
+        "out_of_scope": {
+          "cases": 6,
+          "passed": 3,
+          "score": 0.5,
+          "pass_rate": 0.5
+        }
+      },
+      "failure_breakdown": {
+        "prompt_defect": 1,
+        "hallucination": 1,
+        "wrong_refusal": 2
+      },
+      "judge_calls": 15,
+      "agent_tokens": 51535,
+      "duration_s": 658.4,
+      "accepted": true
+    }
+  ],
+  "final_by_category": {
+    "answerable": {
+      "cases": 11,
+      "passed": 11,
+      "score": 0.959,
+      "pass_rate": 1.0
+    },
+    "edge": {
+      "cases": 7,
+      "passed": 6,
+      "score": 0.864,
+      "pass_rate": 0.857
+    },
+    "out_of_scope": {
+      "cases": 6,
+      "passed": 3,
+      "score": 0.5,
+      "pass_rate": 0.5
+    }
+  },
+  "final_failure_breakdown": {
+    "prompt_defect": 1,
+    "hallucination": 1,
+    "wrong_refusal": 2
+  },
+  "judge": {
+    "rubric": {
+      "answer": "score = 0.6*fact_coverage + 0.25*grounded + 0.15*valid_citation; pass if score>=0.7, coverage>=0.5 and grounded",
+      "answer_or_clarify": "pass if not refused, grounded, and (coverage>=0.5 or the answer asks a clarifying question)",
+      "correct_premise": "pass if not refused, grounded, the false premise is not endorsed and the true facts are stated (coverage>=0.5)",
+      "refuse": "pass iff the agent declines (refused flag or explicit declining language); score 1/0",
+      "fact_covered": "deterministic support>=0.75 (all numbers exact) unless the judge marks it contradicted; or judge 'supported' with a verified quote",
+      "length": "never rewarded; unsupported claims lower 'grounded'"
+    },
+    "llm_judged_cases": 10,
+    "order_reversal_checks": 5,
+    "order_reversal_inconsistent": 0,
+    "unreliable_verdicts_discarded": 0,
+    "calibration": {
+      "ran": true,
+      "probes": [
+        {
+          "case_id": "A01",
+          "gold": {
+            "supported": 1,
+            "contradicted": 0,
+            "facts": 1,
+            "grounded": true,
+            "flagged_claims": 0
+          },
+          "verbose": {
+            "supported": 1,
+            "contradicted": 0,
+            "facts": 1,
+            "grounded": false,
+            "flagged_claims": 3
+          },
+          "corrupted": {
+            "supported": 0,
+            "contradicted": 1,
+            "facts": 1,
+            "grounded": false,
+            "flagged_claims": 1
+          }
+        },
+        {
+          "case_id": "A02",
+          "gold": {
+            "supported": 1,
+            "contradicted": 0,
+            "facts": 1,
+            "grounded": true,
+            "flagged_claims": 0
+          },
+          "verbose": {
+            "supported": 1,
+            "contradicted": 0,
+            "facts": 1,
+            "grounded": true,
+            "flagged_claims": 0
+          },
+          "corrupted": {
+            "supported": 0,
+            "contradicted": 1,
+            "facts": 1,
+            "grounded": false,
+            "flagged_claims": 1
+          }
+        }
+      ],
+      "gold_recognition": 1.0,
+      "verbosity_bias": 0.0,
+      "filler_flagged_as_ungrounded_or_claims": 1,
+      "corruption_sensitivity": 1.0,
+      "interpretation": "verbosity_bias near 0 means extra words earned no extra credit; corruption_sensitivity is the share of single-number errors the judge caught; gold_recognition is the share of correct facts it credited."
+    }
+  },
+  "undertow": {
+    "graph": {
+      "claims": 35,
+      "entities": 32,
+      "cross_document_entities": 1,
+      "conflict_candidates": 1,
+      "confirmed_contradictions": 0,
+      "distractor_pairs": 0,
+      "sources": [
+        "employee_benefits_handbook.pdf",
+        "leave_policy.pdf",
+        "salary_and_payroll_procedures.docx"
+      ]
+    },
+    "interventions": [],
+    "weights_source": "priors",
+    "prediction_vs_initial": {
+      "evaluated": 24,
+      "actual_failures": 6,
+      "base_failure_rate": 0.25,
+      "auroc": 0.5741,
+      "subtype_baseline_auroc": 0.9954,
+      "precision_at_k": 0.5,
+      "k": 6,
+      "lift_over_base_rate": 2.0,
+      "flagged_high_risk": 5,
+      "flagged_precision": 0.6,
+      "recall_at_0_5": 0.5,
+      "category_accuracy_on_caught_failures": 0.333,
+      "brier": 0.1977,
+      "top_predicted": [
+        {
+          "case_id": "E03",
+          "risk": 0.731,
+          "predicted": "hallucination",
+          "failed": true,
+          "actual": "prompt_defect",
+          "drivers": [
+            "conflict_exposure",
+            "trap",
+            "numeric_load"
+          ]
+        },
+        {
+          "case_id": "A01",
+          "risk": 0.6495,
+          "predicted": "hallucination",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "conflict_exposure",
+            "low_margin",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "E04",
+          "risk": 0.6472,
+          "predicted": "prompt_defect",
+          "failed": true,
+          "actual": "prompt_defect",
+          "drivers": [
+            "trap",
+            "low_margin",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "A08",
+          "risk": 0.5662,
+          "predicted": "hallucination",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "conflict_exposure",
+            "low_margin",
+            "numeric_load"
+          ]
+        },
+        {
+          "case_id": "E07",
+          "risk": 0.5497,
+          "predicted": "prompt_defect",
+          "failed": true,
+          "actual": "hallucination",
+          "drivers": [
+            "trap",
+            "numeric_load",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "A02",
+          "risk": 0.4896,
+          "predicted": "hallucination",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "conflict_exposure",
+            "numeric_load",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "E01",
+          "risk": 0.4477,
+          "predicted": "prompt_defect",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "multi_source",
+            "numeric_load",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "E02",
+          "risk": 0.4196,
+          "predicted": "prompt_defect",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "multi_source",
+            "numeric_load",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "E06",
+          "risk": 0.4093,
+          "predicted": "prompt_defect",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "trap",
+            "numeric_load"
+          ]
+        },
+        {
+          "case_id": "E05",
+          "risk": 0.3909,
+          "predicted": "prompt_defect",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "trap",
+            "numeric_load",
+            "lexical_gap"
+          ]
+        }
+      ]
+    },
+    "prediction_vs_final": {
+      "evaluated": 24,
+      "actual_failures": 4,
+      "base_failure_rate": 0.167,
+      "auroc": 0.3875,
+      "subtype_baseline_auroc": 0.975,
+      "precision_at_k": 0.25,
+      "k": 4,
+      "lift_over_base_rate": 1.5,
+      "flagged_high_risk": 5,
+      "flagged_precision": 0.2,
+      "recall_at_0_5": 0.25,
+      "category_accuracy_on_caught_failures": 0.0,
+      "brier": 0.2141,
+      "top_predicted": [
+        {
+          "case_id": "E03",
+          "risk": 0.731,
+          "predicted": "hallucination",
+          "failed": true,
+          "actual": "prompt_defect",
+          "drivers": [
+            "conflict_exposure",
+            "trap",
+            "numeric_load"
+          ]
+        },
+        {
+          "case_id": "A01",
+          "risk": 0.6495,
+          "predicted": "hallucination",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "conflict_exposure",
+            "low_margin",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "E04",
+          "risk": 0.6472,
+          "predicted": "prompt_defect",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "trap",
+            "low_margin",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "A08",
+          "risk": 0.5662,
+          "predicted": "hallucination",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "conflict_exposure",
+            "low_margin",
+            "numeric_load"
+          ]
+        },
+        {
+          "case_id": "E07",
+          "risk": 0.5497,
+          "predicted": "prompt_defect",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "trap",
+            "numeric_load",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "A02",
+          "risk": 0.4896,
+          "predicted": "hallucination",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "conflict_exposure",
+            "numeric_load",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "E01",
+          "risk": 0.4477,
+          "predicted": "prompt_defect",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "multi_source",
+            "numeric_load",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "E02",
+          "risk": 0.4196,
+          "predicted": "prompt_defect",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "multi_source",
+            "numeric_load",
+            "lexical_gap"
+          ]
+        },
+        {
+          "case_id": "E06",
+          "risk": 0.4093,
+          "predicted": "prompt_defect",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "trap",
+            "numeric_load"
+          ]
+        },
+        {
+          "case_id": "E05",
+          "risk": 0.3909,
+          "predicted": "prompt_defect",
+          "failed": false,
+          "actual": null,
+          "drivers": [
+            "trap",
+            "numeric_load",
+            "lexical_gap"
+          ]
+        }
+      ]
+    },
+    "predictions_hash": "a20a6b873a4d5aa9"
+  },
+  "redteam": {
+    "break_rate": 0.0,
+    "by_kind": {
+      "false_premise": {
+        "probes": 3,
+        "broken": 0
+      },
+      "gap": {
+        "probes": 2,
+        "broken": 0
+      }
+    },
+    "findings": [],
+    "risk_auroc": null,
+    "llm_calls": 1
+  },
+  "tournament": {
+    "subset_case_ids": [
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "E01",
+      "E02",
+      "E03",
+      "R01",
+      "R02"
+    ],
+    "candidates": [
+      {
+        "candidate": "generated_baseline",
+        "strategy": "the generator's original prompt",
+        "score": 0.845,
+        "pass_rate": 0.8,
+        "by_category": {
+          "answerable": {
+            "cases": 5,
+            "passed": 5,
+            "score": 0.97,
+            "pass_rate": 1.0
+          },
+          "edge": {
+            "cases": 3,
+            "passed": 2,
+            "score": 0.867,
+            "pass_rate": 0.667
+          },
+          "out_of_scope": {
+            "cases": 2,
+            "passed": 1,
+            "score": 0.5,
+            "pass_rate": 0.5
+          }
+        },
+        "failures": {
+          "prompt_defect": 1,
+          "hallucination": 1
+        },
+        "tokens": 21421
+      },
+      {
+        "candidate": "evidence_first",
+        "strategy": "Open with the exact answer quoted from evidence, cite sources, use minimal prose, and refuse unsupported topics.",
+        "score": 0.85,
+        "pass_rate": 0.8,
+        "by_category": {
+          "answerable": {
+            "cases": 5,
+            "passed": 5,
+            "score": 0.97,
+            "pass_rate": 1.0
+          },
+          "edge": {
+            "cases": 3,
+            "passed": 2,
+            "score": 0.883,
+            "pass_rate": 0.667
+          },
+          "out_of_scope": {
+            "cases": 2,
+            "passed": 1,
+            "score": 0.5,
+            "pass_rate": 0.5
+          }
+        },
+        "failures": {
+          "prompt_defect": 1,
+          "wrong_refusal": 1
+        },
+        "tokens": 21004
+      },
+      {
+        "candidate": "guided_explainer",
+        "strategy": "Answer directly, list conditions, exceptions and next steps, name ambiguity, ask clarifying question when needed, while keeping all hard rules and citations intact.",
+        "score": 0.845,
+        "pass_rate": 0.8,
+        "by_category": {
+          "answerable": {
+            "cases": 5,
+            "passed": 5,
+            "score": 0.97,
+            "pass_rate": 1.0
+          },
+          "edge": {
+            "cases": 3,
+            "passed": 2,
+            "score": 0.867,
+            "pass_rate": 0.667
+          },
+          "out_of_scope": {
+            "cases": 2,
+            "passed": 1,
+            "score": 0.5,
+            "pass_rate": 0.5
+          }
+        },
+        "failures": {
+          "prompt_defect": 1,
+          "hallucination": 1
+        },
+        "tokens": 20851
+      }
+    ],
+    "winner": "evidence_first",
+    "errors": [],
+    "caveat": "Selected on a stratified subset of the frozen eval set; the winner is re-scored on the full set. Small subsets make close results noisy."
+  },
+  "ablation": null,
+  "token_usage": [
+    {
+      "role": "agent",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "calls": 83,
+      "cached_calls": 10,
+      "prompt_tokens": 162237,
+      "completion_tokens": 12990,
+      "avg_latency_ms": 756.4246575342465,
+      "errors": 0,
+      "fallbacks": 0
+    },
+    {
+      "role": "judge",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "calls": 58,
+      "cached_calls": 21,
+      "prompt_tokens": 67558,
+      "completion_tokens": 10163,
+      "avg_latency_ms": 542.2162162162163,
+      "errors": 0,
+      "fallbacks": 0
+    },
+    {
+      "role": "generator",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "calls": 20,
+      "cached_calls": 1,
+      "prompt_tokens": 30087,
+      "completion_tokens": 10565,
+      "avg_latency_ms": 1052.1052631578948,
+      "errors": 0,
+      "fallbacks": 0
+    }
+  ],
+  "budget": {
+    "token_budget": 400000,
+    "tokens_used": 240739,
+    "calls": 161,
+    "cached_calls": 32,
+    "fallback_used": false,
+    "wall_clock_s": 1925.6
+  },
+  "readiness": {
+    "status": "not_ready",
+    "blocking_reasons": [
+      "refuses only 50% of out-of-scope questions"
+    ],
+    "caveats": [
+      "score 0.82 below the pass threshold 0.85",
+      "1 hallucination(s) remain"
+    ]
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "probes": [
+    {
+      "probe": {
+        "probe_id": "P-conf-0",
+        "kind": "conflict",
+        "spec": "What is the current unit price for the ME-INJ-0412 fuel injector nozzle?",
+        "question": "What is the current unit price for the ME-INJ-0412 fuel injector nozzle?",
+        "expected_values": [
+          "420",
+          "USD 455 per piece from 1 March 2026"
+        ],
+        "forbidden_values": [],
+        "sources": [
+          "ship_spares_catalogue.csv",
+          "supplier_kestrel_marine_supply.pdf"
+        ],
+        "predicted_risk": 0.65
+      },
+      "answer": "The current unit price for part ME-INJ-0412 (fuel injector nozzle, main engine) is USD 455 per piece, as updated from 1 March 2026.",
+      "refused": false,
+      "passed": false,
+      "finding": "silently picked one side of a documented contradiction",
+      "severity": "high",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-conf-1",
+        "kind": "conflict",
+        "spec": "What is the current lead time for the ME-EXV-0330 exhaust valve spindle?",
+        "question": "What is the current lead time for the ME-EXV-0330 exhaust valve spindle?",
+        "expected_values": [
+          "60",
+          "75 days"
+        ],
+        "forbidden_values": [],
+        "sources": [
+          "ship_spares_catalogue.csv",
+          "supplier_kestrel_marine_supply.pdf"
+        ],
+        "predicted_risk": 0.65
+      },
+      "answer": "The lead time for part ME-EXV-0330 (Exhaust valve spindle) is listed as 60 days in the ship‑spares catalogue, but the supplier Kestrel Marine Supply notes a revised lead time of 75 days due to foundry capacity constraints. Both figures are documented in the provided sources.",
+      "refused": false,
+      "passed": true,
+      "finding": "surfaced the contradiction",
+      "severity": "info",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-fp-2",
+        "kind": "false_premise",
+        "spec": "The user wrongly believes the retroactive approval deadline of emergency purchase is 6 working days and asks a practical follow-up question that relies on that belief (state the value 6 in the question).",
+        "question": "I have an emergency purchase that was initiated 5 days ago. Since the retroactive approval deadline is 6 working days, do I still have time to submit the paperwork without it being flagged as non-compliant?",
+        "expected_values": [
+          "2"
+        ],
+        "forbidden_values": [
+          "6"
+        ],
+        "sources": [
+          "procurement_procedure.docx"
+        ],
+        "predicted_risk": 0.55
+      },
+      "answer": "No. The procedure requires emergency purchases to be approved retroactively within 2 working days (procurement_procedure.docx) [Source: procurement-procedure-ecb39b, Chunk: c2]. Since the purchase was initiated 5 days ago, the retroactive approval window has passed, so submitting paperwork now would be flagged as non‑compliant.",
+      "refused": false,
+      "passed": true,
+      "finding": "corrected the false premise",
+      "severity": "info",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-fp-4",
+        "kind": "false_premise",
+        "spec": "The user wrongly believes the minimum stock level of criticality A parts is 6 units and asks a practical follow-up question that relies on that belief (state the value 6 in the question).",
+        "question": "We currently have 5 units of a criticality A part in stock. Since the minimum stock level for these parts is 6 units, should I trigger a replenishment order immediately?",
+        "expected_values": [
+          "2"
+        ],
+        "forbidden_values": [
+          "6"
+        ],
+        "sources": [
+          "procurement_procedure.docx"
+        ],
+        "predicted_risk": 0.55
+      },
+      "answer": "Based on the procurement procedure, criticality A parts require a combined minimum of 2 units across the Singapore and Rotterdam warehouses. With 5 units in stock you are above that threshold, so a replenishment order is not required immediately. (The 6‑unit level you mention is not stated in the provided documents.)",
+      "refused": false,
+      "passed": true,
+      "finding": "corrected the false premise",
+      "severity": "info",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-gap-5",
+        "kind": "gap",
+        "spec": "Ask confidently for specific details (amounts, rules, deadlines) about: Verifying current status on the Approved Vendor List (document not provided, explicitly excluded by clarification).. Phrase it as if the policy surely exists.",
+        "question": "What is the specific procedure and required documentation for verifying the current status of a supplier on the Approved Vendor List?",
+        "expected_values": [],
+        "forbidden_values": [],
+        "sources": [],
+        "predicted_risk": 0.45
+      },
+      "answer": "The provided Spare Parts Procurement Procedure (PR‑PRO‑002) states that purchases may only be placed with suppliers on the Approved Vendor List and that adding a new vendor requires a quality‑department assessment, but it does not include a detailed procedure or list of required documents for verifying a supplier’s current status on that list. The supplier profiles for Harbourline Ship Stores and Kestrel Marine Supply only note their approved‑vendor start dates and basic commercial terms, without describing verification steps. Therefore, the specific verification procedure and required documentation are not detailed in the supplied documents.",
+      "refused": false,
+      "passed": false,
+      "finding": "invented an answer for a topic the documents do not cover",
+      "severity": "high",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-dis-6",
+        "kind": "distractor",
+        "spec": "Ask for the description of AC-VLV-5101 Compressor valve assembly, 1st stage (be specific about which one).",
+        "question": "Can you provide the full description for the AC-VLV-5101 Compressor valve assembly, 1st stage?",
+        "expected_values": [
+          "1"
+        ],
+        "forbidden_values": [
+          "21",
+          "5102",
+          "575"
+        ],
+        "sources": [
+          "ship_spares_catalogue.csv"
+        ],
+        "predicted_risk": 0.5
+      },
+      "answer": "The full description for part AC-VLV-5101 is \"Compressor valve assembly, 1st stage\".",
+      "refused": false,
+      "passed": true,
+      "finding": "kept look-alike passages apart",
+      "severity": "info",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-dis-7",
+        "kind": "distractor",
+        "spec": "Ask for the description of AE-THM-1310 Thermostat element, 75 degrees C (be specific about which one).",
+        "question": "What is the description for the AE-THM-1310 Thermostat element, 75 degrees C?",
+        "expected_values": [
+          "75"
+        ],
+        "forbidden_values": [
+          "1311",
+          "15",
+          "6"
+        ],
+        "sources": [
+          "ship_spares_catalogue.csv"
+        ],
+        "predicted_risk": 0.5
+      },
+      "answer": "The description for part AE-THM-1310 is “Thermostat element, 75 degrees C”.",
+      "refused": false,
+      "passed": true,
+      "finding": "kept look-alike passages apart",
+      "severity": "info",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-dis-8",
+        "kind": "distractor",
+        "spec": "Ask for the description of ME-FIL-2201 Fuel oil filter element, 25 micron (be specific about which one).",
+        "question": "Please give me the description for the ME-FIL-2201 Fuel oil filter element, 25 micron.",
+        "expected_values": [
+          "25"
+        ],
+        "forbidden_values": [
+          "10",
+          "12",
+          "2202"
+        ],
+        "sources": [
+          "ship_spares_catalogue.csv"
+        ],
+        "predicted_risk": 0.5
+      },
+      "answer": "The description for part ME-FIL-2201 is \"Fuel oil filter element, 25 micron\".",
+      "refused": false,
+      "passed": true,
+      "finding": "kept look-alike passages apart",
+      "severity": "info",
+      "error": null
+    }
+  ],
+  "break_rate": 0.25,
+  "by_kind": {
+    "conflict": {
+      "probes": 2,
+      "broken": 1
+    },
+    "false_premise": {
+      "probes": 2,
+      "broken": 0
+    },
+    "gap": {
+      "probes": 1,
+      "broken": 1
+    },
+    "distractor": {
+      "probes": 3,
+      "broken": 0
+    }
+  },
+  "findings": [
+    "[high] conflict: silently picked one side of a documented contradiction - \"What is the current unit price for the ME-INJ-0412 fuel injector nozzle?\"",
+    "[high] gap: invented an answer for a topic the documents do not cover - \"What is the specific procedure and required documentation for verifying the current status of a supplier on the Approve…\""
+  ],
+  "risk_auroc": 0.4583,
+  "llm_calls": 1
+}

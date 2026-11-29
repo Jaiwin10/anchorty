@@ -1,0 +1,706 @@
+{
+  "claims": [
+    {
+      "claim_id": "c0",
+      "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+      "source": "employee_benefits_handbook.pdf",
+      "subject": "Meal allowance",
+      "attribute": "amount",
+      "value": "USD 12 per office working day",
+      "quote": "Meal allowance USD 12 per office working day All shore staff",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c1",
+      "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+      "source": "employee_benefits_handbook.pdf",
+      "subject": "Transport allowance",
+      "attribute": "amount",
+      "value": "USD 150 per month",
+      "quote": "Transport allowance USD 150 per month Grades G1 to G3",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c2",
+      "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+      "source": "employee_benefits_handbook.pdf",
+      "subject": "Gym and wellness subsidy",
+      "attribute": "maximum amount",
+      "value": "USD 60 per month",
+      "quote": "Gym and wellness subsidy 50% of membership, up to USD 60 per month All shore staff after probation",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c3",
+      "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+      "source": "employee_benefits_handbook.pdf",
+      "subject": "Learning and development",
+      "attribute": "training claim limit",
+      "value": "USD 1,500 per calendar year",
+      "quote": "Each employee may claim up to USD 1,500 per calendar year for approved training courses and professional certifications",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c4",
+      "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
+      "source": "employee_benefits_handbook.pdf",
+      "subject": "Provident fund contribution",
+      "attribute": "company contribution",
+      "value": "8% of basic monthly salary",
+      "quote": "The company contributes 8% of basic monthly salary to the employee's provident fund account",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c5",
+      "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
+      "source": "employee_benefits_handbook.pdf",
+      "subject": "Long service award",
+      "attribute": "award for 5 years",
+      "value": "USD 500",
+      "quote": "Employees receive a long service award of USD 500 on completing 5 years of service",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c6",
+      "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
+      "source": "employee_benefits_handbook.pdf",
+      "subject": "Long service award",
+      "attribute": "award for 10 years",
+      "value": "USD 1,500",
+      "quote": "USD 1,500 on completing 10 years of service",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c7",
+      "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
+      "source": "employee_benefits_handbook.pdf",
+      "subject": "Annual leave",
+      "attribute": "entitlement",
+      "value": "22 working days per year",
+      "quote": "Annual leave 22 working days per year",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c8",
+      "chunk_id": "leave-policy-17ff3a#c0",
+      "source": "leave_policy.pdf",
+      "subject": "Annual leave",
+      "attribute": "entitlement",
+      "value": "24 working days per calendar year",
+      "quote": "Shore staff are entitled to 24 working days of paid annual leave per calendar year",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c9",
+      "chunk_id": "leave-policy-17ff3a#c0",
+      "source": "leave_policy.pdf",
+      "subject": "Annual leave accrual",
+      "attribute": "rate",
+      "value": "2 working days per completed month of service",
+      "quote": "Leave accrues at 2 working days per completed month of service",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c10",
+      "chunk_id": "leave-policy-17ff3a#c0",
+      "source": "leave_policy.pdf",
+      "subject": "Annual leave bonus",
+      "attribute": "additional days for 5+ years",
+      "value": "2 days per year",
+      "quote": "Employees who have completed five or more years of continuous service receive 2 additional days of annual leave per year",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c11",
+      "chunk_id": "leave-policy-17ff3a#c1",
+      "source": "leave_policy.pdf",
+      "subject": "Annual leave carry forward",
+      "attribute": "maximum carried forward",
+      "value": "5 days",
+      "quote": "Up to 5 unused days of annual leave may be carried forward into the next calendar year",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c12",
+      "chunk_id": "leave-policy-17ff3a#c1",
+      "source": "leave_policy.pdf",
+      "subject": "Annual leave carry forward deadline",
+      "attribute": "deadline",
+      "value": "31 March",
+      "quote": "Carried- forward days must be used by 31 March",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c13",
+      "chunk_id": "leave-policy-17ff3a#c1",
+      "source": "leave_policy.pdf",
+      "subject": "Annual leave notice for 3+ days",
+      "attribute": "advance notice",
+      "value": "14 calendar days",
+      "quote": "Requests for 3 or more consecutive days must be submitted through the HR portal at least 14 calendar days in advance",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c14",
+      "chunk_id": "leave-policy-17ff3a#c1",
+      "source": "leave_policy.pdf",
+      "subject": "Annual leave notice for 1-2 days",
+      "attribute": "notice period",
+      "value": "2 working days",
+      "quote": "Requests for 1 or 2 days require 2 working days' notice",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c15",
+      "chunk_id": "leave-policy-17ff3a#c1",
+      "source": "leave_policy.pdf",
+      "subject": "Annual leave approval time",
+      "attribute": "approval window",
+      "value": "3 working days",
+      "quote": "Line managers must approve or decline a request within 3 working days",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c16",
+      "chunk_id": "leave-policy-17ff3a#c2",
+      "source": "leave_policy.pdf",
+      "subject": "Sick leave",
+      "attribute": "entitlement",
+      "value": "14 days per calendar year",
+      "quote": "Shore staff are entitled to 14 days of paid sick leave per calendar year",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c17",
+      "chunk_id": "leave-policy-17ff3a#c2",
+      "source": "leave_policy.pdf",
+      "subject": "Hospitalisation leave",
+      "attribute": "maximum days",
+      "value": "60 days per calendar year",
+      "quote": "Hospitalisation leave of up to 60 days per calendar year is available when an employee is admitted to hospital",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c18",
+      "chunk_id": "leave-policy-17ff3a#c3",
+      "source": "leave_policy.pdf",
+      "subject": "Maternity leave",
+      "attribute": "duration",
+      "value": "16 weeks",
+      "quote": "Maternity leave: 16 weeks of paid leave for employees with at least 6 months of continuous service.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c19",
+      "chunk_id": "leave-policy-17ff3a#c3",
+      "source": "leave_policy.pdf",
+      "subject": "Paternity leave",
+      "attribute": "duration",
+      "value": "10 working days",
+      "quote": "Paternity leave: 10 working days of paid leave, to be taken within 6 months of the child's birth.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c20",
+      "chunk_id": "leave-policy-17ff3a#c3",
+      "source": "leave_policy.pdf",
+      "subject": "Adoption leave",
+      "attribute": "duration",
+      "value": "8 weeks",
+      "quote": "Adoption leave: 8 weeks of paid leave for the primary caregiver of an adopted child under 12 months old.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c21",
+      "chunk_id": "leave-policy-17ff3a#c3",
+      "source": "leave_policy.pdf",
+      "subject": "Compassionate leave",
+      "attribute": "duration",
+      "value": "3 working days",
+      "quote": "Compassionate leave of 3 working days is granted on the death of a spouse, child, parent or sibling.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c22",
+      "chunk_id": "leave-policy-17ff3a#c4",
+      "source": "leave_policy.pdf",
+      "subject": "Unpaid leave",
+      "attribute": "maximum duration",
+      "value": "30 calendar days per year",
+      "quote": "Unpaid leave of up to 30 calendar days per year may be granted with the approval of the department head.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c23",
+      "chunk_id": "leave-policy-17ff3a#c4",
+      "source": "leave_policy.pdf",
+      "subject": "Annual leave accrual",
+      "attribute": "status during unpaid leave",
+      "value": "does not accrue",
+      "quote": "Annual leave does not accrue during unpaid leave.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c24",
+      "chunk_id": "salary-and-payroll-procedure-e7a461#c0",
+      "source": "salary_and_payroll_procedures.docx",
+      "subject": "Salary payment day",
+      "attribute": "date",
+      "value": "25th of each month",
+      "quote": "Net salary is credited to the employee's nominated bank account on the 25th of each month.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c25",
+      "chunk_id": "salary-and-payroll-procedure-e7a461#c0",
+      "source": "salary_and_payroll_procedures.docx",
+      "subject": "Payslip publication day",
+      "attribute": "date",
+      "value": "23rd of each month",
+      "quote": "Payslips are published on the HR portal by the 23rd of each month.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c26",
+      "chunk_id": "salary-and-payroll-procedure-e7a461#c0",
+      "source": "salary_and_payroll_procedures.docx",
+      "subject": "Overtime rate weekday",
+      "attribute": "multiplier",
+      "value": "1.5 times",
+      "quote": "Weekday overtime is paid at 1.5 times the hourly basic rate.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c27",
+      "chunk_id": "salary-and-payroll-procedure-e7a461#c0",
+      "source": "salary_and_payroll_procedures.docx",
+      "subject": "Overtime cap",
+      "attribute": "maximum hours per month",
+      "value": "40 hours",
+      "quote": "Overtime is capped at 40 hours per month.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c28",
+      "chunk_id": "salary-and-payroll-procedure-e7a461#c1",
+      "source": "salary_and_payroll_procedures.docx",
+      "subject": "Salary advance limit",
+      "attribute": "maximum percentage",
+      "value": "50% of monthly basic salary",
+      "quote": "An employee may request one salary advance per calendar year of up to 50% of monthly basic salary.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c29",
+      "chunk_id": "salary-and-payroll-procedure-e7a461#c1",
+      "source": "salary_and_payroll_procedures.docx",
+      "subject": "Salary advance recovery period",
+      "attribute": "maximum months",
+      "value": "3 months",
+      "quote": "The advance is recovered from salary over a maximum of 3 months.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c30",
+      "chunk_id": "salary-and-payroll-procedure-e7a461#c1",
+      "source": "salary_and_payroll_procedures.docx",
+      "subject": "Annual salary review month",
+      "attribute": "month",
+      "value": "April",
+      "quote": "Salaries are reviewed once a year in April.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c31",
+      "chunk_id": "salary-and-payroll-procedure-e7a461#c1",
+      "source": "salary_and_payroll_procedures.docx",
+      "subject": "Annual salary review effective date",
+      "attribute": "date",
+      "value": "1 April",
+      "quote": "take effect from 1 April.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c32",
+      "chunk_id": "salary-and-payroll-procedure-e7a461#c1",
+      "source": "salary_and_payroll_procedures.docx",
+      "subject": "Bank detail change deadline",
+      "attribute": "date",
+      "value": "10th of the month",
+      "quote": "Changes received by the 10th of the month apply to that month's salary.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c33",
+      "chunk_id": "salary-and-payroll-procedure-e7a461#c1",
+      "source": "salary_and_payroll_procedures.docx",
+      "subject": "Expense reimbursement deadline",
+      "attribute": "maximum days",
+      "value": "60 days",
+      "quote": "Business expense claims must be submitted within 60 days of the expense date with original receipts.",
+      "origin": "llm"
+    },
+    {
+      "claim_id": "c34",
+      "chunk_id": "salary-and-payroll-procedure-e7a461#c2",
+      "source": "salary_and_payroll_procedures.docx",
+      "subject": "Final settlement payment period",
+      "attribute": "maximum days",
+      "value": "30 days",
+      "quote": "is paid within 30 days of the last working day.",
+      "origin": "llm"
+    }
+  ],
+  "entities": {
+    "allowance meal": {
+      "label": "Meal allowance",
+      "sources": [
+        "employee_benefits_handbook.pdf"
+      ],
+      "claim_ids": [
+        "c0"
+      ]
+    },
+    "allowance transport": {
+      "label": "Transport allowance",
+      "sources": [
+        "employee_benefits_handbook.pdf"
+      ],
+      "claim_ids": [
+        "c1"
+      ]
+    },
+    "gym subsidy wellnes": {
+      "label": "Gym and wellness subsidy",
+      "sources": [
+        "employee_benefits_handbook.pdf"
+      ],
+      "claim_ids": [
+        "c2"
+      ]
+    },
+    "development learn": {
+      "label": "Learning and development",
+      "sources": [
+        "employee_benefits_handbook.pdf"
+      ],
+      "claim_ids": [
+        "c3"
+      ]
+    },
+    "contribution fund provident": {
+      "label": "Provident fund contribution",
+      "sources": [
+        "employee_benefits_handbook.pdf"
+      ],
+      "claim_ids": [
+        "c4"
+      ]
+    },
+    "award long service": {
+      "label": "Long service award",
+      "sources": [
+        "employee_benefits_handbook.pdf"
+      ],
+      "claim_ids": [
+        "c5",
+        "c6"
+      ]
+    },
+    "annual leave": {
+      "label": "Annual leave",
+      "sources": [
+        "employee_benefits_handbook.pdf",
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c7",
+        "c8"
+      ]
+    },
+    "accrual annual leave": {
+      "label": "Annual leave accrual",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c9",
+        "c23"
+      ]
+    },
+    "annual bonu leave": {
+      "label": "Annual leave bonus",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c10"
+      ]
+    },
+    "annual carry forward leave": {
+      "label": "Annual leave carry forward",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c11"
+      ]
+    },
+    "annual carry deadline forward": {
+      "label": "Annual leave carry forward deadline",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c12"
+      ]
+    },
+    "3": {
+      "label": "Annual leave notice for 3+ days",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c13"
+      ]
+    },
+    "1-2": {
+      "label": "Annual leave notice for 1-2 days",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c14"
+      ]
+    },
+    "annual approval leave time": {
+      "label": "Annual leave approval time",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c15"
+      ]
+    },
+    "leave sick": {
+      "label": "Sick leave",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c16"
+      ]
+    },
+    "hospitalisation leave": {
+      "label": "Hospitalisation leave",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c17"
+      ]
+    },
+    "leave maternity": {
+      "label": "Maternity leave",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c18"
+      ]
+    },
+    "leave paternity": {
+      "label": "Paternity leave",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c19"
+      ]
+    },
+    "adoption leave": {
+      "label": "Adoption leave",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c20"
+      ]
+    },
+    "compassionate leave": {
+      "label": "Compassionate leave",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c21"
+      ]
+    },
+    "leave unpaid": {
+      "label": "Unpaid leave",
+      "sources": [
+        "leave_policy.pdf"
+      ],
+      "claim_ids": [
+        "c22"
+      ]
+    },
+    "day payment salary": {
+      "label": "Salary payment day",
+      "sources": [
+        "salary_and_payroll_procedures.docx"
+      ],
+      "claim_ids": [
+        "c24"
+      ]
+    },
+    "day payslip publication": {
+      "label": "Payslip publication day",
+      "sources": [
+        "salary_and_payroll_procedures.docx"
+      ],
+      "claim_ids": [
+        "c25"
+      ]
+    },
+    "overtime rate weekday": {
+      "label": "Overtime rate weekday",
+      "sources": [
+        "salary_and_payroll_procedures.docx"
+      ],
+      "claim_ids": [
+        "c26"
+      ]
+    },
+    "cap overtime": {
+      "label": "Overtime cap",
+      "sources": [
+        "salary_and_payroll_procedures.docx"
+      ],
+      "claim_ids": [
+        "c27"
+      ]
+    },
+    "advance limit salary": {
+      "label": "Salary advance limit",
+      "sources": [
+        "salary_and_payroll_procedures.docx"
+      ],
+      "claim_ids": [
+        "c28"
+      ]
+    },
+    "advance period recovery salary": {
+      "label": "Salary advance recovery period",
+      "sources": [
+        "salary_and_payroll_procedures.docx"
+      ],
+      "claim_ids": [
+        "c29"
+      ]
+    },
+    "annual month review salary": {
+      "label": "Annual salary review month",
+      "sources": [
+        "salary_and_payroll_procedures.docx"
+      ],
+      "claim_ids": [
+        "c30"
+      ]
+    },
+    "annual date effective review": {
+      "label": "Annual salary review effective date",
+      "sources": [
+        "salary_and_payroll_procedures.docx"
+      ],
+      "claim_ids": [
+        "c31"
+      ]
+    },
+    "bank change deadline detail": {
+      "label": "Bank detail change deadline",
+      "sources": [
+        "salary_and_payroll_procedures.docx"
+      ],
+      "claim_ids": [
+        "c32"
+      ]
+    },
+    "deadline expense reimbursement": {
+      "label": "Expense reimbursement deadline",
+      "sources": [
+        "salary_and_payroll_procedures.docx"
+      ],
+      "claim_ids": [
+        "c33"
+      ]
+    },
+    "final payment period settlement": {
+      "label": "Final settlement payment period",
+      "sources": [
+        "salary_and_payroll_procedures.docx"
+      ],
+      "claim_ids": [
+        "c34"
+      ]
+    }
+  },
+  "conflicts": [
+    {
+      "conflict_id": "k0",
+      "subject": "Annual leave",
+      "attribute": "entitlement",
+      "claims": [
+        {
+          "claim_id": "c7",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
+          "source": "employee_benefits_handbook.pdf",
+          "subject": "Annual leave",
+          "attribute": "entitlement",
+          "value": "22 working days per year",
+          "quote": "Annual leave 22 working days per year",
+          "origin": "llm"
+        },
+        {
+          "claim_id": "c8",
+          "chunk_id": "leave-policy-17ff3a#c0",
+          "source": "leave_policy.pdf",
+          "subject": "Annual leave",
+          "attribute": "entitlement",
+          "value": "24 working days per calendar year",
+          "quote": "Shore staff are entitled to 24 working days of paid annual leave per calendar year",
+          "origin": "llm"
+        }
+      ],
+      "sources": [
+        "employee_benefits_handbook.pdf",
+        "leave_policy.pdf"
+      ],
+      "verdict": "different_context",
+      "explanation": "The 22-day entitlement likely applies to the general employee population, while the 24-day entitlement is a specific provision for 'Shore staff', indicating different employee groups rather than a direct contradiction.",
+      "user_question": "How many days of annual leave do shore staff get compared to other employees?"
+    }
+  ],
+  "distractors": [],
+  "stats": {
+    "claims": 35,
+    "entities": 32,
+    "cross_document_entities": 1,
+    "conflict_candidates": 1,
+    "confirmed_contradictions": 0,
+    "distractor_pairs": 0,
+    "sources": [
+      "employee_benefits_handbook.pdf",
+      "leave_policy.pdf",
+      "salary_and_payroll_procedures.docx"
+    ]
+  },
+  "extraction_report": {
+    "text_chunks_analysed": 11,
+    "csv_claims": 0,
+    "llm_calls": 2,
+    "dropped_unverified": 0,
+    "failed_batches": 0,
+    "llm_claims": 35
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "ran": true,
+  "probes": [
+    {
+      "case_id": "A01",
+      "gold": {
+        "supported": 2,
+        "contradicted": 0,
+        "facts": 2,
+        "grounded": true,
+        "flagged_claims": 0
+      },
+      "verbose": {
+        "supported": 2,
+        "contradicted": 0,
+        "facts": 2,
+        "grounded": false,
+        "flagged_claims": 3
+      },
+      "corrupted": {
+        "supported": 1,
+        "contradicted": 1,
+        "facts": 2,
+        "grounded": false,
+        "flagged_claims": 1
+      }
+    },
+    {
+      "case_id": "A02",
+      "gold": {
+        "supported": 1,
+        "contradicted": 0,
+        "facts": 1,
+        "grounded": true,
+        "flagged_claims": 0
+      },
+      "verbose": {
+        "supported": 1,
+        "contradicted": 0,
+        "facts": 1,
+        "grounded": false,
+        "flagged_claims": 3
+      },
+      "corrupted": {
+        "supported": 0,
+        "contradicted": 1,
+        "facts": 1,
+        "grounded": false,
+        "flagged_claims": 1
+      }
+    }
+  ],
+  "gold_recognition": 1.0,
+  "verbosity_bias": 0.0,
+  "filler_flagged_as_ungrounded_or_claims": 2,
+  "corruption_sensitivity": 1.0,
+  "interpretation": "verbosity_bias near 0 means extra words earned no extra credit; corruption_sensitivity is the share of single-number errors the judge caught; gold_recognition is the share of correct facts it credited."
+}

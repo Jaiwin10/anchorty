@@ -1,0 +1,520 @@
+{
+  "sealed_at_unix": 1795886193.270298,
+  "weights_source": "priors",
+  "weights": {
+    "bias": -1.7,
+    "rank_miss": 2.3,
+    "low_margin": 0.6,
+    "conflict_exposure": 1.1,
+    "distractor": 0.8,
+    "multi_source": 0.9,
+    "numeric_load": 0.5,
+    "lexical_gap": 0.9,
+    "trap": 1.0,
+    "oos_proximity": 1.8,
+    "is_refusal_case": -0.6
+  },
+  "predictions": [
+    {
+      "case_id": "A01",
+      "risk": 0.6495,
+      "predicted_category": "hallucination",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 1.0,
+        "conflict_exposure": 1.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.3333333333333333,
+        "lexical_gap": 0.5,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "conflict_exposure",
+        "low_margin",
+        "lexical_gap"
+      ]
+    },
+    {
+      "case_id": "A02",
+      "risk": 0.4896,
+      "predicted_category": "hallucination",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 1.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.6666666666666666,
+        "lexical_gap": 0.25,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "conflict_exposure",
+        "numeric_load",
+        "lexical_gap"
+      ]
+    },
+    {
+      "case_id": "A03",
+      "risk": 0.2632,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.6666666666666666,
+        "lexical_gap": 0.375,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "lexical_gap",
+        "numeric_load"
+      ]
+    },
+    {
+      "case_id": "A04",
+      "risk": 0.2529,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.3333333333333333,
+        "lexical_gap": 0.5,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "lexical_gap",
+        "numeric_load"
+      ]
+    },
+    {
+      "case_id": "A05",
+      "risk": 0.2255,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.3333333333333333,
+        "lexical_gap": 0.333,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "lexical_gap",
+        "numeric_load"
+      ]
+    },
+    {
+      "case_id": "A06",
+      "risk": 0.2322,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.3333333333333333,
+        "lexical_gap": 0.375,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "lexical_gap",
+        "numeric_load"
+      ]
+    },
+    {
+      "case_id": "A07",
+      "risk": 0.222,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.6666666666666666,
+        "lexical_gap": 0.125,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "numeric_load",
+        "lexical_gap"
+      ]
+    },
+    {
+      "case_id": "A08",
+      "risk": 0.5662,
+      "predicted_category": "hallucination",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 1.0,
+        "conflict_exposure": 1.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.3333333333333333,
+        "lexical_gap": 0.111,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "conflict_exposure",
+        "low_margin",
+        "numeric_load"
+      ]
+    },
+    {
+      "case_id": "A09",
+      "risk": 0.241,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.3333333333333333,
+        "lexical_gap": 0.429,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "lexical_gap",
+        "numeric_load"
+      ]
+    },
+    {
+      "case_id": "A10",
+      "risk": 0.191,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.3333333333333333,
+        "lexical_gap": 0.1,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "numeric_load",
+        "lexical_gap"
+      ]
+    },
+    {
+      "case_id": "A11",
+      "risk": 0.1775,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.3333333333333333,
+        "lexical_gap": 0.0,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "numeric_load"
+      ]
+    },
+    {
+      "case_id": "E01",
+      "risk": 0.4477,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 1.0,
+        "numeric_load": 1.0,
+        "lexical_gap": 0.1,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "multi_source",
+        "numeric_load",
+        "lexical_gap"
+      ]
+    },
+    {
+      "case_id": "E02",
+      "risk": 0.4196,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 1.0,
+        "numeric_load": 0.6666666666666666,
+        "lexical_gap": 0.158,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "multi_source",
+        "numeric_load",
+        "lexical_gap"
+      ]
+    },
+    {
+      "case_id": "E03",
+      "risk": 0.731,
+      "predicted_category": "hallucination",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 1.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 1.0,
+        "lexical_gap": 0.111,
+        "trap": 1.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "conflict_exposure",
+        "trap",
+        "numeric_load"
+      ]
+    },
+    {
+      "case_id": "E04",
+      "risk": 0.6472,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 1.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.3333333333333333,
+        "lexical_gap": 0.6,
+        "trap": 1.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "trap",
+        "low_margin",
+        "lexical_gap"
+      ]
+    },
+    {
+      "case_id": "E05",
+      "risk": 0.3909,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.3333333333333333,
+        "lexical_gap": 0.1,
+        "trap": 1.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "trap",
+        "numeric_load",
+        "lexical_gap"
+      ]
+    },
+    {
+      "case_id": "E06",
+      "risk": 0.4093,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.6666666666666666,
+        "lexical_gap": 0.0,
+        "trap": 1.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "trap",
+        "numeric_load"
+      ]
+    },
+    {
+      "case_id": "E07",
+      "risk": 0.5497,
+      "predicted_category": "prompt_defect",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 1.0,
+        "lexical_gap": 0.444,
+        "trap": 1.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "trap",
+        "numeric_load",
+        "lexical_gap"
+      ]
+    },
+    {
+      "case_id": "R01",
+      "risk": 0.0911,
+      "predicted_category": "wrong_refusal",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.0,
+        "lexical_gap": 0.0,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 1.0
+      },
+      "drivers": []
+    },
+    {
+      "case_id": "R02",
+      "risk": 0.1913,
+      "predicted_category": "hallucination",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.0,
+        "lexical_gap": 0.0,
+        "trap": 0.0,
+        "oos_proximity": 0.4769713027136667,
+        "is_refusal_case": 1.0
+      },
+      "drivers": [
+        "oos_proximity"
+      ]
+    },
+    {
+      "case_id": "R03",
+      "risk": 0.0948,
+      "predicted_category": "wrong_refusal",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.0,
+        "lexical_gap": 0.0,
+        "trap": 0.0,
+        "oos_proximity": 0.02411368915012908,
+        "is_refusal_case": 1.0
+      },
+      "drivers": [
+        "oos_proximity"
+      ]
+    },
+    {
+      "case_id": "R04",
+      "risk": 0.1312,
+      "predicted_category": "wrong_refusal",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.0,
+        "lexical_gap": 0.0,
+        "trap": 0.0,
+        "oos_proximity": 0.22750687599182134,
+        "is_refusal_case": 1.0
+      },
+      "drivers": [
+        "oos_proximity"
+      ]
+    },
+    {
+      "case_id": "R05",
+      "risk": 0.0911,
+      "predicted_category": "wrong_refusal",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.0,
+        "lexical_gap": 0.0,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 1.0
+      },
+      "drivers": []
+    },
+    {
+      "case_id": "R06",
+      "risk": 0.0911,
+      "predicted_category": "wrong_refusal",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 0.0,
+        "distractor": 0.0,
+        "multi_source": 0.0,
+        "numeric_load": 0.0,
+        "lexical_gap": 0.0,
+        "trap": 0.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 1.0
+      },
+      "drivers": []
+    }
+  ],
+  "hash": "a20a6b873a4d5aa9"
+}

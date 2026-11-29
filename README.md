@@ -18,7 +18,7 @@ attacks the agent where the knowledge base is treacherous, and then scores its o
 ## Contents
 - [What it does](#what-it-does) · [Architecture](#architecture) · [Undertow](#undertow-predictive-failure-intelligence)
 - [Quick start](#quick-start) · [Configuration](#configuration) · [Using the platform](#using-the-platform)
-- [How evaluation works](#how-evaluation-works) · [How optimisation works](#how-optimisation-works)
+- [How evaluation works](#how-evaluation-works) · [How optimisation works](#how-optimisation-works) · [When the models run out](#when-the-models-run-out)
 - [Demonstrations](#demonstrations) · [Testing](#testing) · [Deployment](#deployment) · [Known limitations](#known-limitations)
 
 ## What it does
@@ -104,8 +104,11 @@ anything, and then checks itself.
 1. **Knowledge intelligence graph.** Atomic `(subject, attribute, value)` claims are extracted from every passage: by the LLM
    for prose, with *verified verbatim quotes*, and deterministically for CSV rows. Entities are linked across documents.
    Contradiction candidates (same subject and attribute, different numbers) are found deterministically and adjudicated by
-   the judge model (*contradiction* vs *different context*). Near-duplicate passages with different numbers are flagged
-   as retrieval **distractors**.
+   the judge model (*contradiction* vs *different context*). The two mistakes are not equally costly: a false
+   contradiction makes the agent cite both sources, a false "different context" hides a real conflict. So a
+   *different context* verdict must quote, verbatim from each side's own passage, the scope its value applies to;
+   otherwise it is downgraded to *contradiction*. Near-duplicate passages with different numbers are flagged as
+   retrieval **distractors**.
 2. **Failure prediction.** For every eval case Undertow computes features from the graph and the agent's own retriever
    (rank of the supporting passage vs `top_k`, retrieval margin, exposure to contradictions and look-alikes, multi-document
    need, numeric load, lexical gap, trap type, out-of-scope proximity). It outputs a failure probability and a predicted
@@ -166,6 +169,7 @@ changed on the Settings page, which persists them to `data/settings.json`. API k
 | `ANCHORTY_MAX_ITERATIONS` | `3` | optimisation iterations (capped at 3) |
 | `ANCHORTY_PASS_THRESHOLD` | `0.85` | score *and* pass rate required to stop early |
 | `ANCHORTY_MIN_EVAL_CASES` | `24` | target size of the generated eval set (minimum 20) |
+| `ANCHORTY_ENABLE_TOURNAMENT` / `ANCHORTY_ENABLE_REDTEAM` | `true` / `true` | the two most optional stages; the tournament is the most expensive one (see [demos/README.md](demos/README.md#where-the-tokens-go)) |
 
 ## Using the platform
 
@@ -224,6 +228,18 @@ The new version is re-evaluated on the same frozen set and **kept only if the sc
 the pass criteria, when no targeted fix remains, when an iteration gains less than `min_iteration_gain`, when the token
 budget runs out, or after 3 iterations. Everything is recorded in `iteration_log.json`.
 
+## When the models run out
+
+A build can lose its models halfway: the run's token budget is spent, or a provider's daily quota is gone and the
+fallback does not answer. That is an operating condition, not a bug in the agent, so it never surfaces as a traceback.
+
+- **After the first scored pass**, the remaining optional stages (tournament, ablation, optimisation, red-team) are
+  skipped. The run keeps the best agent so far, and the report lists each skipped stage under *Stages that did not run*.
+- **Before anything is scored**, the run stops and keeps every finished artifact. It writes `run_halt.json` (stage,
+  cause, the provider's retry-after) and a quality report that says *Not built* instead of inventing a score.
+
+Every completed LLM call is cached in SQLite, so a rerun replays the finished stages for free and pays only for the rest.
+
 ## Demonstrations
 
 | | HR policy assistant | Ship-spares procurement assistant |
@@ -232,18 +248,20 @@ budget runs out, or after 3 iterations. Everything is recorded in `iteration_log
 | Knowledge | 2 PDFs + 1 DOCX (prose policies) | 1 CSV catalogue + 2 supplier PDFs + 1 DOCX procedure |
 | Planted realism | version drift (24 vs 22 days), insurance gap | price/lead-time conflicts, look-alike parts, customs gap |
 | Artifacts | `demos/hr_assistant/artifacts/` | `demos/procurement_assistant/artifacts/` |
+| Result | 0.82, **not ready**: declines only half of out-of-scope questions | 0.97, **ready with caveats**: red-team broke 2 of 8 probes |
 
 Each `artifacts/` folder holds `requirements.json`, `grounding_report.json`, `agent_definition.json` (with its
 `definitions/` history), `generation_report.json`, `eval_set.json`, `eval_results/iteration_*.json`,
 `iteration_log.json`, `scorecard.json`, `quality_report.md`, `judge_calibration.json` and `undertow/` (graph, sealed
-predictions, prediction scoring, red-team, ablation). Results and scores are summarised in [demos/README.md](demos/README.md).
-Reproduce with `python scripts/build_demo_documents.py`, then `python scripts/run_demos.py`.
+predictions, prediction scoring, red-team). Both are unedited outputs of real runs, including the verdicts that say
+*not ready*. Scores, token costs and what each run taught us are in [demos/README.md](demos/README.md).
+Reproduce with `python scripts/build_demo_documents.py`, then `python scripts/run_demos.py [demo_name]`.
 
 ## Testing
 
 ```bash
 pytest                      # unit, integration, end-to-end (offline) and UI tests
-pytest -m live              # optional checks against a real provider
+pytest -m live              # 4 checks against the real providers: reachability + one JSON round trip per role
 ruff check src frontend tests
 ```
 The end-to-end and UI suites run the *entire* factory offline. A deterministic simulator (`tests/simulator.py`) parses the
@@ -258,8 +276,11 @@ Step-by-step instructions: [deployment/STREAMLIT_CLOUD.md](deployment/STREAMLIT_
 
 ## Known limitations
 
-- Free-tier Groq limits (requests and tokens per minute and per day) bound how many full factory runs fit in a day. The
-  client throttles and the token budget stops a run cleanly, but a large corpus can take several minutes.
+- **Free-tier Groq fits about one full build per model per day.** The HR demo used 241k tokens over 32 minutes; the
+  prompt tournament and optimisation account for over half of that. Groq's free tier allows roughly 200k tokens per
+  model per day, refilled continuously, so spread the three roles across models with separate quotas
+  (`ANCHORTY_*_MODEL`), or turn off the tournament for quick iterations. If a quota still runs out, the run stops
+  cleanly (see *When the models run out*).
 - Generated eval sets are typically 20–30 cases, so one case moves the pass rate by 3–5 points.
 - The judge is an LLM. Deterministic checks dominate scoring and calibration results are reported, but subtle
   paraphrase errors can still be misjudged.

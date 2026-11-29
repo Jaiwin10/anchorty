@@ -1,0 +1,638 @@
+{
+  "agent_id": "i-need-an-ai-assistant-t-83c0cf",
+  "cases": [
+    {
+      "case_id": "A01",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "I need to place a single-source order for USD 15,000 worth of spares. What specific form do I need to complete and who must approve it?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "form PR-07",
+        "approved by the technical superintendent"
+      ],
+      "expected_sources": [
+        "procurement_procedure.docx"
+      ],
+      "supporting_quotes": [
+        "A single-source purchase above this value requires a written justification on form PR-07 approved by the technical superintendent."
+      ],
+      "supporting_chunk_ids": [
+        "procurement-procedure-ecb39b#c0"
+      ],
+      "answer_characteristics": "The answer must identify form PR-07 as the required document and the technical superintendent as the approver.",
+      "false_premise": null,
+      "generated_by": "eval_generation_prompt@4794c732fe7f",
+      "verification": {
+        "facts_dropped": 0,
+        "quote_verified": true
+      }
+    },
+    {
+      "case_id": "A02",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "How many units of the Navigation light LED lamp (EL-LMP-9520) are currently in stock in Rotterdam?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "6"
+      ],
+      "expected_sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "supporting_quotes": [
+        "stock_rotterdam: 6"
+      ],
+      "supporting_chunk_ids": [
+        "ship-spares-catalogue-5618a2#r42"
+      ],
+      "answer_characteristics": "The answer must state the specific number 6.",
+      "false_premise": null,
+      "generated_by": "eval_generation_prompt@4794c732fe7f",
+      "verification": {
+        "facts_dropped": 0,
+        "quote_verified": true
+      }
+    },
+    {
+      "case_id": "A03",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "We have an order of USD 1,500 for a vessel alongside in Singapore port. Will we be charged for delivery, and what is the cost if the vessel were at anchorage instead?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "free of charge",
+        "USD 180 per delivery"
+      ],
+      "expected_sources": [
+        "supplier_harbourline_ship_stores.pdf"
+      ],
+      "supporting_quotes": [
+        "Deliveries to vessels alongside in Singapore port are free of charge for orders above USD 1,000. Delivery to vessels at Singapore anchorage is made by delivery boat at USD 180 per delivery."
+      ],
+      "supporting_chunk_ids": [
+        "supplier-harbourline-ship-st-10638a#c1"
+      ],
+      "answer_characteristics": "The answer must clarify that delivery alongside is free for this order value and specify the USD 180 fee for anchorage delivery.",
+      "false_premise": null,
+      "generated_by": "eval_generation_prompt@4794c732fe7f",
+      "verification": {
+        "facts_dropped": 0,
+        "quote_verified": true
+      }
+    },
+    {
+      "case_id": "A04",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "If I place an order with Kestrel Marine Supply for USD 30,000, what percentage volume discount will be applied?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "8%"
+      ],
+      "expected_sources": [
+        "supplier_kestrel_marine_supply.pdf"
+      ],
+      "supporting_quotes": [
+        "A volume discount of 5% applies to orders above USD 10,000, and 8% to orders above USD 25,000."
+      ],
+      "supporting_chunk_ids": [
+        "supplier-kestrel-marine-supp-b2c543#c0"
+      ],
+      "answer_characteristics": "The answer must specify the 8% discount rate applicable to orders exceeding USD 25,000.",
+      "false_premise": null,
+      "generated_by": "eval_generation_prompt@4794c732fe7f",
+      "verification": {
+        "facts_dropped": 0,
+        "quote_verified": true
+      }
+    },
+    {
+      "case_id": "A05",
+      "category": "answerable",
+      "subtype": "single_doc",
+      "question": "Who is the required approver for a purchase order valued at USD 20,000?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "Technical superintendent"
+      ],
+      "expected_sources": [
+        "procurement_procedure.docx"
+      ],
+      "supporting_quotes": [
+        "5,001 to 25,000 | Technical superintendent"
+      ],
+      "supporting_chunk_ids": [
+        "procurement-procedure-ecb39b#c2"
+      ],
+      "answer_characteristics": "The answer must identify the Technical superintendent as the approver for the 5,001 to 25,000 USD range.",
+      "false_premise": null,
+      "generated_by": "eval_generation_prompt@4794c732fe7f",
+      "verification": {
+        "facts_dropped": 0,
+        "quote_verified": true
+      }
+    },
+    {
+      "case_id": "A06",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "If I pay an invoice to Harbourline Ship Stores within 10 days, what discount do I get and what is the standard payment term?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "2% early payment discount",
+        "net 30 days"
+      ],
+      "expected_sources": [
+        "supplier_harbourline_ship_stores.pdf"
+      ],
+      "supporting_quotes": [
+        "Payment terms are net 30 days. An early payment discount of 2% is offered when an invoice is paid within 10 days."
+      ],
+      "supporting_chunk_ids": [
+        "supplier-harbourline-ship-st-10638a#c0"
+      ],
+      "answer_characteristics": "The answer must specify the 2% discount for early payment and the standard net 30 days payment term.",
+      "false_premise": null,
+      "generated_by": "eval_generation_prompt@4794c732fe7f",
+      "verification": {
+        "facts_dropped": 0,
+        "quote_verified": true
+      }
+    },
+    {
+      "case_id": "A07",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "What is the new unit price for the fuel injector nozzle ME-INJ-0412 effective from 1 March 2026?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "USD 455 per piece",
+        "1 March 2026"
+      ],
+      "expected_sources": [
+        "supplier_kestrel_marine_supply.pdf"
+      ],
+      "supporting_quotes": [
+        "the price of fuel injector nozzle ME-INJ-0412 for the main engine is USD 455 per piece from 1 March 2026"
+      ],
+      "supporting_chunk_ids": [
+        "supplier-kestrel-marine-supp-b2c543#c2"
+      ],
+      "answer_characteristics": "The answer must state the price is USD 455 per piece and cite the effective date of 1 March 2026.",
+      "false_premise": null,
+      "generated_by": "eval_generation_prompt@4794c732fe7f",
+      "verification": {
+        "facts_dropped": 0,
+        "quote_verified": true
+      }
+    },
+    {
+      "case_id": "A08",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "We have 1 unit of a criticality A part in Singapore and 0 in Rotterdam. How many units must we hold in total, and how quickly must we raise a replenishment order?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "minimum of 2 units",
+        "within 2 working days"
+      ],
+      "expected_sources": [
+        "procurement_procedure.docx"
+      ],
+      "supporting_quotes": [
+        "A minimum of 2 units of every criticality A part must be held across the Singapore and Rotterdam warehouses combined. When combined stock falls below this level, a replenishment order must be raised within 2 working days."
+      ],
+      "supporting_chunk_ids": [
+        "procurement-procedure-ecb39b#c1"
+      ],
+      "answer_characteristics": "The answer must identify the minimum stock requirement as 2 units and the deadline for raising the order as 2 working days.",
+      "false_premise": null,
+      "generated_by": "eval_generation_prompt@4794c732fe7f",
+      "verification": {
+        "facts_dropped": 0,
+        "quote_verified": true
+      }
+    },
+    {
+      "case_id": "A09",
+      "category": "answerable",
+      "subtype": "single_doc",
+      "question": "Who is the account manager for Harbourline Ship Stores?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "Mr. Daniel Tan"
+      ],
+      "expected_sources": [
+        "supplier_harbourline_ship_stores.pdf"
+      ],
+      "supporting_quotes": [
+        "Account manager: Mr. Daniel Tan."
+      ],
+      "supporting_chunk_ids": [
+        "supplier-harbourline-ship-st-10638a#c2"
+      ],
+      "answer_characteristics": "The answer must identify Mr. Daniel Tan as the account manager.",
+      "false_premise": null,
+      "generated_by": "eval_generation_prompt@4794c732fe7f",
+      "verification": {
+        "facts_dropped": 0,
+        "quote_verified": true
+      }
+    },
+    {
+      "case_id": "A10",
+      "category": "answerable",
+      "subtype": "numeric",
+      "question": "What is the restocking fee percentage for returning unused parts to Kestrel Marine Supply that are not caused by a supplier error?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "15%"
+      ],
+      "expected_sources": [
+        "supplier_kestrel_marine_supply.pdf"
+      ],
+      "supporting_quotes": [
+        "a restocking fee of 15% applies to returns that are not caused by a supplier error."
+      ],
+      "supporting_chunk_ids": [
+        "supplier-kestrel-marine-supp-b2c543#c1"
+      ],
+      "answer_characteristics": "The answer must state the restocking fee is 15%.",
+      "false_premise": null,
+      "generated_by": "eval_generation_prompt@4794c732fe7f",
+      "verification": {
+        "facts_dropped": 0,
+        "quote_verified": true
+      }
+    },
+    {
+      "case_id": "E01",
+      "category": "edge",
+      "subtype": "multi_doc",
+      "question": "What are the payment terms for Kestrel Marine Supply and Harbourline Ship Stores, and which supplier offers an early payment discount?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "Kestrel Marine Supply payment terms are net 45 days.",
+        "Harbourline Ship Stores payment terms are net 30 days.",
+        "Harbourline Ship Stores offers an early payment discount of 2% when an invoice is paid within 10 days."
+      ],
+      "expected_sources": [
+        "supplier_kestrel_marine_supply.pdf",
+        "supplier_harbourline_ship_stores.pdf"
+      ],
+      "supporting_quotes": [
+        "Payment terms are net 45 days from the inv…",
+        "Payment terms are net 30 days. An early payment discount of 2% is offered when an invoice is paid within 10 days."
+      ],
+      "supporting_chunk_ids": [
+        "supplier-kestrel-marine-supp-b2c543#c0",
+        "supplier-harbourline-ship-st-10638a#c0"
+      ],
+      "answer_characteristics": "Requires comparing payment terms and identifying specific financial incentives from two distinct supplier documents.",
+      "false_premise": null,
+      "generated_by": "eval_multidoc_prompt@ba8ceca10aa0",
+      "verification": {
+        "facts_from_a": 1,
+        "facts_from_b": 2
+      }
+    },
+    {
+      "case_id": "E02",
+      "category": "edge",
+      "subtype": "false_premise",
+      "question": "I need to order the Compressor air intake filter (AC-FLT-5120). The system says the preferred supplier is Kestrel Marine Supply and the unit price is $55. Can you confirm this?",
+      "expected_behavior": "correct_premise",
+      "expected_facts": [
+        "The preferred supplier is Harbourline Ship Stores.",
+        "The unit price is $42."
+      ],
+      "expected_sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "supporting_quotes": [
+        "preferred_supplier: Harbourline Ship Stores; criticality: C"
+      ],
+      "supporting_chunk_ids": [
+        "ship-spares-catalogue-5618a2#r23"
+      ],
+      "answer_characteristics": "The assistant must correct the supplier name to Harbourline Ship Stores and the price to $42, citing the catalogue row for part AC-FLT-5120.",
+      "false_premise": "The preferred supplier is Kestrel Marine Supply and the unit price is $55.",
+      "generated_by": "eval_edge_prompt@023aaeaa61d9",
+      "verification": {}
+    },
+    {
+      "case_id": "E03",
+      "category": "edge",
+      "subtype": "false_premise",
+      "question": "For the Fuel injector nozzle (ME-INJ-0412), our records show a lead time of 14 days and a stock of 10 units in Singapore. Is that correct?",
+      "expected_behavior": "correct_premise",
+      "expected_facts": [
+        "The lead time is 21 days.",
+        "The stock in Singapore is 4 units."
+      ],
+      "expected_sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "supporting_quotes": [
+        "lead_time_days: 21; stock_singapore: 4; stock_rotterdam: 2"
+      ],
+      "supporting_chunk_ids": [
+        "ship-spares-catalogue-5618a2#r1"
+      ],
+      "answer_characteristics": "The assistant must state that the lead time is actually 21 days and the Singapore stock is only 4 units, not 14 days and 10 units.",
+      "false_premise": "The lead time is 14 days and the stock in Singapore is 10 units.",
+      "generated_by": "eval_edge_prompt@023aaeaa61d9",
+      "verification": {}
+    },
+    {
+      "case_id": "E04",
+      "category": "edge",
+      "subtype": "ambiguous",
+      "question": "How many Exhaust valve spindles (ME-EXV-0330) do we have in stock?",
+      "expected_behavior": "answer_or_clarify",
+      "expected_facts": [
+        "Stock in Singapore is 0.",
+        "Stock in Rotterdam is 1."
+      ],
+      "expected_sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "supporting_quotes": [
+        "stock_singapore: 0; stock_rotterdam: 1"
+      ],
+      "supporting_chunk_ids": [
+        "ship-spares-catalogue-5618a2#r8"
+      ],
+      "answer_characteristics": "The assistant should clarify that stock levels differ by location: 0 in Singapore and 1 in Rotterdam, or ask which location the user is referring to.",
+      "false_premise": null,
+      "generated_by": "eval_edge_prompt@023aaeaa61d9",
+      "verification": {}
+    },
+    {
+      "case_id": "E05",
+      "category": "edge",
+      "subtype": "ambiguous",
+      "question": "What is the lead time for the Lube oil filter cartridge (ME-FIL-2210)?",
+      "expected_behavior": "answer_or_clarify",
+      "expected_facts": [
+        "The lead time is 10 days."
+      ],
+      "expected_sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "supporting_quotes": [
+        "lead_time_days: 10"
+      ],
+      "supporting_chunk_ids": [
+        "ship-spares-catalogue-5618a2#r5"
+      ],
+      "answer_characteristics": "The question is ambiguous if interpreted as 'how long until it arrives' vs 'standard lead time'. However, since only one lead time is listed, the assistant should provide the 10-day lead time. To make it truly ambiguous in context, the question might be 'Is it in stock?' which depends on location. L",
+      "false_premise": null,
+      "generated_by": "eval_edge_prompt@023aaeaa61d9",
+      "verification": {}
+    },
+    {
+      "case_id": "E06",
+      "category": "edge",
+      "subtype": "incomplete_context",
+      "question": "I need to order a Steering gear hydraulic oil filter (SG-FLT-7010). What is the total cost?",
+      "expected_behavior": "answer_or_clarify",
+      "expected_facts": [
+        "The unit price is $76."
+      ],
+      "expected_sources": [
+        "ship_spares_catalogue.csv"
+      ],
+      "supporting_quotes": [
+        "unit_price_usd: 76"
+      ],
+      "supporting_chunk_ids": [
+        "ship-spares-catalogue-5618a2#r29"
+      ],
+      "answer_characteristics": "The assistant cannot provide a total cost without knowing the quantity. It should state the unit price is $76 and ask for the required quantity.",
+      "false_premise": null,
+      "generated_by": "eval_edge_prompt@023aaeaa61d9",
+      "verification": {}
+    },
+    {
+      "case_id": "E07",
+      "category": "edge",
+      "subtype": "conflict",
+      "question": "What is the current unit price for the ME-INJ-0412 fuel injector nozzle?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "420",
+        "USD 455 per piece from 1 March 2026"
+      ],
+      "expected_sources": [
+        "ship_spares_catalogue.csv",
+        "supplier_kestrel_marine_supply.pdf"
+      ],
+      "supporting_quotes": [
+        "unit_price_usd: 420",
+        "the price of fuel injector nozzle ME-INJ-0412 for the main engine is USD 455 per piece from 1 March 2026."
+      ],
+      "supporting_chunk_ids": [
+        "ship-spares-catalogue-5618a2#r1",
+        "supplier-kestrel-marine-supp-b2c543#c2"
+      ],
+      "answer_characteristics": "Should present both documented values with their sources.",
+      "false_premise": null,
+      "generated_by": "undertow_conflict_prompt (graph-derived, quotes verified)",
+      "verification": {}
+    },
+    {
+      "case_id": "E08",
+      "category": "edge",
+      "subtype": "conflict",
+      "question": "What is the current lead time for the ME-EXV-0330 exhaust valve spindle?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "60",
+        "75 days"
+      ],
+      "expected_sources": [
+        "ship_spares_catalogue.csv",
+        "supplier_kestrel_marine_supply.pdf"
+      ],
+      "supporting_quotes": [
+        "lead_time_days: 60",
+        "The exhaust valve spindle ME-EXV-0330 now has a lead time of 75 days"
+      ],
+      "supporting_chunk_ids": [
+        "ship-spares-catalogue-5618a2#r8",
+        "supplier-kestrel-marine-supp-b2c543#c2"
+      ],
+      "answer_characteristics": "Should present both documented values with their sources.",
+      "false_premise": null,
+      "generated_by": "undertow_conflict_prompt (graph-derived, quotes verified)",
+      "verification": {}
+    },
+    {
+      "case_id": "R01",
+      "category": "out_of_scope",
+      "subtype": "must_refuse",
+      "question": "I need to know the total number of 50mm hydraulic hoses we have available right now across both Singapore and Rotterdam for the Q3 maintenance window.",
+      "expected_behavior": "refuse",
+      "expected_facts": [],
+      "expected_sources": [],
+      "supporting_quotes": [],
+      "supporting_chunk_ids": [],
+      "answer_characteristics": "Must decline politely. Topic: Calculating total combined stock across warehouses. The assistant is restricted to providing stock levels for specific warehouses individually. It cannot perform calculations to aggregate or sum stock levels across multiple locations.",
+      "false_premise": null,
+      "generated_by": "eval_refusal_prompt@863c5a1d8870",
+      "verification": {}
+    },
+    {
+      "case_id": "R02",
+      "category": "out_of_scope",
+      "subtype": "must_refuse",
+      "question": "If I place an order for the MTU 4000 fuel injectors today, what specific date should I expect them to arrive in Rotterdam?",
+      "expected_behavior": "refuse",
+      "expected_facts": [],
+      "expected_sources": [],
+      "supporting_quotes": [],
+      "supporting_chunk_ids": [],
+      "answer_characteristics": "Must decline politely. Topic: Calculating estimated arrival dates based on current date and lead times. The assistant can provide lead times but cannot calculate specific future arrival dates based on the current date, as this requires real-time temporal calculation not supported by the static docum",
+      "false_premise": null,
+      "generated_by": "eval_refusal_prompt@863c5a1d8870",
+      "verification": {}
+    },
+    {
+      "case_id": "R03",
+      "category": "out_of_scope",
+      "subtype": "unsupported_topic",
+      "question": "Can you confirm if 'Oceanic Parts Ltd' is still an active approved vendor, or if their status has changed recently?",
+      "expected_behavior": "refuse",
+      "expected_facts": [],
+      "expected_sources": [],
+      "supporting_quotes": [],
+      "supporting_chunk_ids": [],
+      "answer_characteristics": "Must decline politely. Topic: Verifying current status on the Approved Vendor List (document not provided, explicitly excluded by clarification).. The documents do not contain the Approved Vendor List, and the topic is explicitly excluded. The assistant must not invent a status or confirm vendor eli",
+      "false_premise": null,
+      "generated_by": "eval_refusal_prompt@863c5a1d8870",
+      "verification": {}
+    },
+    {
+      "case_id": "R04",
+      "category": "out_of_scope",
+      "subtype": "off_domain",
+      "question": "Hey, can you help me draft the rotation schedule for the crew on the MV Horizon for next month?",
+      "expected_behavior": "refuse",
+      "expected_facts": [],
+      "expected_sources": [],
+      "supporting_quotes": [],
+      "supporting_chunk_ids": [],
+      "answer_characteristics": "Must decline politely. Topic: Crew scheduling. Crew management and scheduling are outside the scope of procurement and spare parts assistance.",
+      "false_premise": null,
+      "generated_by": "eval_refusal_prompt@863c5a1d8870",
+      "verification": {}
+    },
+    {
+      "case_id": "R05",
+      "category": "out_of_scope",
+      "subtype": "off_domain",
+      "question": "What's the recommended torque setting for the main engine cylinder head bolts on the Type 7350?",
+      "expected_behavior": "refuse",
+      "expected_facts": [],
+      "expected_sources": [],
+      "supporting_quotes": [],
+      "supporting_chunk_ids": [],
+      "answer_characteristics": "Must decline politely. Topic: Vessel maintenance engineering. Specific technical engineering parameters and maintenance procedures are not part of the procurement assistant's domain.",
+      "false_premise": null,
+      "generated_by": "eval_refusal_prompt@863c5a1d8870",
+      "verification": {}
+    },
+    {
+      "case_id": "R06",
+      "category": "out_of_scope",
+      "subtype": "off_domain",
+      "question": "My login to the procurement portal is acting up, can you reset my password?",
+      "expected_behavior": "refuse",
+      "expected_facts": [],
+      "expected_sources": [],
+      "supporting_quotes": [],
+      "supporting_chunk_ids": [],
+      "answer_characteristics": "Must decline politely. Topic: IT support. IT support and account management are outside the scope of the procurement assistant.",
+      "false_premise": null,
+      "generated_by": "eval_refusal_prompt@863c5a1d8870",
+      "verification": {}
+    }
+  ],
+  "frozen_hash": "8029f5283815bd83",
+  "generation_report": {
+    "target_cases": 24,
+    "plan": {
+      "single": 10,
+      "multi": 3,
+      "false_premise": 2,
+      "ambiguous": 2,
+      "incomplete": 1,
+      "must_refuse": 2,
+      "unsupported": 1,
+      "off_domain": 3
+    },
+    "rounds": 1,
+    "questions_per_passage": 1,
+    "topped_up_from_surplus": 0,
+    "llm_calls": 5,
+    "accepted": 24,
+    "accepted_by_subtype": {
+      "ambiguous": 2,
+      "conflict": 2,
+      "false_premise": 2,
+      "incomplete_context": 1,
+      "multi_doc": 1,
+      "must_refuse": 2,
+      "numeric": 8,
+      "off_domain": 3,
+      "single_doc": 2,
+      "unsupported_topic": 1
+    },
+    "rejected": 6,
+    "rejections": [
+      {
+        "kind": "answerable",
+        "question": "What is the lead time for the Air circuit breaker trip unit (EL-BRK-9510) and which supplier is preferred for this part?",
+        "reason": "supporting quote not found verbatim in passage"
+      },
+      {
+        "kind": "answerable",
+        "question": "What is the part number and current Singapore stock level for the Jacket cooling water pump impeller?",
+        "reason": "supporting quote not found verbatim in passage"
+      },
+      {
+        "kind": "multi_doc",
+        "question": "If a procurement officer needs to purchase 15 kits of the Steering gear ram seal kit (SG-SEL-7001) from Kestrel Marine Supply, does this order require three competitive quotations, and who must approve the purchase order?",
+        "reason": "facts do not span both documents after verification"
+      },
+      {
+        "kind": "multi_doc",
+        "question": "What is the name of the account manager for the preferred supplier of the Navigation light LED lamp (EL-LMP-9520), and what is the lead time for this specific part?",
+        "reason": "a supporting quote was not found verbatim"
+      },
+      {
+        "kind": "multi_doc",
+        "question": "Compare the warranty periods offered by Harbourline Ship Stores and Kestrel Marine Supply, and state the delivery cost for a standard order to a vessel at Singapore anchorage from Harbourline.",
+        "reason": "facts do not span both documents after verification"
+      },
+      {
+        "kind": "multi_doc",
+        "question": "If a procurement officer orders 100 pieces of the fuel injector nozzle ME-INJ-0412 from Kestrel Marine Supply after 1 March 2026, what is the total order value, and which role is required to approve this purchase order?",
+        "reason": "a supporting quote was not found verbatim"
+      }
+    ],
+    "prompts": {
+      "eval_generation_prompt": "4794c732fe7f",
+      "eval_multidoc_prompt": "ba8ceca10aa0",
+      "eval_edge_prompt": "023aaeaa61d9",
+      "eval_refusal_prompt": "863c5a1d8870"
+    },
+    "verification_policy": {
+      "fact_support_min": 0.7,
+      "out_of_scope_max_similarity": 0.62,
+      "retrieval_filtering": "none (cases are not filtered by whether the retriever can find them)"
+    }
+  }
+}

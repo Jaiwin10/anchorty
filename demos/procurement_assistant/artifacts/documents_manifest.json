@@ -1,0 +1,62 @@
+[
+  {
+    "doc_id": "procurement-procedure-ecb39b",
+    "filename": "procurement_procedure.docx",
+    "kind": "docx",
+    "status": "ok",
+    "chars": 1806,
+    "pages": 1,
+    "rows": 0,
+    "columns": [],
+    "error": null,
+    "warnings": []
+  },
+  {
+    "doc_id": "ship-spares-catalogue-5618a2",
+    "filename": "ship_spares_catalogue.csv",
+    "kind": "csv",
+    "status": "ok",
+    "chars": 12956,
+    "pages": 0,
+    "rows": 46,
+    "columns": [
+      "part_number",
+      "description",
+      "category",
+      "equipment",
+      "unit",
+      "unit_price_usd",
+      "lead_time_days",
+      "stock_singapore",
+      "stock_rotterdam",
+      "preferred_supplier",
+      "criticality"
+    ],
+    "error": null,
+    "warnings": []
+  },
+  {
+    "doc_id": "supplier-harbourline-ship-st-10638a",
+    "filename": "supplier_harbourline_ship_stores.pdf",
+    "kind": "pdf",
+    "status": "ok",
+    "chars": 1492,
+    "pages": 1,
+    "rows": 0,
+    "columns": [],
+    "error": null,
+    "warnings": []
+  },
+  {
+    "doc_id": "supplier-kestrel-marine-supp-b2c543",
+    "filename": "supplier_kestrel_marine_supply.pdf",
+    "kind": "pdf",
+    "status": "ok",
+    "chars": 1983,
+    "pages": 1,
+    "rows": 0,
+    "columns": [],
+    "error": null,
+    "warnings": []
+  }
+]

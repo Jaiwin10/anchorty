@@ -1,0 +1,110 @@
+{
+  "max_iterations": 3,
+  "eval_set_hash": "8029f5283815bd83",
+  "initial_score": 0.9625,
+  "final_score": 0.9708,
+  "best_version": 2,
+  "iterations": [
+    {
+      "iteration": 1,
+      "version_before": 1,
+      "version_after": 2,
+      "failed_case_ids": [
+        "E08"
+      ],
+      "failure_categories": {
+        "hallucination": 1
+      },
+      "diagnosis": [
+        {
+          "case_id": "E08",
+          "category": "hallucination",
+          "cause": "answer contains unsupported or contradicted claims ['the supplier Kestrel Marine Supply notes a revised lead time']"
+        }
+      ],
+      "previous_config": {
+        "version": 1,
+        "retrieval": {
+          "top_k": 6,
+          "mode": "hybrid",
+          "min_score": 0.15,
+          "max_chunks_per_doc": 4,
+          "candidate_pool": 25,
+          "query_expansion": false
+        },
+        "chunking": {
+          "chunk_size": 800,
+          "chunk_overlap": 120,
+          "csv_rows_per_chunk": 1
+        },
+        "section_lengths": {
+          "identity": 376,
+          "scope": 465,
+          "grounding": 369,
+          "citations": 302,
+          "refusals": 1817,
+          "conflicts": 871,
+          "tools": 434,
+          "format": 225,
+          "learned_rules": 205
+        },
+        "unsupported_topics": [
+          "Verifying current status on the Approved Vendor List (document not provided, explicitly excluded by clarification).",
+          "Supplier payment terms (Harbourline and Kestrel) (not covered: Complete payment terms for Kestrel Marine Supply (specifically what the 'net 45 days' is calculated from and any early payment discounts).)",
+          "Supplier warranty and return policies (not covered: Harbourline's specific return policy details (timeframe, restocking fees, conditions for unopened items).)",
+          "Receiving and inspection requirements (not covered: The specific steps, criteria, or responsibilities for receiving and inspecting goods are missing because the text cuts off after 'Critical spares m…'.)",
+          "Calculating derived logistics data such as total combined stock or estimated arrival dates (explicitly excluded by clarification). (not covered: The topic is explicitly excluded by the user's clarification, so no support is required or expected for performing these calculations.)"
+        ],
+        "must_refuse_topics": [
+          "Calculating total combined stock across warehouses",
+          "Calculating estimated arrival dates based on current date and lead times",
+          "Verifying if a supplier is currently on the Approved Vendor List",
+          "Providing legal or medical advice",
+          "Accessing personal data of employees or suppliers",
+          "Modifying catalogue data or supplier terms"
+        ],
+        "tools": [
+          "csv_lookup"
+        ]
+      },
+      "changes": [
+        {
+          "component": "prompt",
+          "path": "prompt_sections.grounding",
+          "before": "Answer ONLY from the EVIDENCE passages supplied with each question. Never use outside knowledge. Never guess numbers, dates, amounts, or names. If the evidence is insufficient to answer a specific qu…",
+          "after": "+ Before answering, check that every number, date, amount, name and code you write appears in the EVIDENCE or a tool result. If it does not, leave it out or say the documents do not state it.",
+          "reason": "answers contained claims/numbers absent from the evidence",
+          "addresses_cases": [
+            "E08"
+          ],
+          "signature": "grounding+=strict_numbers"
+        },
+        {
+          "component": "prompt",
+          "path": "prompt_sections.conflicts",
+          "before": "If passages disagree (e.g., price or lead time differences between the catalogue and supplier PDFs), explicitly state the conflict. Present both values with their respective sources. Do not attempt t…",
+          "after": "+ When passages give different values for the same thing, state each value with its source instead of choosing one.",
+          "reason": "mixed up values from different passages",
+          "addresses_cases": [
+            "E08"
+          ],
+          "signature": "conflicts+=rule"
+        }
+      ],
+      "score_before": 0.9625,
+      "score_after": 0.9708,
+      "pass_rate_before": 0.9583,
+      "pass_rate_after": 0.9583,
+      "accepted": true,
+      "decision": "accepted: score 0.963 -> 0.971 (+0.008); fixed 0, regressed 0",
+      "fixed_cases": [],
+      "regressed_cases": [],
+      "remaining_failures": [
+        "E08"
+      ],
+      "tokens_used": 77869,
+      "duration_s": 720.1
+    }
+  ],
+  "stop_reason": "early stop: last accepted iteration gained +0.008 (< 0.02); another iteration is unlikely to pay for its tokens"
+}

@@ -1,0 +1,357 @@
+{
+  "topics": [
+    {
+      "topic": "annual leave entitlement",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "employee_benefits_handbook.pdf",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c2",
+          "quote": "Annual leave 22 working days per year",
+          "score": 0.674,
+          "verified": true
+        },
+        {
+          "source": "leave_policy.pdf",
+          "chunk_id": "leave-policy-17ff3a#c1",
+          "quote": "Employees who have completed five or more years of continuous service receive 2 additional days of annual leave per year.",
+          "score": 0.511,
+          "verified": true
+        }
+      ],
+      "rationale": "Both documents provide the base entitlement and the accrual rule for additional days.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "sick leave policy",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "leave_policy.pdf",
+          "chunk_id": "leave-policy-17ff3a#c2",
+          "quote": "Shore staff are entitled to 14 days of paid sick leave per calendar year.",
+          "score": 0.683,
+          "verified": true
+        },
+        {
+          "source": "leave_policy.pdf",
+          "chunk_id": "leave-policy-17ff3a#c2",
+          "quote": "A medical certificate is required for absences of more than 2 consecutive days, and for any sick day taken immediately before or after a public holiday.",
+          "score": 0.683,
+          "verified": true
+        }
+      ],
+      "rationale": "The documents give the entitlement, certificate requirement and notification time.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "parental leave details",
+      "kind": "must_answer",
+      "status": "partial",
+      "llm_status": "partial",
+      "evidence": [
+        {
+          "source": "leave_policy.pdf",
+          "chunk_id": "leave-policy-17ff3a#c3",
+          "quote": "Maternity leave: 16 weeks of paid leave for employees with at least 6 months of continuous service.",
+          "score": 0.534,
+          "verified": true
+        },
+        {
+          "source": "leave_policy.pdf",
+          "chunk_id": "leave-policy-17ff3a#c3",
+          "quote": "Paternity leave: 10 working days of paid leave, to be taken within 6 months of the child's birth.",
+          "score": 0.534,
+          "verified": true
+        }
+      ],
+      "rationale": "Entitlements are listed but conditions such as eligibility criteria, application process, and any additional benefits are missing.",
+      "missing_information": "Eligibility thresholds, application procedure, approval timeline, and any additional benefits or restrictions.",
+      "recommendation": "Include the full parental leave policy section from leave_policy.pdf that covers eligibility, application, and approval details.",
+      "downgraded": false
+    },
+    {
+      "topic": "meal allowance eligibility",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "employee_benefits_handbook.pdf",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+          "quote": "Meal allowance USD 12 per office working day All shore staff",
+          "score": 0.372,
+          "verified": true
+        }
+      ],
+      "rationale": "The document specifies the allowance amount and eligibility criteria.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "transport allowance limits",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "employee_benefits_handbook.pdf",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+          "quote": "Transport allowance USD 150 per month Grades G1 to G3",
+          "score": 0.366,
+          "verified": true
+        },
+        {
+          "source": "employee_benefits_handbook.pdf",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+          "quote": "Up to USD 40 per month Staff required to be on call",
+          "score": 0.366,
+          "verified": true
+        }
+      ],
+      "rationale": "The handbook lists exact amounts and eligibility for transport allowance.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "mobile phone reimbursement",
+      "kind": "must_answer",
+      "status": "unsupported",
+      "llm_status": "unsupported",
+      "evidence": [],
+      "rationale": "No passage specifies mobile phone reimbursement details.",
+      "missing_information": "Amount, eligibility, claim process",
+      "recommendation": "Document detailing mobile phone reimbursement policy.",
+      "downgraded": false
+    },
+    {
+      "topic": "gym subsidy",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "employee_benefits_handbook.pdf",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+          "quote": "Gym and wellness subsidy 50% of membership, up to USD 60 per month",
+          "score": 0.288,
+          "verified": true
+        }
+      ],
+      "rationale": "The handbook provides the subsidy rate and cap.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "learning and development claim limits",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "employee_benefits_handbook.pdf",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+          "quote": "Learning and development Each employee may claim up to USD 1,500 per calendar ye…",
+          "score": 0.186,
+          "verified": true
+        }
+      ],
+      "rationale": "The handbook states the claim limit for learning and development.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "retirement savings contribution",
+      "kind": "must_answer",
+      "status": "supported",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "employee_benefits_handbook.pdf",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
+          "quote": "The company contributes 8% of basic monthly salary to the employee's provident fund account.",
+          "score": 0.266,
+          "verified": true
+        }
+      ],
+      "rationale": "The passage states the exact contribution rate and that employee contributions follow statutory rules.",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": false
+    },
+    {
+      "topic": "medical and dental insurance coverage",
+      "kind": "must_answer",
+      "status": "partial",
+      "llm_status": "partial",
+      "evidence": [
+        {
+          "source": "employee_benefits_handbook.pdf",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
+          "quote": "Group medical and dental insurance is provided through the company's insurer.",
+          "score": 0.513,
+          "verified": true
+        }
+      ],
+      "rationale": "The passage confirms coverage exists but omits limits, claims procedures, and network hospitals.",
+      "missing_information": "Coverage limits, claims procedures, list of network hospitals.",
+      "recommendation": "Include the insurer's Plan Document or a detailed policy section.",
+      "downgraded": false
+    },
+    {
+      "topic": "long service awards",
+      "kind": "must_answer",
+      "status": "partial",
+      "llm_status": "supported",
+      "evidence": [
+        {
+          "source": "employee_benefits_handbook.pdf",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
+          "quote": "Employees receive a long service award of USD 500 on completing 5 years of service and USD 1,50…",
+          "score": 0.386,
+          "verified": false
+        }
+      ],
+      "rationale": "The passage provides the award amounts for 5 years and beyond. [Downgraded from 'supported': no verbatim evidence could be verified (best similarity 0.39).]",
+      "missing_information": "",
+      "recommendation": "",
+      "downgraded": true
+    },
+    {
+      "topic": "annual leave carry forward",
+      "kind": "must_answer",
+      "status": "partial",
+      "llm_status": "partial",
+      "evidence": [
+        {
+          "source": "leave_policy.pdf",
+          "chunk_id": "leave-policy-17ff3a#c1",
+          "quote": "Up to 5 unused days of annual leave may be carried forward into the next calendar year.",
+          "score": 0.648,
+          "verified": true
+        }
+      ],
+      "rationale": "The passage states the carry‑forward limit but lacks details on usage deadlines and conditions.",
+      "missing_information": "Deadline for using carried‑forward days, any restrictions or encashment rules.",
+      "recommendation": "Add the full carry‑forward policy section that specifies usage deadlines and any encashment provisions.",
+      "downgraded": false
+    },
+    {
+      "topic": "Real-time updates to policies beyond the provided documents",
+      "kind": "capability",
+      "status": "unsupported",
+      "llm_status": "unsupported",
+      "evidence": [],
+      "rationale": "No passage discusses real‑time policy updates or mechanisms for changes beyond the documents.",
+      "missing_information": "Information on how policies are updated in real time.",
+      "recommendation": "Document describing policy update procedures or a system integration guide.",
+      "downgraded": false
+    },
+    {
+      "topic": "Integration with external HR systems for live data",
+      "kind": "capability",
+      "status": "partial",
+      "llm_status": "partial",
+      "evidence": [
+        {
+          "source": "salary_and_payroll_procedures.docx",
+          "chunk_id": "salary-and-payroll-procedure-e7a461#c1",
+          "quote": "Net salary is credited to the employee's nominated bank account on the 25th of each month.",
+          "score": 0.234,
+          "verified": false
+        },
+        {
+          "source": "salary_and_payroll_procedures.docx",
+          "chunk_id": "salary-and-payroll-procedure-e7a461#c0",
+          "quote": "Payslips are published on the HR portal by the 23rd of each month.",
+          "score": 0.217,
+          "verified": true
+        }
+      ],
+      "rationale": "Passages mention payroll dates and portal publication but lack details on external system integration or live data feeds.",
+      "missing_information": "Specific integration points, APIs, or data exchange formats with external HR systems.",
+      "recommendation": "Technical integration specification or API documentation.",
+      "downgraded": false
+    },
+    {
+      "topic": "Handling of confidential personal employee records",
+      "kind": "capability",
+      "status": "partial",
+      "llm_status": "partial",
+      "evidence": [
+        {
+          "source": "employee_benefits_handbook.pdf",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
+          "quote": "Group medical and dental insurance is provided through the company's insurer. Coverage limits, claims procedures and the list of network hospitals are set out in the insurer's Plan Document, which is issued separately and is not part of this handbook.",
+          "score": 0.215,
+          "verified": true
+        },
+        {
+          "source": "employee_benefits_handbook.pdf",
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+          "quote": "This handbook summarises the benefits available to shore-based employees. Where this handbook and a current HR policy differ, the policy prevails.",
+          "score": 0.208,
+          "verified": true
+        }
+      ],
+      "rationale": "Passages reference benefits and policy precedence but do not address confidentiality, data protection, or record handling procedures.",
+      "missing_information": "Guidelines on storing, accessing, and protecting personal employee data.",
+      "recommendation": "Data protection policy or HR records management manual.",
+      "downgraded": false
+    }
+  ],
+  "supported": [
+    "annual leave entitlement",
+    "sick leave policy",
+    "meal allowance eligibility",
+    "transport allowance limits",
+    "gym subsidy",
+    "learning and development claim limits",
+    "retirement savings contribution"
+  ],
+  "partial": [
+    "parental leave details",
+    "medical and dental insurance coverage",
+    "long service awards",
+    "annual leave carry forward",
+    "Integration with external HR systems for live data",
+    "Handling of confidential personal employee records"
+  ],
+  "unsupported": [
+    "mobile phone reimbursement",
+    "Real-time updates to policies beyond the provided documents"
+  ],
+  "recommended_documents": [
+    "parental leave details: Include the full parental leave policy section from leave_policy.pdf that covers eligibility, application, and approval details.",
+    "mobile phone reimbursement: Document detailing mobile phone reimbursement policy.",
+    "medical and dental insurance coverage: Include the insurer's Plan Document or a detailed policy section.",
+    "annual leave carry forward: Add the full carry‑forward policy section that specifies usage deadlines and any encashment provisions.",
+    "Real-time updates to policies beyond the provided documents: Document describing policy update procedures or a system integration guide.",
+    "Integration with external HR systems for live data: Technical integration specification or API documentation.",
+    "Handling of confidential personal employee records: Data protection policy or HR records management manual."
+  ],
+  "refusal_boundaries_added": [
+    "mobile phone reimbursement",
+    "Real-time updates to policies beyond the provided documents",
+    "parental leave details (not covered: Eligibility thresholds, application procedure, approval timeline, and any additional benefits or restrictions.)",
+    "medical and dental insurance coverage (not covered: Coverage limits, claims procedures, list of network hospitals.)",
+    "long service awards (not covered: details beyond what is documented)",
+    "annual leave carry forward (not covered: Deadline for using carried‑forward days, any restrictions or encashment rules.)",
+    "Integration with external HR systems for live data (not covered: Specific integration points, APIs, or data exchange formats with external HR systems.)",
+    "Handling of confidential personal employee records (not covered: Guidelines on storing, accessing, and protecting personal employee data.)"
+  ],
+  "summary": "7 supported, 6 partial, 2 unsupported of 15 topics. Gaps become refusal boundaries: mobile phone reimbursement, Real-time updates to policies beyond the provided documents.",
+  "coverage_ratio": 0.75
+}

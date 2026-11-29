@@ -7,8 +7,7 @@ machine and is not reachable from the cloud.
 ## One-time steps (need your Streamlit / GitHub login)
 
 1. Open https://share.streamlit.io and sign in with the GitHub account that owns `Jaiwin10/anchorty`.
-   Because the repository is private, grant Streamlit access to private repositories when asked.
-2. Click **Create app**, then deploy from GitHub. The *app* can be public or private; the code stays private either way.
+2. Click **Create app**, then deploy from GitHub. The repository is public, so no extra GitHub permissions are needed.
    - Repository: `Jaiwin10/anchorty`
    - Branch: `main`
    - Main file path: `app.py`

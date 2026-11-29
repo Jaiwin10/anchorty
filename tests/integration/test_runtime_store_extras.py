@@ -71,6 +71,10 @@ def test_store_persistence_and_interrupted_runs(settings):
     assert Store(settings.db_path).mark_interrupted_runs() == 1
     assert Store(settings.db_path).get_run(run)["status"] == "interrupted"
     assert s.overview_stats()["agents"] == 1
+    # evaluation passes come from scored versions, so imported agents (no audit events) are counted too
+    s.add_version("a1", 1, "/tmp/a1/v1.json", "imported", 0.8)
+    s.add_version("a1", 2, "/tmp/a1/v2.json", "drafted, not yet scored", None)
+    assert s.overview_stats()["eval_runs"] == 1
 
 
 def test_broken_storage_location_is_reported(tmp_path):

@@ -356,9 +356,9 @@ class Store:
             attention = c.execute(
                 "SELECT COUNT(*) FROM agents WHERE status IN ('failed','interrupted') OR readiness IN ('not_ready','ready_with_caveats')"
             ).fetchone()[0]
-            eval_runs = c.execute(
-                "SELECT COUNT(*) FROM events WHERE stage='evaluation' AND message LIKE 'Evaluation pass complete%'"
-            ).fetchone()[0]
+            # every scored agent version is one full pass of its frozen eval set; unlike the audit log, versions also
+            # exist for agents imported as bundles (e.g. the demos seeded on a fresh hosted instance)
+            eval_runs = c.execute("SELECT COUNT(*) FROM agent_versions WHERE score IS NOT NULL").fetchone()[0]
             calls = c.execute(
                 "SELECT COUNT(*), COALESCE(SUM(prompt_tokens+completion_tokens),0), COALESCE(SUM(cached),0) FROM llm_calls"
             ).fetchone()

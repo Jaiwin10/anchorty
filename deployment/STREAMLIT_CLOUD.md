@@ -21,7 +21,10 @@ machine and is not reachable from the cloud.
      ANCHORTY_LLM_PROVIDER = "groq"
      ANCHORTY_FALLBACK_PROVIDER = "none"
      ANCHORTY_RUN_TOKEN_BUDGET = "350000"
+     ANCHORTY_ENABLE_TOURNAMENT = "false"
      ```
+     The tournament is the costliest stage and rarely changes the outcome (see `demos/README.md`); with it off,
+     a hosted build fits comfortably inside Groq's free daily quota.
      `deployment/secrets.toml.example` lists every optional key.
 4. Click **Deploy**. The first build installs dependencies (a few minutes). The first page load downloads the
    80 MB embedding model and imports the two demo agents into the library.

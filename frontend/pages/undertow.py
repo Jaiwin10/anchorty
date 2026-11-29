@@ -38,7 +38,7 @@ conf = kg.confirmed_conflicts()
 
 ui.flow([
     ("1 · map", "Claim graph", f"{kg.stats.get('claims', 0)} verified claims across {len(kg.stats.get('sources', []))} documents, linked by entity."),
-    ("2 · find", "Conflicts and look-alikes", f"{len(conf)} confirmed conflict(s) of {kg.stats.get('conflict_candidates', 0)} candidates · "
+    ("2 · find", "Conflicts and look-alikes", f"{len(conf)} of {kg.stats.get('conflict_candidates', 0)} candidate conflict(s) confirmed · "
      f"{kg.stats.get('distractor_pairs', 0)} look-alike passage pair(s)."),
     ("3 · predict", "Sealed predictions", f"{len(preds.get('predictions', []))} test cases risk-scored and hashed before the agent answered any."),
     ("4 · attack", "Red-team", (f"{len(redteam['probes'])} graph-derived attacks, {redteam['break_rate']:.0%} broke the agent." if redteam
@@ -85,7 +85,7 @@ def to_dot(g: KnowledgeGraph, max_entities: int = 18) -> str:
 
     sources = sorted({c.source for c in g.claims})
     ents = sorted(((k, v) for k, v in g.entities.items() if len(v["sources"]) >= 2), key=lambda kv: -len(kv[1]["claim_ids"]))[:max_entities]
-    out = ['graph G {', 'graph [bgcolor="transparent", rankdir=LR, pad=0.25, nodesep=0.25, ranksep=0.9, fontname="Inter"];',
+    out = ['graph G {', 'graph [bgcolor="transparent", rankdir=LR, pad=0.25, nodesep=0.3, ranksep=1.1, fontname="Inter", size="11,5.5"];',
            'node [fontname="Inter", fontsize=10, color="#C9CFD8", fontcolor="#101828", penwidth=1];', 'edge [color="#C9CFD8", penwidth=1];']
     for s in sources:
         out.append(f'"d:{esc(s)}" [label="{esc(s)}", shape=box, style="rounded,filled", fillcolor="#1B3A6B", fontcolor="#FFFFFF", color="#1B3A6B"];')
@@ -106,7 +106,7 @@ def to_dot(g: KnowledgeGraph, max_entities: int = 18) -> str:
 
 
 with tabs[1]:
-    st.graphviz_chart(to_dot(kg), use_container_width=True)
+    st.graphviz_chart(to_dot(kg), width="content")
     st.markdown(f"{ui.dot_html('info')}<span class='a-muted'>document</span> &nbsp; <span class='a-muted'>○ entity described in more than one "
                 f"document</span> &nbsp; {ui.dot_html('bad')}<span class='a-muted'>confirmed conflict</span> &nbsp; {ui.dot_html('warn')}"
                 f"<span class='a-muted'>look-alike passages (dashed)</span>", unsafe_allow_html=True)
@@ -117,7 +117,7 @@ with tabs[1]:
                   for d in kg.distractors[:10]], numeric=("Similarity",))
     with st.expander(f"All {len(kg.claims)} verified claims"):
         st.dataframe(pd.DataFrame([{k: v for k, v in cl.model_dump().items() if k != "origin"} for cl in kg.claims]), hide_index=True,
-                     use_container_width=True, height=340)
+                     width="stretch", height=340)
 
 # --------------------------------------------------------------------------------------------- predictions
 with tabs[2]:
@@ -130,16 +130,16 @@ with tabs[2]:
                  "predicted": p["predicted_category"]} for p in preds["predictions"]]
         n_fail = sum(r["outcome"] == "failed" for r in rows)
         auroc, base = pv.get("auroc"), pv.get("subtype_baseline_auroc")
-        ui.kpis([("AUROC", ui.score(auroc), "0.50 is a coin flip"), ("Subtype baseline", ui.score(base), "in-sample, optimistic"),
+        ui.kpis([("AUROC", ui.score(auroc, 3), "0.50 is a coin flip"), ("Subtype baseline", ui.score(base, 3), "in-sample, optimistic"),
                  ("Precision@k", ui.score(pv.get("precision_at_k")), f"k = {pv.get('k')} actual failures"),
                  ("Brier score", ui.score(pv.get("brier"), 3), "lower is better"), ("Weights", preds.get("weights_source", "—"), "priors or learned")])
         if n_fail < 3:
             ui.callout(f"Only {n_fail} test case(s) failed, so ranking quality cannot be measured meaningfully on this run.", "warn",
                        "Read with care")
         elif auroc is not None and base is not None and auroc < base - 0.1:
-            ui.callout(f"Predictions ranked failures better than chance ({auroc:.2f} vs 0.50) but worse than simply knowing each case's type "
-                       f"({base:.2f}). The predictor starts from prior weights and learns only as runs accumulate.", "warn", "Honest reading")
-        st.altair_chart(charts.risk_vs_outcome(rows), use_container_width=True)
+            ui.callout(f"Predictions ranked failures better than chance ({auroc:.3f} vs 0.500) but worse than simply knowing each case's type "
+                       f"({base:.3f}). The predictor starts from prior weights and learns only as runs accumulate.", "warn", "Honest reading")
+        st.altair_chart(charts.risk_vs_outcome(rows), width="stretch")
         st.markdown(f"<span class='a-muted'>Sealed {html.escape(str(preds.get('hash', '')))} before any agent call. A good predictor stacks "
                     "the red bars on the left.</span>", unsafe_allow_html=True)
         top = sorted(preds["predictions"], key=lambda p: -p["risk"])[:8]

@@ -41,6 +41,17 @@ history: list[dict] = st.session_state.setdefault(hist_key, [])
 
 info, chat = st.columns([1, 2.2], gap="large")
 with info:
+    examples: list[str] = []
+    if A.eval_set:
+        by_cat: dict[str, list[str]] = {"answerable": [], "out_of_scope": [], "edge": []}
+        for c in A.eval_set.cases:
+            by_cat.setdefault(c.category, []).append(c.question)
+        examples = by_cat["answerable"][:2] + by_cat["edge"][:1] + by_cat["out_of_scope"][:1]
+    if examples:
+        ui.section("Try a question", "taken from this agent's own test set")
+        for i, q in enumerate(examples):
+            if st.button(q, key=f"rt_ex_{i}", disabled=not online, width="stretch"):
+                st.session_state["rt_pending"] = q
     ui.section("This agent")
     ui.table([{"Setting": "Knowledge", "Value": ", ".join(s.filename for s in d.knowledge.sources)},
               {"Setting": "Retrieval", "Value": f"{d.knowledge.retrieval.mode}, top {d.knowledge.retrieval.top_k}"},
@@ -52,19 +63,6 @@ with info:
         st.rerun()
     with st.expander("System prompt"):
         st.code(rt.system_prompt, language="markdown", wrap_lines=True)
-
-    examples: list[str] = []
-    if A.eval_set:
-        by_cat: dict[str, list[str]] = {"answerable": [], "out_of_scope": [], "edge": []}
-        for c in A.eval_set.cases:
-            by_cat.setdefault(c.category, []).append(c.question)
-        examples = by_cat["answerable"][:2] + by_cat["edge"][:1] + by_cat["out_of_scope"][:1]
-    if examples:
-        ui.section("Try a question", "taken from this agent's own test set")
-        for i, q in enumerate(examples):
-            if st.button(q, key=f"rt_ex_{i}", disabled=not online, use_container_width=True):
-                st.session_state["rt_pending"] = q
-
 
 def render_answer(m: dict) -> None:
     st.markdown(m["content"])

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import html
 
-import pandas as pd
 import streamlit as st
 from frontend import charts, ui
 from frontend.data import Artifacts
@@ -36,7 +35,7 @@ ui.callout(log["stop_reason"], "info", "Why the loop stopped")
 
 if len(sc.get("iterations", [])) >= 1:
     ui.section("Score across evaluation passes", f"same frozen test set every time · dashed line: threshold {threshold:.0%}")
-    st.altair_chart(charts.score_trend(sc["iterations"], threshold), use_container_width=True)
+    st.altair_chart(charts.score_trend(sc["iterations"], threshold), width="stretch")
 
 if not log["iterations"]:
     ui.empty("No iterations were run", log["stop_reason"])
@@ -53,9 +52,8 @@ for it in log["iterations"]:
     with a:
         st.markdown("**Diagnosis**")
         if it["diagnosis"]:
-            st.dataframe(pd.DataFrame([{k: v for k, v in d.items() if k in ("case_id", "category", "cause", "best_rank", "best_similarity")}
-                                       for d in it["diagnosis"]]), hide_index=True, use_container_width=True,
-                         height=min(300, 40 + 35 * len(it["diagnosis"])))
+            ui.table([{"Case": d["case_id"], "Category": d["category"].replace("_", " "), "Cause": d.get("cause", "")}
+                      for d in it["diagnosis"]])
         else:
             st.markdown("<span class='a-muted'>No diagnosis recorded.</span>", unsafe_allow_html=True)
     with b:

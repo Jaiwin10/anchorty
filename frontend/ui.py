@@ -116,6 +116,7 @@ h1, h2, h3, h4 { letter-spacing: -0.012em; }
               background:#EEF0F4; padding:.45rem .7rem; border-bottom:1px solid var(--a-line); }
 .a-table th:first-child { border-top-left-radius:6px; } .a-table th:last-child { border-top-right-radius:6px; }
 .a-table td { padding:.5rem .7rem; border-bottom:1px solid var(--a-line-soft); vertical-align:top; }
+.a-table td + td { overflow-wrap:anywhere; }
 .a-table tr:last-child td { border-bottom:none; }
 .a-table td.num { font-variant-numeric:tabular-nums; white-space:nowrap; }
 /* ---------- sidebar ---------- */
@@ -136,6 +137,7 @@ h1, h2, h3, h4 { letter-spacing: -0.012em; }
 /* ---------- streamlit refinements ---------- */
 [data-testid="stTabs"] [data-baseweb="tab-list"] { gap:1.2rem; }
 [data-testid="stMetricValue"] { font-variant-numeric:tabular-nums; }
+[data-testid="stMarkdownContainer"] code { color:#1B3A6B; background:#ECEEF2; }
 </style>
 """
 
@@ -280,9 +282,11 @@ def agent_banner(agent: dict, scorecard: dict | None = None) -> None:
         cases = sc.get("eval_cases")
         score_txt = (f'<div class="rt">final score<br/><b>{agent["final_score"]:.2f}</b>'
                      + (f'<br/>{sc.get("final_pass_rate", 0):.0%} of {cases} cases pass' if cases else "") + "</div>")
-    origin = "stored demonstration run" if agent.get("origin") == "demo" else "built in this workspace"
+    origin = {"demo": "stored demonstration run", "imported": "imported bundle"}.get(agent.get("origin") or "", "built in this workspace")
+    # a finished build's status ("ready") would contradict a "not ready" verdict; show build status only while it matters
+    status = "" if agent.get("status") in ("ready", "succeeded") and agent.get("readiness") else status_html(agent.get("status"))
     st.markdown(
-        f'<div class="a-agent"><div><div class="nm">{_e(agent["name"])} &nbsp;{status_html(agent.get("status"))} {readiness_html(agent.get("readiness"))}</div>'
+        f'<div class="a-agent"><div><div class="nm">{_e(agent["name"])} &nbsp;{status} {readiness_html(agent.get("readiness"))}</div>'
         f'<div class="id">{_e(agent["id"])} · v{agent.get("current_version") or 0} · {origin}</div></div>{score_txt}</div>',
         unsafe_allow_html=True,
     )

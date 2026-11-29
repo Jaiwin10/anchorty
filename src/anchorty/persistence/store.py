@@ -262,6 +262,12 @@ class Store:
                 "UPDATE runs SET status='interrupted', finished_at=?, error='process restarted while running' WHERE status='running'",
                 (now_iso(),),
             )
+            # an agent whose build died with the process would otherwise read "building" forever
+            c.execute(
+                "UPDATE agents SET status='interrupted', updated_at=? WHERE status IN ('drafting','requirements','building') "
+                "AND id NOT IN (SELECT agent_id FROM runs WHERE status='running' AND agent_id IS NOT NULL)",
+                (now_iso(),),
+            )
             return cur.rowcount
 
     # ---------------------------------------------------------------- events

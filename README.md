@@ -138,6 +138,14 @@ cp .env.example .env                                         # then set GROQ_API
 streamlit run app.py                                         # UI on http://localhost:8501
 ```
 
+For a demonstration, start from a clean workspace that contains only the two committed demo agents (it is seeded from
+`demos/` on first start and leaves your working library untouched):
+
+```bash
+ANCHORTY_DATA_DIR=data/showcase streamlit run app.py         # then open Guided walkthrough
+```
+A recording guide that maps each assignment requirement to a page is in [docs/PRESENTATION.md](docs/PRESENTATION.md).
+
 On an Intel Mac, PyMuPDF must come from a prebuilt wheel: `pip install --only-binary pymupdf -r requirements-dev.txt`.
 The first embedding call downloads the all-MiniLM-L6-v2 ONNX model (~80 MB) into `~/.cache/chroma`.
 
@@ -174,22 +182,32 @@ changed on the Settings page, which persists them to `data/settings.json`. API k
 
 ## Using the platform
 
-**Create Agent** — brief plus uploads (or a bundled demo folder) → document preview with extraction status → intake
+The sidebar is grouped by what you are doing; quality pages share one **Working on** agent selector, so switching pages
+keeps the same agent in view. Stored demonstration runs are labelled as such everywhere; nothing on a quality page calls a model.
+
+**Workspace · Overview / Guided walkthrough** — what the platform does, every agent with its real score and readiness,
+provider health and recent activity; the walkthrough follows one agent's recorded run in nine steps, each linking to the
+page with the full evidence.
+
+**Build · Create agent** — brief plus uploads (or a bundled demo folder) → document preview with extraction status → intake
 questions → requirements and groundability report → **human checkpoint** (edit topics, re-check groundability, approve) →
-background build with live stage tracking. *Run unattended* does all of this with default assumptions; it is the review-day mode.
+background build with live stage tracking. *Run unattended* does all of this with default assumptions; it is the review-day
+mode. Without a reachable model the build buttons are disabled with an explanation.
 
-**Agent Library** — every agent with status, readiness and score; a definition viewer with version diff, knowledge-base
-versions, requirements, audit trail and run history; export as a zip bundle; delete with typed confirmation.
+**Build · Agent library** — every agent with status, readiness and score; definition, tool decisions, version diff,
+knowledge base, requirements and audit trail; bundle **export and import** (zip; unsafe archive paths are rejected);
+delete with typed confirmation.
 
-**Agent Runtime** — chat with any agent: sources with verified quotes, declined answers flagged, tool calls and the full
-execution trace (retrieval diagnostics, model rounds, citation checks).
+**Build · Agent runtime** — chat with any agent: example questions from its own test set, sources with verified quotes,
+declined answers flagged, tool calls and an optional execution trace.
 
-**Evaluations · Optimization History · Undertow · Reports** — per-case evidence and judge verdicts; each iteration's
-diagnosis, changes and score delta; the knowledge graph, predicted-vs-actual table and red-team lab; and the quality report
-with every artifact, plus regression-mode and human-baseline studies.
+**Quality · Evaluations / Optimization / Undertow / Reports** — per-case evidence and judge verdicts with a clickable case
+table; the score across iterations with each diagnosis and targeted change; Undertow's conflicts, knowledge map,
+predicted-vs-actual chart and red-team results; the quality report with every artifact, plus regression mode and the
+human-baseline comparison.
 
-**Tool Registry · Settings** — schemas, permissions and assignments of every tool, with a live sandbox; provider health,
-model routing, retrieval/evaluation/budget settings, LLM usage and cache controls.
+**Platform · Tool registry / Settings** — schemas, permissions and assignments of every tool, with a live sandbox; provider
+health, model routing, retrieval/evaluation/budget settings, LLM usage and cache controls. Keys are never displayed.
 
 ## How evaluation works
 

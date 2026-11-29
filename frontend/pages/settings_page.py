@@ -25,7 +25,7 @@ if not s.has_groq_key():
 c1, c2 = st.columns([3, 1])
 c1.markdown("<span class='a-muted'>Routing (primary → fallback): " + " · ".join(f"{r}: <span class='a-mono'>{' → '.join(c)}</span>"
             for r, c in get_client().describe_routes().items()) + "</span>", unsafe_allow_html=True)
-if c2.button("Re-check connections", use_container_width=True):
+if c2.button("Re-check connections", width="stretch"):
     health.clear()
     st.rerun()
 for h in hs:
@@ -80,7 +80,7 @@ with st.form("settings"):
 ui.section("Usage and cache", "every model call is recorded with tokens and latency")
 usage = store.llm_usage()
 if usage:
-    st.dataframe(pd.DataFrame(usage), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(usage), hide_index=True, width="stretch")
 else:
     st.caption("No model calls recorded yet.")
 col1, col2 = st.columns([1, 4])

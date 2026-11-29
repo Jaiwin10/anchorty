@@ -36,13 +36,15 @@ def score_trend(iterations: list[dict], threshold: float = 0.85) -> alt.Chart:
         label = f'iter {it["iteration"]} · v{it.get("agent_version", "?")}'
         rows += [{"pass": label, "metric": "score", "value": it["score"]}, {"pass": label, "metric": "pass rate", "value": it["pass_rate"]}]
     df = pd.DataFrame(rows)
+    lo = max(0.0, min(df["value"].min(), threshold) - 0.1)  # zoom to the data: a +0.004 change must stay visible
     enc = {"x": alt.X("pass:N", title=None, sort=None, axis=alt.Axis(labelAngle=0)),
-           "y": alt.Y("value:Q", scale=alt.Scale(domain=[0, 1]), title=None, axis=alt.Axis(format=".0%", tickCount=5)),
+           "y": alt.Y("value:Q", scale=alt.Scale(domain=[lo, 1]), title=None, axis=alt.Axis(format=".0%", tickCount=5)),
            "color": alt.Color("metric:N", scale=alt.Scale(domain=["score", "pass rate"], range=[NAVY, "#B7802A"]), title=None)}
     line = alt.Chart(df).mark_line(strokeWidth=2).encode(**enc)
-    pts = alt.Chart(df).mark_point(filled=True, size=55).encode(**enc, tooltip=["pass", "metric", alt.Tooltip("value:Q", format=".3f")])
+    pts = alt.Chart(df).mark_point(filled=True, size=60).encode(**enc, tooltip=["pass", "metric", alt.Tooltip("value:Q", format=".3f")])
+    labels = alt.Chart(df).mark_text(dy=-11, fontSize=11, fontWeight=600).encode(**enc, text=alt.Text("value:Q", format=".3f"))
     rule = alt.Chart(pd.DataFrame({"t": [threshold]})).mark_rule(strokeDash=[3, 3], color=SLATE).encode(y="t:Q")
-    return _style(line + pts + rule, 220)
+    return _style(line + pts + labels + rule, 230)
 
 
 def failure_mix(breakdown: dict) -> alt.Chart:

@@ -88,7 +88,7 @@ if S["ca_step"] == 1:
         for d in loaded:
             with st.expander(f"Preview · {d.filename}"):
                 if d.kind == "csv" and d.ok:
-                    st.dataframe(pd.DataFrame(d.rows[:12]), hide_index=True, use_container_width=True)
+                    st.dataframe(pd.DataFrame(d.rows[:12]), hide_index=True, width="stretch")
                 elif d.ok:
                     st.text(d.text[:1500] + ("…" if len(d.text) > 1500 else ""))
                 else:
@@ -96,8 +96,8 @@ if S["ca_step"] == 1:
 
     can_start = bool(brief.strip()) and readable > 0 and online
     c1, c2, _ = st.columns([1.3, 1.3, 3])
-    interactive = c1.button("Start intake interview", type="primary", disabled=not can_start, use_container_width=True)
-    unattended = c2.button("Run unattended", disabled=not can_start, use_container_width=True,
+    interactive = c1.button("Start intake interview", type="primary", disabled=not can_start, width="stretch")
+    unattended = c2.button("Run unattended", disabled=not can_start, width="stretch",
                            help="No questions, default assumptions, auto-approved requirements: the review-day mode.")
     if not (brief.strip() and readable):
         st.caption("Add a brief and at least one readable document to continue.")
@@ -212,7 +212,7 @@ elif S["ca_step"] == 3:
         return new
 
     b1, b2, b3, _ = st.columns([1.4, 1.4, 1, 2])
-    if b1.button("Approve and build", type="primary", use_container_width=True):
+    if b1.button("Approve and build", type="primary", width="stretch"):
         new = edited()
         if not new.must_answer_topics:
             ui.callout("At least one must-answer topic is required.", "bad")
@@ -226,7 +226,7 @@ elif S["ca_step"] == 3:
             jobs.start_build(f, ws, new, grounding, S["ca_run"], BuildOptions(tournament=tournament, redteam=redteam, ablation=ablation))
             S["ca_step"] = 4
             st.rerun()
-    if b2.button("Re-check groundability", use_container_width=True):
+    if b2.button("Re-check groundability", width="stretch"):
         new = edited()
         ws = f.workspace(S["ca_ws"])
         try:
@@ -236,7 +236,7 @@ elif S["ca_step"] == 3:
             st.rerun()
         except LLMError as exc:
             fail(f"Groundability check failed: {exc}")
-    if b3.button("Discard", use_container_width=True):
+    if b3.button("Discard", width="stretch"):
         agent = f.store.get_agent(S["ca_ws"])
         if agent:
             f.store.finish_run(S["ca_run"], "cancelled")
@@ -300,11 +300,11 @@ elif S["ca_step"] == 4:
             if run.get("status") in ("stopped_budget", "stopped_quota"):
                 ui.callout("The models ran out before every stage finished; the report lists what was skipped and why.", "warn")
             c1, c2, c3 = st.columns(3)
-            if c1.button("Chat with the agent", type="primary", use_container_width=True):
+            if c1.button("Chat with the agent", type="primary", width="stretch"):
                 st.switch_page("frontend/pages/runtime.py")
-            if c2.button("Quality report", use_container_width=True):
+            if c2.button("Quality report", width="stretch"):
                 st.switch_page("frontend/pages/reports.py")
-            if c3.button("Undertow analysis", use_container_width=True):
+            if c3.button("Undertow analysis", width="stretch"):
                 st.switch_page("frontend/pages/undertow.py")
         else:
             job = jobs.get(run_id)

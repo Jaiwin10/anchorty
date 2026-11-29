@@ -45,11 +45,11 @@ ui.kpis([
 left, right = st.columns([1.15, 1], gap="large")
 with left:
     ui.section("Pass rate by category", f"dashed line: pass threshold {threshold:.0%}")
-    st.altair_chart(charts.category_pass_rates(run.by_category, threshold), use_container_width=True)
+    st.altair_chart(charts.category_pass_rates(run.by_category, threshold), width="stretch")
 with right:
     ui.section("Why cases failed", "one category per failure, assigned by the judge")
     if run.failure_breakdown:
-        st.altair_chart(charts.failure_mix(run.failure_breakdown), use_container_width=True)
+        st.altair_chart(charts.failure_mix(run.failure_breakdown), width="stretch")
     else:
         st.markdown("<span class='a-muted'>Every case passed in this evaluation pass.</span>", unsafe_allow_html=True)
     st.markdown("<span class='a-muted'><b>retrieval miss</b> evidence never retrieved · <b>prompt defect</b> evidence retrieved, answer wrong · "
@@ -61,7 +61,7 @@ with st.expander(f"How the test set was generated · {gen.get('accepted', len(es
     st.markdown("Prompts: " + ", ".join(f"`{k}` @ `{v}`" for k, v in gen.get("prompts", {}).items()))
     st.markdown(f"<span class='a-muted'>{html.escape(str(gen.get('verification_policy', '')))}</span>", unsafe_allow_html=True)
     if gen.get("rejections"):
-        st.dataframe(pd.DataFrame(gen["rejections"]), hide_index=True, use_container_width=True, height=220)
+        st.dataframe(pd.DataFrame(gen["rejections"]), hide_index=True, width="stretch", height=220)
 
 ui.section("Cases", "filter, then select a row to inspect it")
 f1, f2, f3 = st.columns([1.2, 1, 1.2])
@@ -76,7 +76,7 @@ if not rows:
 df = pd.DataFrame([{"Case": r.case_id, "Type": r.subtype.replace("_", " "), "Question": r.question, "Result": "pass" if r.passed else "fail",
                     "Score": r.score, "Failure": (r.failure_category or "").replace("_", " "), "Judged by": "LLM + checks" if r.judge_used else "checks"}
                    for r in rows])
-event = st.dataframe(df, hide_index=True, use_container_width=True, height=min(420, 38 + 35 * len(rows)), on_select="rerun",
+event = st.dataframe(df, hide_index=True, width="stretch", height=min(420, 38 + 35 * len(rows)), on_select="rerun",
                      selection_mode="single-row", key="ev_table",
                      column_config={"Score": st.column_config.ProgressColumn("Score", min_value=0, max_value=1, format="%.2f"),
                                     "Question": st.column_config.TextColumn(width="large")})
@@ -126,4 +126,4 @@ with b:
             st.json(r.judge.model_dump(), expanded=False)
             st.caption(f"Order-reversal check: {r.bias_control.note or 'no disagreement, no reversal needed'}")
 with st.expander(f"Retrieved evidence · {len(r.retrieved)} passages"):
-    st.dataframe(pd.DataFrame([x.model_dump() for x in r.retrieved]), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame([x.model_dump() for x in r.retrieved]), hide_index=True, width="stretch")

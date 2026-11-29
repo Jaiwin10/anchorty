@@ -76,6 +76,7 @@ def test_store_persistence_and_interrupted_runs(settings):
     s.upsert_agent("a1", "Agent", "/tmp/a1", "building")
     assert Store(settings.db_path).mark_interrupted_runs() == 1
     assert Store(settings.db_path).get_run(run)["status"] == "interrupted"
+    assert Store(settings.db_path).get_agent("a1")["status"] == "interrupted"  # not left "building" forever
     assert s.overview_stats()["agents"] == 1
     # evaluation passes come from scored versions, so imported agents (no audit events) are counted too
     s.add_version("a1", 1, "/tmp/a1/v1.json", "imported", 0.8)

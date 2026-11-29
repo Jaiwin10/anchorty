@@ -39,7 +39,7 @@ def import_dialog() -> None:
 agents = store.list_agents()
 top_l, top_r = st.columns([4, 1])
 flt = top_l.segmented_control("Show", ["All", "Ready", "Needs attention", "In progress"], default="All", key="lib_filter") or "All"
-if top_r.button("Import bundle", icon=":material/upload:", use_container_width=True):
+if top_r.button("Import bundle", icon=":material/upload:", width="stretch"):
     import_dialog()
 if notice := st.session_state.pop("lib_notice", None):
     st.success(notice)
@@ -80,15 +80,15 @@ if agent.get("brief"):
 
 has_def = A.exists("agent_definition.json")
 c1, c2, c3, c4, c5 = st.columns(5)
-if c1.button("Chat with agent", type="primary", disabled=not has_def, use_container_width=True):
+if c1.button("Chat with agent", type="primary", disabled=not has_def, width="stretch"):
     st.switch_page("frontend/pages/runtime.py")
-if c2.button("Evaluations", disabled=not A.exists("eval_set.json"), use_container_width=True):
+if c2.button("Evaluations", disabled=not A.exists("eval_set.json"), width="stretch"):
     st.switch_page("frontend/pages/evaluations.py")
-if c3.button("Quality report", disabled=not A.exists("quality_report.md"), use_container_width=True):
+if c3.button("Quality report", disabled=not A.exists("quality_report.md"), width="stretch"):
     st.switch_page("frontend/pages/reports.py")
 if A.root.exists():
     c4.download_button("Export bundle", export_bundle_zip(A.root), file_name=f"{agent['id']}.zip", mime="application/zip",
-                       icon=":material/download:", use_container_width=True)
+                       icon=":material/download:", width="stretch")
 
 
 @st.dialog("Delete agent")
@@ -102,7 +102,7 @@ def confirm_delete(a: dict) -> None:
         st.rerun()
 
 
-if c5.button("Delete…", use_container_width=True, icon=":material/delete:"):
+if c5.button("Delete…", width="stretch", icon=":material/delete:"):
     confirm_delete(agent)
 
 tabs = st.tabs(["Definition", "Versions", "Knowledge", "Requirements", "Audit trail"])
@@ -187,7 +187,7 @@ with tabs[4]:
     ev = [e for e in store.list_events(agent_id=sel, limit=400) if e["level"] != "progress"]
     if ev:
         st.dataframe(pd.DataFrame([{"Time": e["ts"][:19].replace("T", " "), "Stage": e["stage"], "Level": e["level"], "Event": e["message"]}
-                                   for e in ev][::-1]), hide_index=True, use_container_width=True, height=380)
+                                   for e in ev][::-1]), hide_index=True, width="stretch", height=380)
     else:
         st.markdown("<span class='a-muted'>No audit events recorded for this agent (imported agents bring their artifacts, not their log).</span>",
                     unsafe_allow_html=True)

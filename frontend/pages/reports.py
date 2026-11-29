@@ -75,7 +75,7 @@ with tabs[1]:
         a, b = st.columns([1, 1.4], gap="large")
         with a:
             st.dataframe(pd.DataFrame([{"Artifact": str(p.relative_to(A.art)), "KB": round(p.stat().st_size / 1024, 1)} for p in files]),
-                         hide_index=True, use_container_width=True, height=420)
+                         hide_index=True, width="stretch", height=420)
         with b:
             pick = st.selectbox("Preview", [str(p.relative_to(A.art)) for p in files])
             p = A.art / pick
@@ -127,7 +127,7 @@ with tabs[3]:
                  ("Regressions", str(len(r["regressions"])), "real breakages", "bad" if r["regressions"] else "ok"),
                  ("Stale tests", str(len(r["stale_tests"])), "made obsolete by the new documents"), ("Fixed", str(len(r["fixed"])), "now pass")])
         st.dataframe(pd.DataFrame(r["cases"])[["case_id", "subtype", "before", "after", "stale", "verdict", "failure_after"]],
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
     running = job_panel("reg_job")
     ups = st.file_uploader("Updated document set (upload every file)", accept_multiple_files=True, key="reg_up")
     if st.button("Run regression", disabled=not ups or running or not online or A.eval_set is None):

@@ -28,6 +28,9 @@ def apply_preflight(definition: AgentDefinition, graph: KnowledgeGraph) -> tuple
         lines = []
         for c in conflicts:
             vals = " vs ".join(f"'{truncate(cl.value, 40)}' ({cl.source})" for cl in c.claims[:3])
+            if c.verdict == "superseded":
+                vals += (f"; the documents mark {c.newer_source} as current: lead with its value and note the older one"
+                         if c.newer_source else "; the documents differ by date or version: give both values with their dates")
             lines.append(f"- {truncate(c.subject, 60)} / {truncate(c.attribute, 40)}: {vals}")
         sec = d.section("conflicts")
         text = (sec.text + "\n" if sec else "") + "Known discrepancies between the documents (mention both values and their sources when asked):\n" + "\n".join(lines)

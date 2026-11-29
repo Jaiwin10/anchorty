@@ -46,6 +46,11 @@ class Claim(BaseModel):
         return numbers(self.value)
 
 
+CONFIRMED_VERDICTS = ("contradiction", "superseded")
+# A scope that is only a date or version is not a different situation: it is the same rule at another point in time.
+_TEMPORAL = re.compile(r"\b(?:19|20)\d{2}\b|\beffective\b|\bversion\b|\brev(?:ision|ised)?\b|\bv\d", re.I)
+
+
 class Conflict(BaseModel):
     conflict_id: str
     subject: str
@@ -57,6 +62,11 @@ class Conflict(BaseModel):
     user_question: str = ""
     scope_quotes: dict[str, str] = Field(default_factory=dict)
     downgraded: bool = False
+    newer_claim_id: str = ""  # for 'superseded': the claim the documents mark as current
+
+    @property
+    def newer_source(self) -> str:
+        return next((cl.source for cl in self.claims if cl.claim_id == self.newer_claim_id), "")
 
 
 class DistractorPair(BaseModel):
@@ -78,7 +88,9 @@ class KnowledgeGraph(BaseModel):
     extraction_report: dict = Field(default_factory=dict)
 
     def confirmed_conflicts(self) -> list[Conflict]:
-        return [c for c in self.conflicts if c.verdict == "contradiction"]
+        """Conflicts the agent must be warned about: plain contradictions, and version drift ('superseded'), where an
+        older value is still in circulation and will mislead anyone who retrieves it."""
+        return [c for c in self.conflicts if c.verdict in CONFIRMED_VERDICTS]
 
     def claims_by_chunk(self) -> dict[str, list[Claim]]:
         out: dict[str, list[Claim]] = {}
@@ -97,7 +109,8 @@ class KnowledgeGraph(BaseModel):
         lines = []
         for c in self.confirmed_conflicts()[:5]:
             vals = "; ".join(f"'{cl.value}' in {cl.source}" for cl in c.claims[:3])
-            lines.append(f"- CONTRADICTION on {c.subject} / {c.attribute}: {vals}")
+            kind = f"SUPERSEDED (current: {c.newer_source or 'unclear'})" if c.verdict == "superseded" else "CONTRADICTION"
+            lines.append(f"- {kind} on {c.subject} / {c.attribute}: {vals}")
         if self.distractors:
             lines.append(f"- {len(self.distractors)} near-duplicate passage pair(s) with different numbers (retrieval may confuse them)")
         return "\n".join(lines)
@@ -272,14 +285,19 @@ def adjudicate(conflicts: list[Conflict], client: LLMClient, passages: dict[str,
         c = by_id.get(str(it.get("candidate_id", "")).strip())
         if c:
             verdict = str(it.get("verdict", "candidate"))
-            c.verdict = verdict if verdict in ("contradiction", "different_context", "same_value") else "candidate"
+            c.verdict = verdict if verdict in ("contradiction", "superseded", "different_context", "same_value") else "candidate"
             c.explanation = str(it.get("explanation", ""))[:300]
             c.user_question = str(it.get("user_question", ""))[:300]
             raw = it.get("scope_quotes")
             c.scope_quotes = {str(k): str(v)[:200] for k, v in raw.items()} if isinstance(raw, dict) else {}
+            newer = str(it.get("newer_claim_id", "")).strip()
+            c.newer_claim_id = newer if newer in {cl.claim_id for cl in c.claims} else ""
             if c.verdict == "different_context" and not _scope_is_proven(c, passages):
                 c.verdict, c.downgraded = "contradiction", True
                 c.explanation = "[Downgraded from 'different_context': the documents do not state distinct scopes verbatim.] " + c.explanation
+            elif c.verdict == "different_context" and any(_TEMPORAL.search(q) for q in c.scope_quotes.values()):
+                c.verdict, c.downgraded = "superseded", True
+                c.explanation = "[Reclassified from 'different_context': the scopes differ only by date or version.] " + c.explanation
 
 
 def find_distractors(index: KnowledgeIndex, limit: int = 15) -> list[DistractorPair]:

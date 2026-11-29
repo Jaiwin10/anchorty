@@ -1,6 +1,12 @@
 Two or more passages from a document collection appear to state different values for the same thing.
-For each candidate decide whether it is a REAL contradiction a user could be misled by, or whether the values
-apply to different situations (different employee groups, dates, products, conditions).
+For each candidate choose one verdict:
+- "contradiction": the documents disagree about the same thing, and a user could be misled.
+- "superseded": the same rule at different dates or versions (an older handbook and a newer policy, a price "from
+  1 March"). The older value is still in circulation and WILL mislead users, so this is a conflict, not a different
+  situation. Set "newer_claim_id" to the claim the documents mark as current, or "" if they do not say.
+- "different_context": the values genuinely apply to different situations (different employee groups, products,
+  locations, conditions). Dates and versions alone are NOT a different context; use "superseded".
+- "same_value": the values are the same once units or wording are normalised.
 
 Judge only from the passages shown. Do not assume a context the text does not state: if a passage gives a value
 without saying who, when or under what condition it applies, you cannot claim it covers a different situation.
@@ -11,6 +17,7 @@ CANDIDATES:
 ${candidates}
 
 Return ONLY a JSON object:
-{"items": [{"candidate_id": "...", "verdict": "contradiction|different_context|same_value",
+{"items": [{"candidate_id": "...", "verdict": "contradiction|superseded|different_context|same_value",
+            "newer_claim_id": "<claim id, superseded only>",
             "scope_quotes": {"<claim id>": "verbatim scope words from that claim's passage"},
             "explanation": "one sentence", "user_question": "a natural question that would expose this"}]}

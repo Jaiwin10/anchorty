@@ -56,7 +56,7 @@ with tabs[0]:
     if kg.conflicts:
         st.markdown("**Contradiction candidates (deterministic) and verdicts (LLM adjudicator)**")
         for cf in kg.conflicts:
-            tone = {"contradiction": "bad", "different_context": "neutral", "same_value": "neutral"}.get(cf.verdict, "warn")
+            tone = {"contradiction": "bad", "superseded": "bad", "different_context": "neutral", "same_value": "neutral"}.get(cf.verdict, "warn")
             st.markdown(f"{ui.chip_html(cf.verdict.replace('_', ' '), tone)} **{cf.subject}** · {cf.attribute} — <span class='anc-muted'>{cf.explanation}</span>", unsafe_allow_html=True)
             for cl in cf.claims:
                 ui.quote(cl.quote, f"{cl.source} · {cl.chunk_id}")

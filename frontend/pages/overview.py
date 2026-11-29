@@ -63,13 +63,12 @@ with left:
         for a in agents[:10]:
             sc = Artifacts(a).scorecard
             rows.append({
-                "Agent": f"<b>{html.escape(a['name'])}</b><br/><span class='a-mono a-muted'>{html.escape(a['id'][:34])}</span>",
+                "Agent": f"<b>{html.escape(a['name'])}</b>",
                 "Source": "demo run" if a["origin"] == "demo" else "live build",
                 "Readiness": ui.readiness_html(a["readiness"]) if a["final_score"] is not None else ui.status_html(a["status"]),
                 "Final score": ui.bar_html(a["final_score"]),
                 "Pass rate": ui.pct(sc.get("final_pass_rate")),
                 "Cases": str(sc.get("eval_cases", "—")),
-                "Updated": ui.ago(a["updated_at"]),
             })
         ui.table(rows, numeric=("Pass rate", "Cases"), html_cols=("Agent", "Readiness", "Final score"))
     c1, c2, c3 = st.columns(3)

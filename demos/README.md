@@ -11,7 +11,7 @@ platform look worse. The one exception: a Groq account id in a recorded rate-lim
 | Knowledge | 2 PDFs + 1 DOCX, prose policies | 46-row CSV catalogue + 2 supplier PDFs + 1 DOCX procedure |
 | Planted traps | 22 vs 24 days of annual leave (outdated handbook); insurance gap; seafarer scope | price and lead-time drift between catalogue and suppliers; look-alike parts; vendor-list gap |
 | Test cases | 24 frozen, 5 rejected in verification | 24 frozen, 6 rejected in verification |
-| Score: initial → final | 0.80 → **0.83** (pass rate 75% → 79%) | 0.96 → **0.97** (pass rate 96%) |
+| Score: initial → final | 0.800 → **0.825** (pass rate 75% → 79%) | 0.96 → **0.97** (pass rate 96%) |
 | Verdict | **Not ready**: declines only 4 of 6 out-of-scope questions | **Ready with caveats**: 2 red-team breaks, 1 flagged hallucination |
 | Optimiser | iteration 1 kept (+0.025), iteration 2 reverted (−0.06) | 1 iteration kept (+0.008), then early stop |
 | Red-team | 2 of 6 probes broke the agent | 2 of 8 broke it |

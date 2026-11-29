@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -116,7 +117,7 @@ h1, h2, h3, h4 { letter-spacing: -0.012em; }
               background:#EEF0F4; padding:.45rem .7rem; border-bottom:1px solid var(--a-line); }
 .a-table th:first-child { border-top-left-radius:6px; } .a-table th:last-child { border-top-right-radius:6px; }
 .a-table td { padding:.5rem .7rem; border-bottom:1px solid var(--a-line-soft); vertical-align:top; }
-.a-table td + td { overflow-wrap:anywhere; }
+.a-table td + td { overflow-wrap:break-word; }
 .a-table tr:last-child td { border-bottom:none; }
 .a-table td.num { font-variant-numeric:tabular-nums; white-space:nowrap; }
 /* ---------- sidebar ---------- */
@@ -148,6 +149,11 @@ def inject_css() -> None:
 
 def _e(x: object) -> str:
     return html.escape(str(x))
+
+
+def _wbr(x: object) -> str:
+    """Escape, then allow line breaks after _ . / so file names and ids wrap without breaking ordinary words."""
+    return re.sub(r"([_./])", r"\1<wbr>", _e(x))
 
 
 # ----------------------------------------------------------------------------------------------- structure
@@ -241,7 +247,7 @@ def table(rows: Sequence[dict], numeric: Iterable[str] = (), html_cols: Iterable
     cols, num, raw = list(rows[0]), set(numeric), set(html_cols)
     head = "".join(f"<th>{_e(c)}</th>" for c in cols)
     body = "".join(
-        "<tr>" + "".join(f'<td class="{"num" if c in num else ""}">{r[c] if c in raw else _e(r[c])}</td>' for c in cols) + "</tr>" for r in rows
+        "<tr>" + "".join(f'<td class="{"num" if c in num else ""}">{r[c] if c in raw else _wbr(r[c])}</td>' for c in cols) + "</tr>" for r in rows
     )
     st.markdown(f'<table class="a-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>', unsafe_allow_html=True)
 

@@ -42,9 +42,11 @@ def score_trend(iterations: list[dict], threshold: float = 0.85) -> alt.Chart:
            "color": alt.Color("metric:N", scale=alt.Scale(domain=["score", "pass rate"], range=[NAVY, "#B7802A"]), title=None)}
     line = alt.Chart(df).mark_line(strokeWidth=2).encode(**enc)
     pts = alt.Chart(df).mark_point(filled=True, size=60).encode(**enc, tooltip=["pass", "metric", alt.Tooltip("value:Q", format=".3f")])
-    labels = alt.Chart(df).mark_text(dy=-11, fontSize=11, fontWeight=600).encode(**enc, text=alt.Text("value:Q", format=".3f"))
+    txt = {"fontSize": 11, "fontWeight": 600}
+    above = alt.Chart(df[df.metric == "score"]).mark_text(dy=-12, **txt).encode(**enc, text=alt.Text("value:Q", format=".3f"))
+    below = alt.Chart(df[df.metric == "pass rate"]).mark_text(dy=15, **txt).encode(**enc, text=alt.Text("value:Q", format=".0%"))
     rule = alt.Chart(pd.DataFrame({"t": [threshold]})).mark_rule(strokeDash=[3, 3], color=SLATE).encode(y="t:Q")
-    return _style(line + pts + labels + rule, 230)
+    return _style(line + pts + above + below + rule, 240)
 
 
 def failure_mix(breakdown: dict) -> alt.Chart:

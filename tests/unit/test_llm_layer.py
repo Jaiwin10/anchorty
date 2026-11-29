@@ -107,6 +107,22 @@ def test_groq_429_retry_after_then_success():
     assert slept and abs(sum(slept) - 2.0) < 0.01
 
 
+def test_groq_errors_never_carry_the_account_org_id():
+    from anchorty.llm import LLMError
+
+    body = ('{"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01abcDEF9` service tier '
+            '`on_demand` on tokens per day (TPD): Limit 200000. Please try again in 9m0s."}}')
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, headers={"retry-after": "540"}, text=body)
+
+    p = GroqProvider("k", "https://api.groq.test/openai/v1", rpm=30, tpm=8000, transport=httpx.MockTransport(handler),
+                     sleep=lambda s: None, clock=lambda: 0.0)
+    with pytest.raises(LLMError) as exc:
+        p.chat([ChatMessage(role="user", content="hi")], "openai/gpt-oss-120b", 0.0, 100, False)
+    assert "org_01abcDEF9" not in str(exc.value) and "tokens per day" in str(exc.value)
+
+
 def test_groq_drops_unsupported_param_and_auth_errors():
     seen = []
 

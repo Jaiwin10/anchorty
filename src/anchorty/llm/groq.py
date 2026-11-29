@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 
 import httpx
@@ -18,6 +19,7 @@ from anchorty.llm.ratelimit import RateLimiter, parse_duration
 from anchorty.utils.logging import get_logger
 
 log = get_logger("llm.groq")
+_ORG_ID = re.compile(r"org_[A-Za-z0-9]+")
 
 MAX_WAITABLE_RETRY_S = 90.0
 
@@ -112,7 +114,7 @@ class GroqProvider:
                     completion_tokens=int(usage.get("completion_tokens") or 0),
                     latency_ms=latency_ms,
                 )
-            body = resp.text[:500]
+            body = _ORG_ID.sub("org_…", resp.text[:500])  # error text reaches logs, events and artifacts: no account ids
             if resp.status_code in (401, 403):
                 raise LLMAuthError(f"Groq rejected the API key ({resp.status_code}): {body}")
             if resp.status_code == 400:

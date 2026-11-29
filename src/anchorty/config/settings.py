@@ -138,6 +138,8 @@ _ENV_MAP = {
     "ANCHORTY_MIN_EVAL_CASES": "min_eval_cases",
     "ANCHORTY_RUN_TOKEN_BUDGET": "run_token_budget",
     "ANCHORTY_LLM_CACHE": "llm_cache",
+    "ANCHORTY_ENABLE_TOURNAMENT": "enable_tournament",
+    "ANCHORTY_ENABLE_REDTEAM": "enable_redteam",
 }
 
 

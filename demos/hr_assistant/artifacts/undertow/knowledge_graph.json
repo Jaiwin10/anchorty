@@ -676,9 +676,15 @@
         "employee_benefits_handbook.pdf",
         "leave_policy.pdf"
       ],
-      "verdict": "different_context",
-      "explanation": "The 22-day entitlement likely applies to the general employee population, while the 24-day entitlement is a specific provision for 'Shore staff', indicating different employee groups rather than a direct contradiction.",
-      "user_question": "How many days of annual leave do shore staff get compared to other employees?"
+      "verdict": "superseded",
+      "explanation": "[Reclassified from 'different_context': the scopes differ only by date or version.] The first passage provides a general 'Leave at a glance' for 2024 without specifying a restricted group, while the second passage explicitly limits the 24-day entitlement to 'Shore staff' of a specific company, implying the 22-day figure may apply to other groups (such as seafarers or different enti",
+      "user_question": "How many days of annual leave do shore staff get compared to the general handbook?",
+      "scope_quotes": {
+        "c7": "Leave at a glance (2024)",
+        "c8": "Shore staff"
+      },
+      "downgraded": true,
+      "newer_claim_id": ""
     }
   ],
   "distractors": [],
@@ -687,7 +693,7 @@
     "entities": 32,
     "cross_document_entities": 1,
     "conflict_candidates": 1,
-    "confirmed_contradictions": 0,
+    "confirmed_contradictions": 1,
     "distractor_pairs": 0,
     "sources": [
       "employee_benefits_handbook.pdf",

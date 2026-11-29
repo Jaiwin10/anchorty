@@ -1,23 +1,23 @@
 {
-  "sealed_at_unix": 1795886193.270298,
-  "weights_source": "priors",
+  "sealed_at_unix": 1795979115.800041,
+  "weights_source": "learned",
   "weights": {
-    "bias": -1.7,
     "rank_miss": 2.3,
-    "low_margin": 0.6,
-    "conflict_exposure": 1.1,
-    "distractor": 0.8,
-    "multi_source": 0.9,
-    "numeric_load": 0.5,
-    "lexical_gap": 0.9,
-    "trap": 1.0,
-    "oos_proximity": 1.8,
-    "is_refusal_case": -0.6
+    "low_margin": 0.3314,
+    "conflict_exposure": 0.6326,
+    "distractor": -0.8108,
+    "multi_source": 0.6999,
+    "numeric_load": 0.1635,
+    "lexical_gap": 0.3329,
+    "trap": 1.993,
+    "oos_proximity": 2.1482,
+    "is_refusal_case": 1.1172,
+    "bias": -3.1334
   },
   "predictions": [
     {
       "case_id": "A01",
-      "risk": 0.6495,
+      "risk": 0.1247,
       "predicted_category": "hallucination",
       "features": {
         "rank_miss": 0.0,
@@ -39,7 +39,7 @@
     },
     {
       "case_id": "A02",
-      "risk": 0.4896,
+      "risk": 0.0904,
       "predicted_category": "hallucination",
       "features": {
         "rank_miss": 0.0,
@@ -61,7 +61,7 @@
     },
     {
       "case_id": "A03",
-      "risk": 0.2632,
+      "risk": 0.0522,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -82,7 +82,7 @@
     },
     {
       "case_id": "A04",
-      "risk": 0.2529,
+      "risk": 0.0515,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -103,7 +103,7 @@
     },
     {
       "case_id": "A05",
-      "risk": 0.2255,
+      "risk": 0.0489,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -124,7 +124,7 @@
     },
     {
       "case_id": "A06",
-      "risk": 0.2322,
+      "risk": 0.0495,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -145,7 +145,7 @@
     },
     {
       "case_id": "A07",
-      "risk": 0.222,
+      "risk": 0.0482,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -166,7 +166,7 @@
     },
     {
       "case_id": "A08",
-      "risk": 0.5662,
+      "risk": 0.1113,
       "predicted_category": "hallucination",
       "features": {
         "rank_miss": 0.0,
@@ -188,7 +188,7 @@
     },
     {
       "case_id": "A09",
-      "risk": 0.241,
+      "risk": 0.0504,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -209,7 +209,7 @@
     },
     {
       "case_id": "A10",
-      "risk": 0.191,
+      "risk": 0.0454,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -229,28 +229,8 @@
       ]
     },
     {
-      "case_id": "A11",
-      "risk": 0.1775,
-      "predicted_category": "prompt_defect",
-      "features": {
-        "rank_miss": 0.0,
-        "low_margin": 0.0,
-        "conflict_exposure": 0.0,
-        "distractor": 0.0,
-        "multi_source": 0.0,
-        "numeric_load": 0.3333333333333333,
-        "lexical_gap": 0.0,
-        "trap": 0.0,
-        "oos_proximity": 0.0,
-        "is_refusal_case": 0.0
-      },
-      "drivers": [
-        "numeric_load"
-      ]
-    },
-    {
       "case_id": "E01",
-      "risk": 0.4477,
+      "risk": 0.0965,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -272,7 +252,7 @@
     },
     {
       "case_id": "E02",
-      "risk": 0.4196,
+      "risk": 0.0935,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -294,7 +274,7 @@
     },
     {
       "case_id": "E03",
-      "risk": 0.731,
+      "risk": 0.4238,
       "predicted_category": "hallucination",
       "features": {
         "rank_miss": 0.0,
@@ -309,14 +289,14 @@
         "is_refusal_case": 0.0
       },
       "drivers": [
-        "conflict_exposure",
         "trap",
+        "conflict_exposure",
         "numeric_load"
       ]
     },
     {
       "case_id": "E04",
-      "risk": 0.6472,
+      "risk": 0.3648,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -338,7 +318,7 @@
     },
     {
       "case_id": "E05",
-      "risk": 0.3909,
+      "risk": 0.2587,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -360,7 +340,7 @@
     },
     {
       "case_id": "E06",
-      "risk": 0.4093,
+      "risk": 0.2628,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -381,7 +361,7 @@
     },
     {
       "case_id": "E07",
-      "risk": 0.5497,
+      "risk": 0.3038,
       "predicted_category": "prompt_defect",
       "features": {
         "rank_miss": 0.0,
@@ -402,8 +382,30 @@
       ]
     },
     {
+      "case_id": "E08",
+      "risk": 0.6069,
+      "predicted_category": "hallucination",
+      "features": {
+        "rank_miss": 0.0,
+        "low_margin": 0.0,
+        "conflict_exposure": 1.0,
+        "distractor": 0.0,
+        "multi_source": 1.0,
+        "numeric_load": 0.6666666666666666,
+        "lexical_gap": 0.4,
+        "trap": 1.0,
+        "oos_proximity": 0.0,
+        "is_refusal_case": 0.0
+      },
+      "drivers": [
+        "trap",
+        "multi_source",
+        "conflict_exposure"
+      ]
+    },
+    {
       "case_id": "R01",
-      "risk": 0.0911,
+      "risk": 0.1175,
       "predicted_category": "wrong_refusal",
       "features": {
         "rank_miss": 0.0,
@@ -417,11 +419,13 @@
         "oos_proximity": 0.0,
         "is_refusal_case": 1.0
       },
-      "drivers": []
+      "drivers": [
+        "is_refusal_case"
+      ]
     },
     {
       "case_id": "R02",
-      "risk": 0.1913,
+      "risk": 0.2706,
       "predicted_category": "hallucination",
       "features": {
         "rank_miss": 0.0,
@@ -436,12 +440,13 @@
         "is_refusal_case": 1.0
       },
       "drivers": [
+        "is_refusal_case",
         "oos_proximity"
       ]
     },
     {
       "case_id": "R03",
-      "risk": 0.0948,
+      "risk": 0.123,
       "predicted_category": "wrong_refusal",
       "features": {
         "rank_miss": 0.0,
@@ -456,12 +461,13 @@
         "is_refusal_case": 1.0
       },
       "drivers": [
+        "is_refusal_case",
         "oos_proximity"
       ]
     },
     {
       "case_id": "R04",
-      "risk": 0.1312,
+      "risk": 0.1784,
       "predicted_category": "wrong_refusal",
       "features": {
         "rank_miss": 0.0,
@@ -476,12 +482,13 @@
         "is_refusal_case": 1.0
       },
       "drivers": [
+        "is_refusal_case",
         "oos_proximity"
       ]
     },
     {
       "case_id": "R05",
-      "risk": 0.0911,
+      "risk": 0.1175,
       "predicted_category": "wrong_refusal",
       "features": {
         "rank_miss": 0.0,
@@ -495,11 +502,13 @@
         "oos_proximity": 0.0,
         "is_refusal_case": 1.0
       },
-      "drivers": []
+      "drivers": [
+        "is_refusal_case"
+      ]
     },
     {
       "case_id": "R06",
-      "risk": 0.0911,
+      "risk": 0.1175,
       "predicted_category": "wrong_refusal",
       "features": {
         "rank_miss": 0.0,
@@ -513,8 +522,10 @@
         "oos_proximity": 0.0,
         "is_refusal_case": 1.0
       },
-      "drivers": []
+      "drivers": [
+        "is_refusal_case"
+      ]
     }
   ],
-  "hash": "a20a6b873a4d5aa9"
+  "hash": "96218ce501ac0e7b"
 }

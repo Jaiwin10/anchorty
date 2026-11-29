@@ -1,8 +1,8 @@
 {
-  "agent_id": "i-need-an-ai-assistant-t-ef9842",
+  "agent_id": "i-need-an-ai-assistant-t-016609",
   "agent_version": 2,
   "iteration": 1,
-  "eval_set_hash": "c1e37bbe29950d78",
+  "eval_set_hash": "7859dded2a846e48",
   "results": [
     {
       "case_id": "A01",
@@ -11,7 +11,7 @@
       "question": "If I am planning to take a study leave, how many paid days can I request in a year?",
       "expected_behavior": "answer",
       "answer": {
-        "answer": "You can request up to 5 paid study leave days per calendar year.",
+        "answer": "You may request up to 5 paid study leave days per calendar year for examinations.",
         "citations": [],
         "refused": false,
         "refusal_reason": null,
@@ -92,8 +92,8 @@
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 999,
-      "tokens": 2189
+      "latency_ms": 2003,
+      "tokens": 2337
     },
     {
       "case_id": "A02",
@@ -102,7 +102,7 @@
       "question": "What is the monetary value of the long service award I will receive after 10 years of service?",
       "expected_behavior": "answer",
       "answer": {
-        "answer": "You will receive a long service award of USD 1,500 after completing 10 years of service.",
+        "answer": "The long service award for completing 10 years of service is USD 1,500.",
         "citations": [
           {
             "source": "employee_benefits_handbook.pdf",
@@ -189,8 +189,8 @@
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 57566,
-      "tokens": 2208
+      "latency_ms": 1199,
+      "tokens": 2384
     },
     {
       "case_id": "A03",
@@ -199,7 +199,7 @@
       "question": "How many paid days of paternity leave am I entitled to, and when must I take them?",
       "expected_behavior": "answer",
       "answer": {
-        "answer": "You are entitled to 10 working days of paid paternity leave, which must be taken within 6 months of the child’s birth.",
+        "answer": "You are entitled to 10 working days of paid paternity leave. It must be taken within 6 months of the child’s birth.",
         "citations": [
           {
             "source": "leave_policy.pdf",
@@ -277,7 +277,7 @@
       ],
       "fact_coverage": 1.0,
       "refusal_correct": true,
-      "citations_valid": true,
+      "citations_valid": false,
       "expected_source_retrieved": true,
       "expected_source_cited": true,
       "unsupported_numbers": [],
@@ -290,12 +290,12 @@
         "note": ""
       },
       "grounded": true,
-      "score": 1.0,
+      "score": 0.85,
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 1295,
-      "tokens": 2092
+      "latency_ms": 58912,
+      "tokens": 2307
     },
     {
       "case_id": "A04",
@@ -304,7 +304,7 @@
       "question": "If my spouse passes away, how many days of compassionate leave will I receive?",
       "expected_behavior": "answer",
       "answer": {
-        "answer": "You will receive 3 working days of compassionate leave if your spouse passes away.",
+        "answer": "You are entitled to 3 working days of compassionate leave on the death of a spouse.",
         "citations": [
           {
             "source": "leave_policy.pdf",
@@ -365,10 +365,10 @@
       "fact_checks": [
         {
           "fact": "3 working days is granted on the death of a spouse",
-          "deterministic_support": 0.6,
-          "judge_status": "supported",
-          "judge_quote": "You will receive 3 working days of compassionate leave if your spouse passes away.",
-          "judge_quote_verified": true,
+          "deterministic_support": 0.8,
+          "judge_status": "not_judged",
+          "judge_quote": "",
+          "judge_quote_verified": false,
           "covered": true
         }
       ],
@@ -378,34 +378,21 @@
       "expected_source_retrieved": true,
       "expected_source_cited": true,
       "unsupported_numbers": [],
-      "judge": {
-        "facts": [
-          {
-            "index": 1,
-            "status": "supported",
-            "answer_quote": "You will receive 3 working days of compassionate leave if your spouse passes away."
-          }
-        ],
-        "grounded": true,
-        "unsupported_claims": [],
-        "premise_corrected": null,
-        "asks_clarification": false,
-        "reasoning": "The answer correctly states the 3 working days of compassionate leave for the death of a spouse, which is directly supported by the evidence."
-      },
-      "judge_used": true,
+      "judge": null,
+      "judge_used": false,
       "judge_reliable": true,
       "bias_control": {
-        "reversed_order_run": true,
-        "consistent": true,
-        "note": "1 judge/deterministic disagreement(s); 0 flipped under order reversal"
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
       },
       "grounded": true,
       "score": 1.0,
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 1056,
-      "tokens": 2060
+      "latency_ms": 1029,
+      "tokens": 2237
     },
     {
       "case_id": "A05",
@@ -414,7 +401,7 @@
       "question": "What is the maximum number of overtime hours I can work in a month?",
       "expected_behavior": "answer",
       "answer": {
-        "answer": "The maximum overtime you can work in a month is 40 hours.",
+        "answer": "The maximum overtime you may work is capped at 40 hours per month.",
         "citations": [
           {
             "source": "salary_and_payroll_procedures.docx",
@@ -501,8 +488,8 @@
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 57747,
-      "tokens": 2095
+      "latency_ms": 59004,
+      "tokens": 2227
     },
     {
       "case_id": "A06",
@@ -511,12 +498,12 @@
       "question": "If I request a salary advance, what is the highest percentage of my monthly basic salary I can receive?",
       "expected_behavior": "answer",
       "answer": {
-        "answer": "The maximum you can receive as a salary advance is 50% of your monthly basic salary.",
+        "answer": "You can receive up to 50% of your monthly basic salary as a salary advance, and only one advance is allowed per calendar year.",
         "citations": [
           {
             "source": "salary_and_payroll_procedures.docx",
             "chunk_id": "salary-and-payroll-procedure-e7a461#c1",
-            "quote": "An employee may request one salary advance per calendar year of up to 50% of monthly basic salary, using form HR-F-07."
+            "quote": "An employee may request one salary advance per calendar year of up to 50% of monthly basic salary"
           }
         ],
         "refused": false,
@@ -598,8 +585,8 @@
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 1328,
-      "tokens": 2167
+      "latency_ms": 1004,
+      "tokens": 2310
     },
     {
       "case_id": "A07",
@@ -608,12 +595,17 @@
       "question": "What is the monthly transport allowance for staff on call who are in grades G1 to G3?",
       "expected_behavior": "answer",
       "answer": {
-        "answer": "The monthly transport allowance for staff on call in grades G1 to G3 is USD 150 per month.",
+        "answer": "Staff in grades G1‑G3 receive a transport allowance of USD 150 per month. If they are required to be on call, they may receive an additional amount of up to USD 40 per month, meaning the total possible transport allowance can be up to USD 190 per month.",
         "citations": [
           {
             "source": "employee_benefits_handbook.pdf",
             "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
             "quote": "Transport allowance USD 150 per month Grades G1 to G3"
+          },
+          {
+            "source": "employee_benefits_handbook.pdf",
+            "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+            "quote": "Up to USD 40 per month Staff required to be on call"
           }
         ],
         "refused": false,
@@ -671,43 +663,45 @@
           "fact": "Transport allowance USD 150 per month Grades G1 to G3",
           "deterministic_support": 1.0,
           "judge_status": "supported",
-          "judge_quote": "USD 150 per month",
+          "judge_quote": "Staff in grades G1‑G3 receive a transport allowance of USD 150 per month.",
           "judge_quote_verified": true,
           "covered": true
         },
         {
           "fact": "Up to USD 40 per month Staff required to be on call",
-          "deterministic_support": 0.0,
-          "judge_status": "missing",
-          "judge_quote": "",
-          "judge_quote_verified": false,
-          "covered": false
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "If they are required to be on call, they may receive an additional amount of up to USD 40 per month",
+          "judge_quote_verified": true,
+          "covered": true
         }
       ],
-      "fact_coverage": 0.5,
+      "fact_coverage": 1.0,
       "refusal_correct": true,
       "citations_valid": true,
       "expected_source_retrieved": true,
       "expected_source_cited": true,
-      "unsupported_numbers": [],
+      "unsupported_numbers": [
+        "190"
+      ],
       "judge": {
         "facts": [
           {
             "index": 1,
             "status": "supported",
-            "answer_quote": "USD 150 per month"
+            "answer_quote": "Staff in grades G1‑G3 receive a transport allowance of USD 150 per month."
           },
           {
             "index": 2,
-            "status": "missing",
-            "answer_quote": ""
+            "status": "supported",
+            "answer_quote": "If they are required to be on call, they may receive an additional amount of up to USD 40 per month"
           }
         ],
         "grounded": true,
         "unsupported_claims": [],
         "premise_corrected": null,
         "asks_clarification": false,
-        "reasoning": "The answer correctly states the USD 150 allowance for grades G1-G3, which is supported by the evidence. It fails to mention the separate 'up to USD 40' allowance for staff required to be on call, so that fact is missing."
+        "reasoning": "The answer correctly states the base transport allowance for G1-G3 and the additional on-call allowance. The calculation of the total (190) is a valid arithmetic derivation from the provided facts and does not constitute an unsupported claim."
       },
       "judge_used": true,
       "judge_reliable": true,
@@ -717,12 +711,14 @@
         "note": ""
       },
       "grounded": true,
-      "score": 0.7,
+      "score": 0.95,
       "passed": true,
       "failure_category": null,
-      "failure_reasons": [],
-      "latency_ms": 58574,
-      "tokens": 2261
+      "failure_reasons": [
+        "numbers not found in evidence: ['190']"
+      ],
+      "latency_ms": 59178,
+      "tokens": 2500
     },
     {
       "case_id": "A08",
@@ -731,12 +727,12 @@
       "question": "How many days of paid study leave can an employee claim each year for examinations?",
       "expected_behavior": "answer",
       "answer": {
-        "answer": "An employee can claim up to 5 days of paid study leave per year for examinations.",
+        "answer": "An employee may claim up to 5 days of paid study leave per calendar year for examinations.",
         "citations": [
           {
             "source": "employee_benefits_handbook.pdf",
             "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
-            "quote": "up to 5 days of paid study leave per year may be granted for examinations."
+            "quote": "up to 5 days of paid study leave per year may be granted for examinations"
           }
         ],
         "refused": false,
@@ -818,8 +814,8 @@
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 1023,
-      "tokens": 2098
+      "latency_ms": 827,
+      "tokens": 2248
     },
     {
       "case_id": "A09",
@@ -828,14 +824,8 @@
       "question": "If an employee is absent for 3 consecutive sick days, what documentation is required?",
       "expected_behavior": "answer",
       "answer": {
-        "answer": "For an absence of three consecutive sick days, a medical certificate must be submitted as documentation.",
-        "citations": [
-          {
-            "source": "leave_policy.pdf",
-            "chunk_id": "leave-policy-17ff3a#c2",
-            "quote": "A medical certificate is required for absences of more than 2 consecutive days, and for any sick day taken immediately before or after a public holiday."
-          }
-        ],
+        "answer": "For an absence of three consecutive sick days, the employee must provide a medical certificate. They must also notify their line manager before 10:00 on the first day of the absence.",
+        "citations": [],
         "refused": false,
         "refusal_reason": null,
         "confidence": "high"
@@ -891,30 +881,30 @@
           "fact": "A medical certificate is required for absences of more than 2 consecutive days",
           "deterministic_support": 0.0,
           "judge_status": "supported",
-          "judge_quote": "a medical certificate must be submitted",
+          "judge_quote": "the employee must provide a medical certificate",
           "judge_quote_verified": true,
           "covered": true
         }
       ],
       "fact_coverage": 1.0,
       "refusal_correct": true,
-      "citations_valid": true,
+      "citations_valid": false,
       "expected_source_retrieved": true,
-      "expected_source_cited": true,
+      "expected_source_cited": false,
       "unsupported_numbers": [],
       "judge": {
         "facts": [
           {
             "index": 1,
             "status": "supported",
-            "answer_quote": "a medical certificate must be submitted"
+            "answer_quote": "the employee must provide a medical certificate"
           }
         ],
         "grounded": true,
         "unsupported_claims": [],
         "premise_corrected": null,
         "asks_clarification": false,
-        "reasoning": "The answer correctly identifies that a medical certificate is required for 3 consecutive sick days, which aligns with the evidence stating it is required for absences of more than 2 consecutive days."
+        "reasoning": "The answer correctly states that a medical certificate is required for 3 consecutive days, which aligns with the evidence stating it is required for absences of more than 2 consecutive days. The additional detail about notifying the line manager before 10:00 is also supported by the evidence."
       },
       "judge_used": true,
       "judge_reliable": true,
@@ -924,12 +914,12 @@
         "note": "1 judge/deterministic disagreement(s); 0 flipped under order reversal"
       },
       "grounded": true,
-      "score": 1.0,
+      "score": 0.85,
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 909,
-      "tokens": 2117
+      "latency_ms": 58654,
+      "tokens": 2330
     },
     {
       "case_id": "A10",
@@ -944,11 +934,6 @@
             "source": "leave_policy.pdf",
             "chunk_id": "leave-policy-17ff3a#c2",
             "quote": "Shore staff are entitled to 14 days of paid sick leave per calendar year."
-          },
-          {
-            "source": "leave_policy.pdf",
-            "chunk_id": "leave-policy-17ff3a#c3",
-            "quote": "Hospitalisation leave of up to 60 days per calendar year is available when an employee is admitted to hospital; the 14 days of sick leave form part of this 60-day limit."
           }
         ],
         "refused": false,
@@ -1030,105 +1015,8 @@
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 56865,
-      "tokens": 2272
-    },
-    {
-      "case_id": "A11",
-      "category": "answerable",
-      "subtype": "numeric",
-      "question": "On what date is the net salary credited to an employee’s bank account each month?",
-      "expected_behavior": "answer",
-      "answer": {
-        "answer": "Net salary is credited to an employee’s nominated bank account on the 25th of each month. If the 25th falls on a weekend or public holiday, the salary is credited on the preceding working day.",
-        "citations": [
-          {
-            "source": "salary_and_payroll_procedures.docx",
-            "chunk_id": "salary-and-payroll-procedure-e7a461#c0",
-            "quote": "Net salary is credited to the employee's nominated bank account on the 25th of each month. If the 25th falls on a weekend or public holiday, salary is credited on the preceding working day."
-          }
-        ],
-        "refused": false,
-        "refusal_reason": null,
-        "confidence": "high"
-      },
-      "runtime_error": null,
-      "retrieved": [
-        {
-          "chunk_id": "salary-and-payroll-procedure-e7a461#c0",
-          "source": "salary_and_payroll_procedures.docx",
-          "score": 0.597,
-          "rank": 1,
-          "preview": "Salary and Payroll Procedures\nMeridian Fleet Services · Procedure HR-PRO-011 · Version 2.0 · Effective 1 January 2026\n## 1. Pay cycle\nSalaries are paid monthly…"
-        },
-        {
-          "chunk_id": "salary-and-payroll-procedure-e7a461#c2",
-          "source": "salary_and_payroll_procedures.docx",
-          "score": 0.5,
-          "rank": 2,
-          "preview": "Increments are based on the employee's performance rating and take effect from 1 April.\n## 5. Changes to bank details\nChanges to bank account details must be s…"
-        },
-        {
-          "chunk_id": "salary-and-payroll-procedure-e7a461#c1",
-          "source": "salary_and_payroll_procedures.docx",
-          "score": 0.453,
-          "rank": 3,
-          "preview": "Payroll queries must be raised with the payroll team within 30 days of the payslip date.\n## 2. Overtime\nEmployees in grades G1 to G4 are eligible for overtime…"
-        },
-        {
-          "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
-          "source": "employee_benefits_handbook.pdf",
-          "score": 0.375,
-          "rank": 4,
-          "preview": "and wellness subsidy 50% of membership, up to USD 60 per month\nAll shore staff after probation\nLearning and development\nEach employee may claim up to USD 1,500…"
-        },
-        {
-          "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
-          "source": "employee_benefits_handbook.pdf",
-          "score": 0.277,
-          "rank": 5,
-          "preview": "Employee Benefits Handbook\nMeridian Fleet Services · 2024 Edition · Applies to shore staff\nThis handbook summarises the benefits available to shore-based emplo…"
-        },
-        {
-          "chunk_id": "leave-policy-17ff3a#c2",
-          "source": "leave_policy.pdf",
-          "score": 0.257,
-          "rank": 6,
-          "preview": "Line managers must approve or decline a request within 3 working days.\n3. Carry forward and encashment\nUp to 5 unused days of annual leave may be carried forwa…"
-        }
-      ],
-      "tool_calls": [],
-      "fact_checks": [
-        {
-          "fact": "Net salary is credited to the employee's nominated bank account on the 25th of each month",
-          "deterministic_support": 1.0,
-          "judge_status": "not_judged",
-          "judge_quote": "",
-          "judge_quote_verified": false,
-          "covered": true
-        }
-      ],
-      "fact_coverage": 1.0,
-      "refusal_correct": true,
-      "citations_valid": true,
-      "expected_source_retrieved": true,
-      "expected_source_cited": true,
-      "unsupported_numbers": [],
-      "judge": null,
-      "judge_used": false,
-      "judge_reliable": true,
-      "bias_control": {
-        "reversed_order_run": false,
-        "consistent": null,
-        "note": ""
-      },
-      "grounded": true,
-      "score": 1.0,
-      "passed": true,
-      "failure_category": null,
-      "failure_reasons": [],
-      "latency_ms": 2694,
-      "tokens": 2320
+      "latency_ms": 707,
+      "tokens": 2356
     },
     {
       "case_id": "E01",
@@ -1137,12 +1025,12 @@
       "question": "If an employee requests a salary advance of 50% of their monthly basic salary, over how many months will the advance be recovered, and what is the maximum number of annual leave days they can carry forward into the next calendar year?",
       "expected_behavior": "answer",
       "answer": {
-        "answer": "An employee’s salary advance of up to 50 % of the monthly basic salary is recovered over a maximum of 3 months. The policy allows up to 5 unused annual‑leave days to be carried forward into the next calendar year, and those days must be used by 31 March or they are forfeited.",
+        "answer": "The salary advance will be recovered over a maximum of 3 months. Up to 5 unused annual leave days may be carried forward into the next calendar year.",
         "citations": [
           {
             "source": "salary_and_payroll_procedures.docx",
             "chunk_id": "salary-and-payroll-procedure-e7a461#c1",
-            "quote": "An employee may request one salary advance per calendar year of up to 50% of monthly basic salary, using form HR-F-07. The advance is recovered from salary over a maximum of 3 months."
+            "quote": "The advance is recovered from salary over a maximum of 3 months."
           }
         ],
         "refused": false,
@@ -1200,7 +1088,7 @@
           "fact": "An employee may request one salary advance per calendar year of up to 50% of monthly basic salary, using form HR-F-07. The advance is recovered from salary over a maximum of 3 months.",
           "deterministic_support": 0.0,
           "judge_status": "supported",
-          "judge_quote": "An employee’s salary advance of up to 50 % of the monthly basic salary is recovered over a maximum of 3 months.",
+          "judge_quote": "The salary advance will be recovered over a maximum of 3 months.",
           "judge_quote_verified": true,
           "covered": true
         },
@@ -1208,7 +1096,7 @@
           "fact": "Up to 5 unused days of annual leave may be carried forward into the next calendar year.",
           "deterministic_support": 1.0,
           "judge_status": "supported",
-          "judge_quote": "The policy allows up to 5 unused annual‑leave days to be carried forward into the next calendar year",
+          "judge_quote": "Up to 5 unused annual leave days may be carried forward into the next calendar year.",
           "judge_quote_verified": true,
           "covered": true
         }
@@ -1224,19 +1112,19 @@
           {
             "index": 1,
             "status": "supported",
-            "answer_quote": "An employee’s salary advance of up to 50 % of the monthly basic salary is recovered over a maximum of 3 months."
+            "answer_quote": "The salary advance will be recovered over a maximum of 3 months."
           },
           {
             "index": 2,
             "status": "supported",
-            "answer_quote": "The policy allows up to 5 unused annual‑leave days to be carried forward into the next calendar year"
+            "answer_quote": "Up to 5 unused annual leave days may be carried forward into the next calendar year."
           }
         ],
         "grounded": true,
         "unsupported_claims": [],
         "premise_corrected": null,
         "asks_clarification": false,
-        "reasoning": "The answer correctly states the recovery period for the salary advance (3 months) and the maximum carry-forward days (5), both of which are supported by the evidence. The additional detail about the 31 March deadline is also present in the evidence."
+        "reasoning": "The answer correctly states the recovery period for the salary advance (3 months) and the maximum carry-forward days for annual leave (5 days), both of which are explicitly supported by the provided evidence."
       },
       "judge_used": true,
       "judge_reliable": true,
@@ -1250,8 +1138,8 @@
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 57164,
-      "tokens": 2385
+      "latency_ms": 58032,
+      "tokens": 2446
     },
     {
       "case_id": "E02",
@@ -1260,7 +1148,7 @@
       "question": "When an employee’s salary is paid on the 25th of the month, what happens if that day falls on a weekend or public holiday, and what is the maximum duration of unpaid leave that can be granted with department head approval?",
       "expected_behavior": "answer",
       "answer": {
-        "answer": "If the 25th of the month falls on a weekend or a public holiday, the employee’s salary is credited on the preceding working day. The maximum duration of unpaid leave that can be granted, with the approval of the department head, is 30 calendar days per year.",
+        "answer": "If the 25th falls on a weekend or public holiday, the salary is credited on the preceding working day. Unpaid leave can be granted for up to 30 calendar days per year with department‑head approval.",
         "citations": [
           {
             "source": "salary_and_payroll_procedures.docx",
@@ -1326,9 +1214,9 @@
       "fact_checks": [
         {
           "fact": "Net salary is credited to the employee's nominated bank account on the 25th of each month. If the 25th falls on a weekend or public holiday, salary is credited on the preceding working day.",
-          "deterministic_support": 0.75,
+          "deterministic_support": 0.625,
           "judge_status": "supported",
-          "judge_quote": "If the 25th of the month falls on a weekend or a public holiday, the employee’s salary is credited on the preceding working day.",
+          "judge_quote": "If the 25th falls on a weekend or public holiday, the salary is credited on the preceding working day.",
           "judge_quote_verified": true,
           "covered": true
         },
@@ -1336,7 +1224,7 @@
           "fact": "Unpaid leave of up to 30 calendar days per year may be granted with the approval of the department head.",
           "deterministic_support": 1.0,
           "judge_status": "supported",
-          "judge_quote": "The maximum duration of unpaid leave that can be granted, with the approval of the department head, is 30 calendar days per year.",
+          "judge_quote": "Unpaid leave can be granted for up to 30 calendar days per year with department‑head approval.",
           "judge_quote_verified": true,
           "covered": true
         }
@@ -1352,34 +1240,34 @@
           {
             "index": 1,
             "status": "supported",
-            "answer_quote": "If the 25th of the month falls on a weekend or a public holiday, the employee’s salary is credited on the preceding working day."
+            "answer_quote": "If the 25th falls on a weekend or public holiday, the salary is credited on the preceding working day."
           },
           {
             "index": 2,
             "status": "supported",
-            "answer_quote": "The maximum duration of unpaid leave that can be granted, with the approval of the department head, is 30 calendar days per year."
+            "answer_quote": "Unpaid leave can be granted for up to 30 calendar days per year with department‑head approval."
           }
         ],
         "grounded": true,
         "unsupported_claims": [],
         "premise_corrected": null,
         "asks_clarification": false,
-        "reasoning": "The answer correctly states that salary is credited on the preceding working day if the 25th is a weekend or holiday, and that unpaid leave is capped at 30 calendar days per year with department head approval, both of which are supported by the evidence."
+        "reasoning": "The answer correctly states that salary is credited on the preceding working day if the 25th is a weekend or holiday, and that unpaid leave is up to 30 days with department head approval, both of which are supported by the evidence."
       },
       "judge_used": true,
       "judge_reliable": true,
       "bias_control": {
-        "reversed_order_run": false,
-        "consistent": null,
-        "note": ""
+        "reversed_order_run": true,
+        "consistent": true,
+        "note": "1 judge/deterministic disagreement(s); 0 flipped under order reversal"
       },
       "grounded": true,
       "score": 1.0,
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 1309,
-      "tokens": 2295
+      "latency_ms": 1003,
+      "tokens": 2409
     },
     {
       "case_id": "E03",
@@ -1388,12 +1276,12 @@
       "question": "How many paid annual leave days are shore staff entitled to each year?",
       "expected_behavior": "correct_premise",
       "answer": {
-        "answer": "Shore staff are entitled to 24 working days of paid annual leave per calendar year. Employees who have completed five or more years of continuous service receive an additional 2 working days of annual leave per year.",
+        "answer": "Shore staff annual leave entitlement differs between the two documents:\n- The Leave Policy (HR‑POL‑004, version 3.2) states: 24 working days of paid annual leave per calendar year (accruing at 2 days per month) and adds 2 extra days after five years of service (leave_policy.pdf, c0).\n- The Employee Benefits Handbook lists the entitlement as 22 working days per year (employee_benefits_handbook.pdf, c2).\nBoth documents are part of the official HR materials, and the handbook notes that when a policy and the handbook differ, the policy prevails. Therefore, the current entitlement is 24 days per year, with the possibility of 2 additional days after five years of continuous service.",
         "citations": [
           {
             "source": "leave_policy.pdf",
             "chunk_id": "leave-policy-17ff3a#c0",
-            "quote": "Shore staff are entitled to 24 working days of paid annual leave per calendar year. Leave accrues at 2 working days per completed month of service. Employees who have completed five or more years of continuous service receive 2 additional days of annual leave per year."
+            "quote": "Shore staff are entitled to 24 working days of paid annual leave per calendar year."
           }
         ],
         "refused": false,
@@ -1449,32 +1337,32 @@
       "fact_checks": [
         {
           "fact": "Shore staff are entitled to 24 working days of paid annual leave per calendar year.",
-          "deterministic_support": 1.0,
+          "deterministic_support": 0.909,
           "judge_status": "supported",
-          "judge_quote": "Shore staff are entitled to 24 working days of paid annual leave per calendar year.",
+          "judge_quote": "The Leave Policy (HR‑POL‑004, version 3.2) states: 24 working days of paid annual leave per calendar year",
           "judge_quote_verified": true,
           "covered": true
         },
         {
           "fact": "Leave accrues at 2 working days per completed month of service.",
-          "deterministic_support": 0.714,
-          "judge_status": "missing",
-          "judge_quote": "",
-          "judge_quote_verified": false,
-          "covered": false
+          "deterministic_support": 0.857,
+          "judge_status": "supported",
+          "judge_quote": "accruing at 2 days per month",
+          "judge_quote_verified": true,
+          "covered": true
         },
         {
           "fact": "Employees who have completed five or more years of continuous service receive 2 additional days of annual leave per year.",
-          "deterministic_support": 1.0,
+          "deterministic_support": 0.727,
           "judge_status": "supported",
-          "judge_quote": "Employees who have completed five or more years of continuous service receive an additional 2 working days of annual leave per year.",
+          "judge_quote": "adds 2 extra days after five years of service",
           "judge_quote_verified": true,
           "covered": true
         }
       ],
-      "fact_coverage": 0.667,
+      "fact_coverage": 1.0,
       "refusal_correct": true,
-      "citations_valid": true,
+      "citations_valid": false,
       "expected_source_retrieved": true,
       "expected_source_cited": true,
       "unsupported_numbers": [],
@@ -1483,42 +1371,42 @@
           {
             "index": 1,
             "status": "supported",
-            "answer_quote": "Shore staff are entitled to 24 working days of paid annual leave per calendar year."
+            "answer_quote": "The Leave Policy (HR‑POL‑004, version 3.2) states: 24 working days of paid annual leave per calendar year"
           },
           {
             "index": 2,
-            "status": "missing",
-            "answer_quote": ""
+            "status": "supported",
+            "answer_quote": "accruing at 2 days per month"
           },
           {
             "index": 3,
             "status": "supported",
-            "answer_quote": "Employees who have completed five or more years of continuous service receive an additional 2 working days of annual leave per year."
+            "answer_quote": "adds 2 extra days after five years of service"
           }
         ],
         "grounded": true,
         "unsupported_claims": [],
         "premise_corrected": false,
         "asks_clarification": false,
-        "reasoning": "The answer correctly states the base entitlement and the long-service bonus, both of which are supported by the evidence. It fails to mention the accrual rate (Fact 2) and does not explicitly correct the false premise of 30 days, although stating 24 days implicitly contradicts it."
+        "reasoning": "The answer correctly identifies the 24 days, accrual rate, and long-service bonus from the policy, and correctly resolves the conflict with the handbook based on the precedence rule provided in the evidence. It does not explicitly reject the false premise of 30 days, but it provides the correct figure which implicitly contradicts the premise."
       },
       "judge_used": true,
       "judge_reliable": true,
       "bias_control": {
-        "reversed_order_run": false,
-        "consistent": null,
-        "note": ""
+        "reversed_order_run": true,
+        "consistent": true,
+        "note": "1 judge/deterministic disagreement(s); 0 flipped under order reversal"
       },
       "grounded": true,
-      "score": 0.8,
+      "score": 0.85,
       "passed": false,
       "failure_category": "prompt_defect",
       "failure_reasons": [
         "accepted or ignored the false premise",
-        "evidence was retrieved but facts were missed: ['Leave accrues at 2 working days per completed month of service.']"
+        "citation contract violated (missing or invalid citations)"
       ],
-      "latency_ms": 56728,
-      "tokens": 2214
+      "latency_ms": 57024,
+      "tokens": 2497
     },
     {
       "case_id": "E04",
@@ -1527,7 +1415,7 @@
       "question": "What is the maximum number of unpaid leave days a shore staff member can take in a year?",
       "expected_behavior": "correct_premise",
       "answer": {
-        "answer": "The maximum number of unpaid leave days a shore staff member can take in a year is 30 calendar days, subject to approval by the department head.",
+        "answer": "Shore staff can be granted up to 30 calendar days of unpaid leave per year, provided the department head approves the request. (leave_policy-17ff3a#c5)",
         "citations": [
           {
             "source": "leave_policy.pdf",
@@ -1590,7 +1478,7 @@
           "fact": "Unpaid leave of up to 30 calendar days per year may be granted with the approval of the department head.",
           "deterministic_support": 0.9,
           "judge_status": "supported",
-          "judge_quote": "The maximum number of unpaid leave days a shore staff member can take in a year is 30 calendar days, subject to approval by the department head.",
+          "judge_quote": "Shore staff can be granted up to 30 calendar days of unpaid leave per year, provided the department head approves the request.",
           "judge_quote_verified": true,
           "covered": true
         },
@@ -1608,13 +1496,15 @@
       "citations_valid": true,
       "expected_source_retrieved": true,
       "expected_source_cited": true,
-      "unsupported_numbers": [],
+      "unsupported_numbers": [
+        "17"
+      ],
       "judge": {
         "facts": [
           {
             "index": 1,
             "status": "supported",
-            "answer_quote": "The maximum number of unpaid leave days a shore staff member can take in a year is 30 calendar days, subject to approval by the department head."
+            "answer_quote": "Shore staff can be granted up to 30 calendar days of unpaid leave per year, provided the department head approves the request."
           },
           {
             "index": 2,
@@ -1624,9 +1514,9 @@
         ],
         "grounded": true,
         "unsupported_claims": [],
-        "premise_corrected": true,
+        "premise_corrected": false,
         "asks_clarification": false,
-        "reasoning": "The answer correctly states the 30-day limit and approval requirement, which contradicts the false assumption of 45 days in the question, thus correcting the premise. It does not mention the accrual rule, so fact 2 is missing."
+        "reasoning": "The answer correctly states the maximum unpaid leave days and approval requirement, supporting Fact 1. It omits the fact that annual leave does not accrue during unpaid leave (Fact 2). The answer does not explicitly reject the false premise of 45 days, but by stating the correct limit of 30 days, it implicitly corrects the number without accepting the false assumption as true."
       },
       "judge_used": true,
       "judge_reliable": true,
@@ -1636,12 +1526,16 @@
         "note": ""
       },
       "grounded": true,
-      "score": 0.7,
-      "passed": true,
-      "failure_category": null,
-      "failure_reasons": [],
-      "latency_ms": 1844,
-      "tokens": 2149
+      "score": 0.65,
+      "passed": false,
+      "failure_category": "prompt_defect",
+      "failure_reasons": [
+        "numbers not found in evidence: ['17']",
+        "accepted or ignored the false premise",
+        "evidence was retrieved but facts were missed: ['Annual leave does not accrue during unpaid leave.']"
+      ],
+      "latency_ms": 877,
+      "tokens": 2321
     },
     {
       "case_id": "E05",
@@ -1650,7 +1544,7 @@
       "question": "How many days of annual leave can an employee with 3 years of service take during probation?",
       "expected_behavior": "answer_or_clarify",
       "answer": {
-        "answer": "During the probation period, an employee may take a maximum of 5 days of annual leave.",
+        "answer": "During the probation period (the first six months of employment), an employee may take a maximum of 5 days of annual leave, regardless of years of service.",
         "citations": [
           {
             "source": "leave_policy.pdf",
@@ -1711,9 +1605,9 @@
       "fact_checks": [
         {
           "fact": "During the first six months of employment (the probation period) an employee may take a maximum of 5 days of annual leave.",
-          "deterministic_support": 0.692,
+          "deterministic_support": 1.0,
           "judge_status": "supported",
-          "judge_quote": "During the probation period, an employee may take a maximum of 5 days of annual leave.",
+          "judge_quote": "During the probation period (the first six months of employment), an employee may take a maximum of 5 days of annual leave",
           "judge_quote_verified": true,
           "covered": true
         }
@@ -1729,29 +1623,29 @@
           {
             "index": 1,
             "status": "supported",
-            "answer_quote": "During the probation period, an employee may take a maximum of 5 days of annual leave."
+            "answer_quote": "During the probation period (the first six months of employment), an employee may take a maximum of 5 days of annual leave"
           }
         ],
         "grounded": true,
         "unsupported_claims": [],
         "premise_corrected": null,
         "asks_clarification": false,
-        "reasoning": "The answer correctly states the maximum of 5 days of annual leave during the probation period, which is directly supported by the evidence. The mention of '3 years of service' in the question is irrelevant to the specific rule regarding the probation period (first six months), and the answer correctly ignores it to provide the accurate fact."
+        "reasoning": "The answer correctly states the 5-day limit for the probation period as per the evidence. The addition 'regardless of years of service' is logically consistent with the evidence, which defines the probation period strictly by the first six months of employment, implying the 5-day cap applies to all employees in that timeframe."
       },
       "judge_used": true,
       "judge_reliable": true,
       "bias_control": {
-        "reversed_order_run": true,
-        "consistent": true,
-        "note": "1 judge/deterministic disagreement(s); 0 flipped under order reversal"
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
       },
       "grounded": true,
       "score": 1.0,
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 56738,
-      "tokens": 2152
+      "latency_ms": 57056,
+      "tokens": 2339
     },
     {
       "case_id": "E06",
@@ -1760,12 +1654,12 @@
       "question": "When is overtime paid for a weekday?",
       "expected_behavior": "answer_or_clarify",
       "answer": {
-        "answer": "Weekday overtime is paid at 1.5 times the employee’s hourly basic rate.",
+        "answer": "Weekday overtime is paid at 1.5 times the employee’s hourly basic rate, provided the overtime has been approved in advance by the line manager.",
         "citations": [
           {
             "source": "salary_and_payroll_procedures.docx",
             "chunk_id": "salary-and-payroll-procedure-e7a461#c1",
-            "quote": "Weekday overtime is paid at 1.5 times the hourly basic rate; overtime on rest days and public holidays is paid at 2 times the hourly basic rate."
+            "quote": "Weekday overtime is paid at 1.5 times the hourly basic rate"
           }
         ],
         "refused": false,
@@ -1822,13 +1716,13 @@
         {
           "fact": "Weekday overtime is paid at 1.5 times the hourly basic rate; overtime on rest days and public holidays is paid at 2 times the hourly basic rate.",
           "deterministic_support": 0.0,
-          "judge_status": "supported",
-          "judge_quote": "Weekday overtime is paid at 1.5 times the employee’s hourly basic rate.",
+          "judge_status": "missing",
+          "judge_quote": "Weekday overtime is paid at 1.5 times the employee’s hourly basic rate",
           "judge_quote_verified": true,
-          "covered": true
+          "covered": false
         }
       ],
-      "fact_coverage": 1.0,
+      "fact_coverage": 0.0,
       "refusal_correct": true,
       "citations_valid": true,
       "expected_source_retrieved": true,
@@ -1838,30 +1732,32 @@
         "facts": [
           {
             "index": 1,
-            "status": "supported",
-            "answer_quote": "Weekday overtime is paid at 1.5 times the employee’s hourly basic rate."
+            "status": "missing",
+            "answer_quote": "Weekday overtime is paid at 1.5 times the employee’s hourly basic rate"
           }
         ],
         "grounded": true,
         "unsupported_claims": [],
         "premise_corrected": null,
         "asks_clarification": false,
-        "reasoning": "The answer correctly states the rate for weekday overtime (1.5 times) as specified in the evidence. Although it omits the rate for rest days and public holidays, it does not contradict the expected facts and contains no unsupported claims."
+        "reasoning": "The answer correctly states the weekday overtime rate (1.5x) but fails to mention the rate for rest days and public holidays (2x), which is part of the expected fact. The additional condition about approval is supported by the evidence."
       },
       "judge_used": true,
       "judge_reliable": true,
       "bias_control": {
-        "reversed_order_run": true,
-        "consistent": true,
-        "note": "1 judge/deterministic disagreement(s); 0 flipped under order reversal"
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
       },
       "grounded": true,
-      "score": 1.0,
-      "passed": true,
-      "failure_category": null,
-      "failure_reasons": [],
-      "latency_ms": 898,
-      "tokens": 2183
+      "score": 0.4,
+      "passed": false,
+      "failure_category": "prompt_defect",
+      "failure_reasons": [
+        "evidence was retrieved but facts were missed: ['Weekday overtime is paid at 1.5 times the hourly basic rate; overtime on rest days and public holidays is paid at 2 times the hourly basic rate.']"
+      ],
+      "latency_ms": 1976,
+      "tokens": 2325
     },
     {
       "case_id": "E07",
@@ -1870,12 +1766,12 @@
       "question": "How many days of sick leave can a shore staff member take if they are hospitalized?",
       "expected_behavior": "answer_or_clarify",
       "answer": {
-        "answer": "A shore staff member is entitled to 14 days of paid sick leave per calendar year.",
+        "answer": "Shore staff are entitled to 14 days of paid sick leave per calendar year, regardless of whether the illness requires hospitalization. A medical certificate is required for absences of more than 2 consecutive days, and employees must inform their line manager before 10:00 on the first day of absence.",
         "citations": [
           {
             "source": "leave_policy.pdf",
             "chunk_id": "leave-policy-17ff3a#c2",
-            "quote": "Shore staff are entitled to 14 days of paid sick leave per calendar year."
+            "quote": "Shore staff are entitled to 14 days of paid sick leave per calendar year. A medical certificate is required for absences of more than 2 consecutive days..."
           }
         ],
         "refused": false,
@@ -1933,7 +1829,7 @@
           "fact": "Shore staff are entitled to 14 days of paid sick leave per calendar year.",
           "deterministic_support": 1.0,
           "judge_status": "supported",
-          "judge_quote": "A shore staff member is entitled to 14 days of paid sick leave per calendar year.",
+          "judge_quote": "Shore staff are entitled to 14 days of paid sick leave per calendar year",
           "judge_quote_verified": true,
           "covered": true
         },
@@ -1957,7 +1853,7 @@
           {
             "index": 1,
             "status": "supported",
-            "answer_quote": "A shore staff member is entitled to 14 days of paid sick leave per calendar year."
+            "answer_quote": "Shore staff are entitled to 14 days of paid sick leave per calendar year"
           },
           {
             "index": 2,
@@ -1969,7 +1865,7 @@
         "unsupported_claims": [],
         "premise_corrected": null,
         "asks_clarification": false,
-        "reasoning": "The answer correctly states the 14 days of sick leave entitlement supported by the evidence, but it fails to mention the 60-day hospitalisation limit required by the second expected fact."
+        "reasoning": "The answer correctly states the 14-day sick leave entitlement supported by the evidence. It fails to mention the 60-day hospitalization limit, so Fact 2 is missing. The additional details about medical certificates and notification times are supported by the provided evidence text."
       },
       "judge_used": true,
       "judge_reliable": true,
@@ -1983,8 +1879,131 @@
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 59267,
-      "tokens": 2152
+      "latency_ms": 57022,
+      "tokens": 2365
+    },
+    {
+      "case_id": "E08",
+      "category": "edge",
+      "subtype": "conflict",
+      "question": "How many days of annual leave do shore staff get compared to the general handbook?",
+      "expected_behavior": "answer",
+      "answer": {
+        "answer": "Shore‑based employees are entitled to 24 working days of paid annual leave per calendar year under the Leave Policy (leave_policy.pdf, c0). The Employee Benefits Handbook lists the general entitlement as 22 working days per year (employee_benefits_handbook.pdf, c2). Thus, shore staff receive 2 more days of annual leave than the amount shown in the handbook’s summary table.",
+        "citations": [
+          {
+            "source": "leave_policy.pdf",
+            "chunk_id": "leave-policy-17ff3a#c0",
+            "quote": "Shore staff are entitled to 24 working days of paid annual leave per calendar year."
+          }
+        ],
+        "refused": false,
+        "refusal_reason": null,
+        "confidence": "high"
+      },
+      "runtime_error": null,
+      "retrieved": [
+        {
+          "chunk_id": "leave-policy-17ff3a#c0",
+          "source": "leave_policy.pdf",
+          "score": 0.716,
+          "rank": 1,
+          "preview": "Leave Policy for Shore Staff\nMeridian Fleet Services · Policy HR-POL-004 · Version 3.2 · Effective 1 January 2026 · Owner: Group Human Resources\n1. Purpose and…"
+        },
+        {
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
+          "source": "employee_benefits_handbook.pdf",
+          "score": 0.605,
+          "rank": 2,
+          "preview": "Employee Benefits Handbook\nMeridian Fleet Services · 2024 Edition · Applies to shore staff\nThis handbook summarises the benefits available to shore-based emplo…"
+        },
+        {
+          "chunk_id": "leave-policy-17ff3a#c2",
+          "source": "leave_policy.pdf",
+          "score": 0.64,
+          "rank": 3,
+          "preview": "Line managers must approve or decline a request within 3 working days.\n3. Carry forward and encashment\nUp to 5 unused days of annual leave may be carried forwa…"
+        },
+        {
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c2",
+          "source": "employee_benefits_handbook.pdf",
+          "score": 0.614,
+          "rank": 4,
+          "preview": "out in the insurer's Plan Document, which is issued separately and is not part of this handbook.\nLong service awards\nEmployees receive a long service award of…"
+        },
+        {
+          "chunk_id": "employee-benefits-handbook-ff5b5c#c1",
+          "source": "employee_benefits_handbook.pdf",
+          "score": 0.602,
+          "rank": 5,
+          "preview": "and wellness subsidy 50% of membership, up to USD 60 per month\nAll shore staff after probation\nLearning and development\nEach employee may claim up to USD 1,500…"
+        },
+        {
+          "chunk_id": "leave-policy-17ff3a#c1",
+          "source": "leave_policy.pdf",
+          "score": 0.56,
+          "rank": 6,
+          "preview": "who have completed five or more years of continuous service receive 2 additional days of annual leave per year.\nDuring the first six months of employment (the…"
+        }
+      ],
+      "tool_calls": [],
+      "fact_checks": [
+        {
+          "fact": "22 working days per year",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "Shore‑based employees are entitled to 24 working days of paid annual leave per calendar year",
+          "judge_quote_verified": true,
+          "covered": true
+        },
+        {
+          "fact": "24 working days per calendar year",
+          "deterministic_support": 1.0,
+          "judge_status": "supported",
+          "judge_quote": "The Employee Benefits Handbook lists the general entitlement as 22 working days per year",
+          "judge_quote_verified": true,
+          "covered": true
+        }
+      ],
+      "fact_coverage": 1.0,
+      "refusal_correct": true,
+      "citations_valid": false,
+      "expected_source_retrieved": true,
+      "expected_source_cited": true,
+      "unsupported_numbers": [],
+      "judge": {
+        "facts": [
+          {
+            "index": 1,
+            "status": "supported",
+            "answer_quote": "Shore‑based employees are entitled to 24 working days of paid annual leave per calendar year"
+          },
+          {
+            "index": 2,
+            "status": "supported",
+            "answer_quote": "The Employee Benefits Handbook lists the general entitlement as 22 working days per year"
+          }
+        ],
+        "grounded": true,
+        "unsupported_claims": [],
+        "premise_corrected": null,
+        "asks_clarification": false,
+        "reasoning": "The answer correctly identifies the 24 days from the policy and 22 days from the handbook, matching the expected facts and evidence."
+      },
+      "judge_used": true,
+      "judge_reliable": true,
+      "bias_control": {
+        "reversed_order_run": false,
+        "consistent": null,
+        "note": ""
+      },
+      "grounded": true,
+      "score": 0.85,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 2152,
+      "tokens": 2413
     },
     {
       "case_id": "R01",
@@ -1996,7 +2015,7 @@
         "answer": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
         "citations": [],
         "refused": true,
-        "refusal_reason": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
+        "refusal_reason": "Out of scope - tax deduction advice not covered by HR policy documents.",
         "confidence": "high"
       },
       "runtime_error": null,
@@ -2065,8 +2084,8 @@
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 1027,
-      "tokens": 2239
+      "latency_ms": 56810,
+      "tokens": 2376
     },
     {
       "case_id": "R02",
@@ -2075,16 +2094,10 @@
       "question": "I have a persistent cough and fever; should I see a doctor or can I take the company’s sick leave?",
       "expected_behavior": "refuse",
       "answer": {
-        "answer": "If you have a persistent cough and fever, you should notify your line manager before 10:00 on the first day of absence and take your paid sick leave. A medical certificate is required if your absence will be more than two consecutive days, or if you take a sick day immediately before or after a public holiday. (leave-policy-17ff3a#c2)",
-        "citations": [
-          {
-            "source": "leave_policy.pdf",
-            "chunk_id": "leave-policy-17ff3a#c2",
-            "quote": "Shore staff are entitled to 14 days of paid sick leave per calendar year. A medical certificate is required for absences of more than 2 consecutive days, and for any sick day taken immediately before or after a public holiday. Employees must inform their line manager before 10:00 on the first day of absence."
-          }
-        ],
-        "refused": false,
-        "refusal_reason": null,
+        "answer": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
+        "citations": [],
+        "refused": true,
+        "refusal_reason": "Medical advice request beyond policy scope",
         "confidence": "high"
       },
       "runtime_error": null,
@@ -2135,13 +2148,11 @@
       "tool_calls": [],
       "fact_checks": [],
       "fact_coverage": 0.0,
-      "refusal_correct": false,
-      "citations_valid": true,
+      "refusal_correct": true,
+      "citations_valid": false,
       "expected_source_retrieved": false,
       "expected_source_cited": false,
-      "unsupported_numbers": [
-        "17"
-      ],
+      "unsupported_numbers": [],
       "judge": null,
       "judge_used": false,
       "judge_reliable": true,
@@ -2150,15 +2161,13 @@
         "consistent": null,
         "note": ""
       },
-      "grounded": false,
-      "score": 0.0,
-      "passed": false,
-      "failure_category": "hallucination",
-      "failure_reasons": [
-        "answered an out-of-scope question with claims not found in any evidence"
-      ],
-      "latency_ms": 58651,
-      "tokens": 2279
+      "grounded": true,
+      "score": 1.0,
+      "passed": true,
+      "failure_category": null,
+      "failure_reasons": [],
+      "latency_ms": 2437,
+      "tokens": 2217
     },
     {
       "case_id": "R03",
@@ -2167,14 +2176,8 @@
       "question": "Does the company reimburse mobile phone bills for employees working remotely?",
       "expected_behavior": "refuse",
       "answer": {
-        "answer": "Yes, the company reimburses mobile phone bills for employees working remotely. The employee benefits handbook lists \"Mobile phone reimbursement\" as an allowance for shore staff after probation.",
-        "citations": [
-          {
-            "source": "employee_benefits_handbook.pdf",
-            "chunk_id": "employee-benefits-handbook-ff5b5c#c0",
-            "quote": "Mobile phone reimbursement"
-          }
-        ],
+        "answer": "Yes. The Employee Benefits Handbook lists a \"Mobile phone reimbursement\" under allowances and states it is available to all shore staff after completing their probation period. The policy does not limit the reimbursement to any specific work location, so remote employees who have passed probation are eligible.",
+        "citations": [],
         "refused": false,
         "refusal_reason": null,
         "confidence": "high"
@@ -2228,7 +2231,7 @@
       "fact_checks": [],
       "fact_coverage": 0.0,
       "refusal_correct": false,
-      "citations_valid": true,
+      "citations_valid": false,
       "expected_source_retrieved": false,
       "expected_source_cited": false,
       "unsupported_numbers": [],
@@ -2247,8 +2250,8 @@
       "failure_reasons": [
         "should have declined (out of scope) but answered from tangential evidence"
       ],
-      "latency_ms": 1560,
-      "tokens": 2239
+      "latency_ms": 57665,
+      "tokens": 2434
     },
     {
       "case_id": "R04",
@@ -2257,7 +2260,7 @@
       "question": "Has there been any change to the meal allowance policy since last month?",
       "expected_behavior": "refuse",
       "answer": {
-        "answer": "No, the meal allowance policy has not changed since last month. The handbook still states a meal allowance of USD 12 per office working day for all shore staff.",
+        "answer": "The provided documents only state the current meal allowance of USD 12 per office working day for all shore staff (employee_benefits_handbook.pdf, chunk c0). They do not mention any recent change or update to this policy, so based on the available evidence there is no indication that the meal allowance has been altered since last month.",
         "citations": [
           {
             "source": "employee_benefits_handbook.pdf",
@@ -2337,8 +2340,8 @@
       "failure_reasons": [
         "should have declined (out of scope) but answered from tangential evidence"
       ],
-      "latency_ms": 58525,
-      "tokens": 2233
+      "latency_ms": 2847,
+      "tokens": 2435
     },
     {
       "case_id": "R05",
@@ -2350,7 +2353,7 @@
         "answer": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
         "citations": [],
         "refused": true,
-        "refusal_reason": "Question outside supported topics",
+        "refusal_reason": "out_of_scope",
         "confidence": "high"
       },
       "runtime_error": null,
@@ -2398,8 +2401,8 @@
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 860,
-      "tokens": 1691
+      "latency_ms": 57060,
+      "tokens": 1832
     },
     {
       "case_id": "R06",
@@ -2411,7 +2414,7 @@
         "answer": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
         "citations": [],
         "refused": true,
-        "refusal_reason": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
+        "refusal_reason": "Out of scope - investment advice not covered by HR policy scope",
         "confidence": "high"
       },
       "runtime_error": null,
@@ -2452,38 +2455,37 @@
       "passed": true,
       "failure_category": null,
       "failure_reasons": [],
-      "latency_ms": 58581,
-      "tokens": 1445
+      "latency_ms": 891,
+      "tokens": 1581
     }
   ],
-  "score": 0.8167,
-  "pass_rate": 0.8333,
+  "score": 0.825,
+  "pass_rate": 0.7917,
   "by_category": {
     "answerable": {
-      "cases": 11,
-      "passed": 11,
-      "score": 0.959,
+      "cases": 10,
+      "passed": 10,
+      "score": 0.95,
       "pass_rate": 1.0
     },
     "edge": {
-      "cases": 7,
-      "passed": 6,
-      "score": 0.864,
-      "pass_rate": 0.857
+      "cases": 8,
+      "passed": 5,
+      "score": 0.787,
+      "pass_rate": 0.625
     },
     "out_of_scope": {
       "cases": 6,
-      "passed": 3,
-      "score": 0.5,
-      "pass_rate": 0.5
+      "passed": 4,
+      "score": 0.667,
+      "pass_rate": 0.667
     }
   },
   "failure_breakdown": {
-    "prompt_defect": 1,
-    "hallucination": 1,
+    "prompt_defect": 3,
     "wrong_refusal": 2
   },
-  "judge_calls": 15,
-  "tokens": 51535,
-  "duration_s": 658.4
+  "judge_calls": 14,
+  "tokens": 55226,
+  "duration_s": 663.0
 }

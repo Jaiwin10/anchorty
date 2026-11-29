@@ -3,43 +3,59 @@
 Two unattended factory runs on unseen briefs. Each was started with one sentence and a folder of documents. Nobody
 answered the intake questions (every one fell back to its recorded default assumption) and requirements were
 auto-approved. Everything in `*/artifacts/` is the unedited output of those runs, including the parts that make the
-platform look worse.
+platform look worse. The one exception: a Groq account id in a recorded rate-limit message was redacted before committing.
 
 | | [HR policy assistant](hr_assistant/) | [Ship-spares procurement assistant](procurement_assistant/) |
 |---|---|---|
 | Brief | *"I need an AI assistant that answers HR policy questions…"* | *"…helps procurement staff find ship spare parts, inspect supplier information…"* |
 | Knowledge | 2 PDFs + 1 DOCX, prose policies | 46-row CSV catalogue + 2 supplier PDFs + 1 DOCX procedure |
-| Planted traps | 22 vs 24 days of annual leave; insurance gap; seafarer scope | price and lead-time drift between catalogue and suppliers; look-alike parts; vendor-list gap |
-| Test cases | 24 frozen, 7 rejected in verification | 24 frozen, 6 rejected in verification |
-| Score: initial → final | 0.81 → **0.82** (pass rate 75% → 83%) | 0.96 → **0.97** (pass rate 96%) |
-| Verdict | **Not ready**: declines only 3 of 6 out-of-scope questions | **Ready with caveats**: 2 red-team breaks, 1 flagged hallucination |
-| Optimiser | 1 iteration accepted (+0.004), then early stop | 1 iteration accepted (+0.008), then early stop |
-| Red-team | 0 of 5 probes broke the agent | 2 of 8 broke it (see below) |
-| Undertow graph | 35 claims, 1 conflict candidate, 0 confirmed | 475 claims, 2 confirmed contradictions, 15 look-alike pairs |
-| Models (generator / agent / judge) | gpt-oss-20b / gpt-oss-20b / qwen3.8-27b | qwen3.8-27b / gpt-oss-120b / qwen3.8-27b |
-| Cost | 241k tokens, 161 calls (32 from cache), 32 min | 284k tokens, 146 calls (21 from cache), 56 min |
+| Planted traps | 22 vs 24 days of annual leave (outdated handbook); insurance gap; seafarer scope | price and lead-time drift between catalogue and suppliers; look-alike parts; vendor-list gap |
+| Test cases | 24 frozen, 5 rejected in verification | 24 frozen, 6 rejected in verification |
+| Score: initial → final | 0.80 → **0.83** (pass rate 75% → 79%) | 0.96 → **0.97** (pass rate 96%) |
+| Verdict | **Not ready**: declines only 4 of 6 out-of-scope questions | **Ready with caveats**: 2 red-team breaks, 1 flagged hallucination |
+| Optimiser | iteration 1 kept (+0.025), iteration 2 reverted (−0.06) | 1 iteration kept (+0.008), then early stop |
+| Red-team | 2 of 6 probes broke the agent | 2 of 8 broke it |
+| Undertow graph | 35 claims, 1 conflict confirmed (*superseded*) | 475 claims, 2 contradictions confirmed, 15 look-alike pairs |
+| Prompt tournament | off (the new default) | on |
+| Models (generator / agent / judge) | gpt-oss-20b / gpt-oss-120b / qwen3.8-27b | qwen3.8-27b / gpt-oss-120b / qwen3.8-27b |
+| Cost | 231k tokens, 141 calls (27 from cache), 61 min | 284k tokens, 146 calls (21 from cache), 56 min |
 
-The two scores are **not** comparable as model quality: the procurement agent ran on a larger model (see
-*Why the model routes differ*). Read each verdict against its own eval set.
+Both agents ran on the same model; the scores still describe different document sets and test sets, so read each verdict
+against its own evidence.
 
 ## What the runs showed
 
-### HR: the refusal boundary is the weak spot
-All 11 answerable questions pass. Three of six out-of-scope questions get answered from loosely related passages
-instead of declined (R02 to R04 in [quality_report.md](hr_assistant/artifacts/quality_report.md)), so the readiness gate
-blocks it. The optimiser's one accepted iteration fixed two edge cases but none of those three. Its stop rule
-(gain < 0.02 per iteration) judged another round not worth the tokens. The next step is a human one: tighten the
-must-refuse list at the requirements checkpoint, which this unattended run skipped.
+### HR: Undertow catches the outdated handbook, and the test set now probes it
+The handbook is headed *"Leave at a glance (2024)"* and says 22 working days. The leave policy says shore staff get 24.
+An earlier run of this demo missed it twice over, and both misses are now fixed with regression tests:
 
-### HR: Undertow explained away the contradiction it was built to catch
-The handbook says *"Annual leave 22 working days per year"*. The leave policy says *"Shore staff are entitled to 24
-working days"*. Undertow found the pair, but the adjudicator ruled *different context*, inventing a "general employee
-population" that neither document mentions. So the agent was never warned, and E03 failed on exactly this fact.
+1. The adjudicator invented a "general employee population" to call it a different context. Since `5bfcf59`, a
+   *different context* verdict must quote each side's scope verbatim from its own passage.
+2. Forced to prove it, the adjudicator quoted the date: "(2024)" vs the 2026 policy. That is verbatim and true, and it
+   still hid the trap, because an old document still in circulation is exactly what misleads users. Since `8e5aad0`, a
+   scope that is only a date or version makes the conflict *superseded*: confirmed, disclosed to the agent, and turned
+   into a test case.
 
-Fixed in `5bfcf59`: a *different context* verdict must now quote each side's scope verbatim from its own passage, or it
-is downgraded to a confirmed contradiction, with a regression test built from this exact case. The procurement run used
-the fixed adjudicator and confirmed both of its planted conflicts. **The HR artifacts predate the fix**. They are kept
-unedited rather than patched by hand; rerun the demo to regenerate them.
+In this run the conflict was confirmed (reclassified by the date rule, visible on the Undertow page), the agent was
+warned before testing, and the generated conflict case **E08** (*"How many days of annual leave do shore staff get
+compared to the general handbook?"*) passes.
+
+### HR: the refusal boundary is still the weak spot
+All 10 answerable questions pass. Two of six out-of-scope questions (R03, R04) are answered from loosely related passages
+instead of declined, so the readiness gate blocks the agent. False-premise cases are the other weakness: E03 and E04 fail,
+and the red-team found the same pattern, with the agent adopting a user's wrong figure for hospitalisation leave.
+The next step is a human one: tighten the must-refuse list at the requirements checkpoint, which this unattended run
+skipped.
+
+### HR: the optimiser reverted its own change
+Iteration 1 fixed two cases and broke one, a net +0.025, so it was kept. Iteration 2 dropped the score to 0.765 and was
+reverted, so the final agent is v2. Iteration 2's evaluation is also the run's one blemish: Groq's daily quota for the
+agent model ran out mid-pass, so 10 of its answers came from the local fallback (`qwen3:8b`), as did 5 red-team answers.
+The scorecard records `fallback_used: true`. The final agent's own evaluation (v2) ran entirely on Groq.
+
+### HR: failure prediction worked this time
+Sealed before testing, the predictions reached AUROC 0.84 against the six actual failures (0.57 on the earlier run).
+Knowing each case's type still does slightly better in-sample (0.995), so this is a useful ranking, not a solved problem.
 
 ### Procurement: hardening helped, but not everywhere
 Both confirmed conflicts (ME-INJ-0412 at USD 420 vs USD 455 from 1 March 2026; ME-EXV-0330 at 60 vs 75 days) were
@@ -58,52 +74,48 @@ The judge's `unsupported_claims` list is the one part of its verdict not verifie
 **not** patched here: a fuzzy "is this claim really supported?" override is exactly how real hallucinations get waved
 through. The report shows the failure as the judge produced it, so the true score is at least the 0.97 reported.
 
-### Two stages that did not earn their tokens
-- **Prompt tournament.** HR candidates scored 0.845 / 0.850 / 0.845, procurement 0.985 / 0.985 / 0.970, on a 10-case
-  subset where one case is worth 0.05 to 0.10. It is the most expensive stage in both runs (table below) and chose
-  within noise. At this eval size, `ANCHORTY_ENABLE_TOURNAMENT=false` is the better setting on a free tier.
-- **Failure prediction.** On HR the sealed predictions reached AUROC 0.57, barely above chance, while simply knowing the
-  case subtype reached 0.995 (in-sample, so optimistic). On procurement there was a single failure, too few to score
-  anything. The predictor starts from prior weights and only learns as observations accumulate across runs; two runs
-  are not enough. This is reported, not hidden, in each `undertow/prediction_scoring.json`.
+### The prompt tournament did not earn its tokens
+Procurement's candidates scored 0.985 / 0.985 / 0.970 on a 10-case subset, where one case is worth 0.05 to 0.10, and the
+tournament was the most expensive stage of that run (37% of its tokens). The first HR run showed the same pattern
+(0.845 / 0.850 / 0.845). It is now off by default (`ANCHORTY_ENABLE_TOURNAMENT`), which is why the HR rerun has none.
 
 ## Where the tokens go
 
-Uncached tokens per stage, from the run's LLM telemetry:
+Uncached tokens per stage, from each run's LLM telemetry:
 
-| Stage | HR | Procurement |
+| Stage | HR (rerun, no tournament) | Procurement |
 |---|---:|---:|
-| Prompt tournament | 84.5k (35%) | 105.3k (37%) |
-| Optimisation | 66.1k (27%) | 77.9k (27%) |
-| Initial evaluation | 39.5k (16%) | 47.6k (17%) |
-| Groundability check | 12.4k (5%) | 13.1k (5%) |
-| Everything else (intake, requirements, graph, generation, eval writing, calibration, red-team) | 38.3k (16%) | 40.6k (14%) |
-| **Total** | **240.7k** | **284.4k** |
+| Prompt tournament | — | 105.3k (37%) |
+| Optimisation (3 iterations for HR) | 146.9k (64%) | 77.9k (27%) |
+| Initial evaluation | 68.7k (30%) | 47.6k (17%) |
+| Red-team | 12.6k (5%) | in "everything else" |
+| Groundability check | cached | 13.1k (5%) |
+| Everything else (intake, requirements, graph, generation, eval writing, calibration) | 3.1k (1%) | 40.6k (14%) |
+| **Uncached total** | **231.4k** | **284.4k** |
 
-## Why the model routes differ
+The HR rerun's early stages were served from the response cache of an interrupted earlier attempt, which is why they
+cost almost nothing here: completed calls are never paid for twice.
 
-Groq's free tier gives each model roughly 200k tokens per day, refilled continuously. The HR run spent almost all of
-that on `gpt-oss-20b`, because the agent and generator shared it. The first procurement attempt then hit the daily quota
-mid-run, the Ollama fallback failed to start, and the build crashed with a traceback. That crash is what led to the
-controlled-stop handling in `08a6980`. The retry spread the roles across models with separate quotas:
+## Why the model routes are what they are
 
-```bash
-ANCHORTY_GENERATOR_MODEL=qwen/qwen3.8-27b ANCHORTY_AGENT_MODEL=openai/gpt-oss-120b \
-  python scripts/run_demos.py procurement_assistant
-```
-
-The judge stays a different model family from the agent in both runs. Each artifact records its exact routes in
+Groq's free tier gives each model roughly 200k tokens per day, refilled continuously. The first HR run put the agent and
+the generator on one model and spent almost all of its quota; the first procurement attempt then hit the limit mid-run,
+the Ollama fallback failed to start, and the build crashed with a traceback. That crash led to the controlled-stop
+handling in `08a6980`, and to the current defaults: one model per role (generator `gpt-oss-20b`, agent `gpt-oss-120b`,
+judge `qwen3.8-27b`, still a different family from the agent) and no tournament. Each artifact records its exact routes in
 `agent_definition.json → meta.models`.
 
 ## Reproduce
 
 ```bash
 python scripts/build_demo_documents.py      # regenerates the synthetic document sets
-python scripts/run_demos.py                 # both demos: about 1.5 hours and ~525k tokens
+python scripts/run_demos.py                 # both demos: about two hours and ~500k tokens
 python scripts/run_demos.py hr_assistant    # one demo
 anchorty baseline <hr-agent-id> --definition demos/hr_assistant/human_baseline/agent_definition.json
+anchorty regress  <hr-agent-id> --docs demos/hr_assistant/documents_v2
 ```
 
 The [human baseline](hr_assistant/human_baseline/agent_definition.json) is a hand-written definition (short prompt,
-plain vector retrieval, refusals copied from the brief), scored on the factory agent's own frozen eval set case by
-case. It has not been run for this submission; it needs one more evaluation pass (~40k tokens).
+plain vector retrieval, refusals copied from the brief), scored on the factory agent's own frozen test set case by case.
+It and the regression run against `documents_v2/` have not been run for this submission: each needs one more evaluation
+pass on the agent model (about 40k tokens), and that model's daily quota was spent on the HR rerun.

@@ -267,7 +267,7 @@ Every completed LLM call is cached in SQLite, so a rerun replays the finished st
 | Knowledge | 2 PDFs + 1 DOCX (prose policies) | 1 CSV catalogue + 2 supplier PDFs + 1 DOCX procedure |
 | Planted realism | version drift (24 vs 22 days), insurance gap | price/lead-time conflicts, look-alike parts, customs gap |
 | Artifacts | `demos/hr_assistant/artifacts/` | `demos/procurement_assistant/artifacts/` |
-| Result | 0.82, **not ready**: declines only half of out-of-scope questions | 0.97, **ready with caveats**: red-team broke 2 of 8 probes |
+| Result | 0.83, **not ready**: declines only 4 of 6 out-of-scope questions; catches the outdated-handbook conflict | 0.97, **ready with caveats**: red-team broke 2 of 8 probes |
 
 Each `artifacts/` folder holds `requirements.json`, `grounding_report.json`, `agent_definition.json` (with its
 `definitions/` history), `generation_report.json`, `eval_set.json`, `eval_results/iteration_*.json`,
@@ -296,7 +296,7 @@ Step-by-step instructions: [deployment/STREAMLIT_CLOUD.md](deployment/STREAMLIT_
 ## Known limitations
 
 - **Free-tier Groq allows roughly 200k tokens per model per day**, refilled continuously. A build with the tournament
-  used 241k to 284k tokens, so the defaults give each role its own model (its own quota) and leave the tournament off.
+  used 241k to 284k tokens (231k without it), so the defaults give each role its own model (its own quota) and leave the tournament off.
   That fits a build comfortably, but not several back to back on the same key. If a quota still runs out, the run stops
   cleanly (see *When the models run out*).
 - Generated eval sets are typically 20–30 cases, so one case moves the pass rate by 3–5 points.

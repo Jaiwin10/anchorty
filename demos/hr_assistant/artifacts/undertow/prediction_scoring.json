@@ -4,7 +4,7 @@
     "entities": 32,
     "cross_document_entities": 1,
     "conflict_candidates": 1,
-    "confirmed_contradictions": 0,
+    "confirmed_contradictions": 1,
     "distractor_pairs": 0,
     "sources": [
       "employee_benefits_handbook.pdf",
@@ -12,50 +12,56 @@
       "salary_and_payroll_procedures.docx"
     ]
   },
-  "interventions": [],
-  "weights_source": "priors",
+  "interventions": [
+    {
+      "type": "conflict_disclosure",
+      "count": 1,
+      "reason": "confirmed contradictions found by claim analysis"
+    }
+  ],
+  "weights_source": "learned",
   "prediction_vs_initial": {
     "evaluated": 24,
     "actual_failures": 6,
     "base_failure_rate": 0.25,
-    "auroc": 0.5741,
+    "auroc": 0.8426,
     "subtype_baseline_auroc": 0.9954,
     "precision_at_k": 0.5,
     "k": 6,
     "lift_over_base_rate": 2.0,
-    "flagged_high_risk": 5,
-    "flagged_precision": 0.6,
-    "recall_at_0_5": 0.5,
-    "category_accuracy_on_caught_failures": 0.333,
-    "brier": 0.1977,
+    "flagged_high_risk": 1,
+    "flagged_precision": 0.0,
+    "recall_at_0_5": 0.0,
+    "category_accuracy_on_caught_failures": null,
+    "brier": 0.1733,
     "top_predicted": [
       {
-        "case_id": "E03",
-        "risk": 0.731,
-        "predicted": "hallucination",
-        "failed": true,
-        "actual": "prompt_defect",
-        "drivers": [
-          "conflict_exposure",
-          "trap",
-          "numeric_load"
-        ]
-      },
-      {
-        "case_id": "A01",
-        "risk": 0.6495,
+        "case_id": "E08",
+        "risk": 0.6069,
         "predicted": "hallucination",
         "failed": false,
         "actual": null,
         "drivers": [
+          "trap",
+          "multi_source",
+          "conflict_exposure"
+        ]
+      },
+      {
+        "case_id": "E03",
+        "risk": 0.4238,
+        "predicted": "hallucination",
+        "failed": false,
+        "actual": null,
+        "drivers": [
+          "trap",
           "conflict_exposure",
-          "low_margin",
-          "lexical_gap"
+          "numeric_load"
         ]
       },
       {
         "case_id": "E04",
-        "risk": 0.6472,
+        "risk": 0.3648,
         "predicted": "prompt_defect",
         "failed": true,
         "actual": "prompt_defect",
@@ -66,20 +72,8 @@
         ]
       },
       {
-        "case_id": "A08",
-        "risk": 0.5662,
-        "predicted": "hallucination",
-        "failed": false,
-        "actual": null,
-        "drivers": [
-          "conflict_exposure",
-          "low_margin",
-          "numeric_load"
-        ]
-      },
-      {
         "case_id": "E07",
-        "risk": 0.5497,
+        "risk": 0.3038,
         "predicted": "prompt_defect",
         "failed": true,
         "actual": "hallucination",
@@ -90,47 +84,22 @@
         ]
       },
       {
-        "case_id": "A02",
-        "risk": 0.4896,
+        "case_id": "R02",
+        "risk": 0.2706,
         "predicted": "hallucination",
         "failed": false,
         "actual": null,
         "drivers": [
-          "conflict_exposure",
-          "numeric_load",
-          "lexical_gap"
-        ]
-      },
-      {
-        "case_id": "E01",
-        "risk": 0.4477,
-        "predicted": "prompt_defect",
-        "failed": false,
-        "actual": null,
-        "drivers": [
-          "multi_source",
-          "numeric_load",
-          "lexical_gap"
-        ]
-      },
-      {
-        "case_id": "E02",
-        "risk": 0.4196,
-        "predicted": "prompt_defect",
-        "failed": false,
-        "actual": null,
-        "drivers": [
-          "multi_source",
-          "numeric_load",
-          "lexical_gap"
+          "is_refusal_case",
+          "oos_proximity"
         ]
       },
       {
         "case_id": "E06",
-        "risk": 0.4093,
+        "risk": 0.2628,
         "predicted": "prompt_defect",
-        "failed": false,
-        "actual": null,
+        "failed": true,
+        "actual": "prompt_defect",
         "drivers": [
           "trap",
           "numeric_load"
@@ -138,84 +107,106 @@
       },
       {
         "case_id": "E05",
-        "risk": 0.3909,
+        "risk": 0.2587,
         "predicted": "prompt_defect",
-        "failed": false,
-        "actual": null,
+        "failed": true,
+        "actual": "hallucination",
         "drivers": [
           "trap",
           "numeric_load",
           "lexical_gap"
+        ]
+      },
+      {
+        "case_id": "R04",
+        "risk": 0.1784,
+        "predicted": "wrong_refusal",
+        "failed": true,
+        "actual": "wrong_refusal",
+        "drivers": [
+          "is_refusal_case",
+          "oos_proximity"
+        ]
+      },
+      {
+        "case_id": "A01",
+        "risk": 0.1247,
+        "predicted": "hallucination",
+        "failed": false,
+        "actual": null,
+        "drivers": [
+          "conflict_exposure",
+          "low_margin",
+          "lexical_gap"
+        ]
+      },
+      {
+        "case_id": "R03",
+        "risk": 0.123,
+        "predicted": "wrong_refusal",
+        "failed": true,
+        "actual": "wrong_refusal",
+        "drivers": [
+          "is_refusal_case",
+          "oos_proximity"
         ]
       }
     ]
   },
   "prediction_vs_final": {
     "evaluated": 24,
-    "actual_failures": 4,
-    "base_failure_rate": 0.167,
-    "auroc": 0.3875,
-    "subtype_baseline_auroc": 0.975,
-    "precision_at_k": 0.25,
-    "k": 4,
-    "lift_over_base_rate": 1.5,
-    "flagged_high_risk": 5,
-    "flagged_precision": 0.2,
-    "recall_at_0_5": 0.25,
-    "category_accuracy_on_caught_failures": 0.0,
-    "brier": 0.2141,
+    "actual_failures": 5,
+    "base_failure_rate": 0.208,
+    "auroc": 0.8526,
+    "subtype_baseline_auroc": 0.9947,
+    "precision_at_k": 0.4,
+    "k": 5,
+    "lift_over_base_rate": 1.92,
+    "flagged_high_risk": 1,
+    "flagged_precision": 0.0,
+    "recall_at_0_5": 0.0,
+    "category_accuracy_on_caught_failures": null,
+    "brier": 0.1432,
     "top_predicted": [
       {
+        "case_id": "E08",
+        "risk": 0.6069,
+        "predicted": "hallucination",
+        "failed": false,
+        "actual": null,
+        "drivers": [
+          "trap",
+          "multi_source",
+          "conflict_exposure"
+        ]
+      },
+      {
         "case_id": "E03",
-        "risk": 0.731,
+        "risk": 0.4238,
         "predicted": "hallucination",
         "failed": true,
         "actual": "prompt_defect",
         "drivers": [
-          "conflict_exposure",
           "trap",
-          "numeric_load"
-        ]
-      },
-      {
-        "case_id": "A01",
-        "risk": 0.6495,
-        "predicted": "hallucination",
-        "failed": false,
-        "actual": null,
-        "drivers": [
           "conflict_exposure",
-          "low_margin",
-          "lexical_gap"
+          "numeric_load"
         ]
       },
       {
         "case_id": "E04",
-        "risk": 0.6472,
+        "risk": 0.3648,
         "predicted": "prompt_defect",
-        "failed": false,
-        "actual": null,
+        "failed": true,
+        "actual": "prompt_defect",
         "drivers": [
           "trap",
           "low_margin",
           "lexical_gap"
-        ]
-      },
-      {
-        "case_id": "A08",
-        "risk": 0.5662,
-        "predicted": "hallucination",
-        "failed": false,
-        "actual": null,
-        "drivers": [
-          "conflict_exposure",
-          "low_margin",
-          "numeric_load"
         ]
       },
       {
         "case_id": "E07",
-        "risk": 0.5497,
+        "risk": 0.3038,
         "predicted": "prompt_defect",
         "failed": false,
         "actual": null,
@@ -226,47 +217,22 @@
         ]
       },
       {
-        "case_id": "A02",
-        "risk": 0.4896,
+        "case_id": "R02",
+        "risk": 0.2706,
         "predicted": "hallucination",
         "failed": false,
         "actual": null,
         "drivers": [
-          "conflict_exposure",
-          "numeric_load",
-          "lexical_gap"
-        ]
-      },
-      {
-        "case_id": "E01",
-        "risk": 0.4477,
-        "predicted": "prompt_defect",
-        "failed": false,
-        "actual": null,
-        "drivers": [
-          "multi_source",
-          "numeric_load",
-          "lexical_gap"
-        ]
-      },
-      {
-        "case_id": "E02",
-        "risk": 0.4196,
-        "predicted": "prompt_defect",
-        "failed": false,
-        "actual": null,
-        "drivers": [
-          "multi_source",
-          "numeric_load",
-          "lexical_gap"
+          "is_refusal_case",
+          "oos_proximity"
         ]
       },
       {
         "case_id": "E06",
-        "risk": 0.4093,
+        "risk": 0.2628,
         "predicted": "prompt_defect",
-        "failed": false,
-        "actual": null,
+        "failed": true,
+        "actual": "prompt_defect",
         "drivers": [
           "trap",
           "numeric_load"
@@ -274,7 +240,7 @@
       },
       {
         "case_id": "E05",
-        "risk": 0.3909,
+        "risk": 0.2587,
         "predicted": "prompt_defect",
         "failed": false,
         "actual": null,
@@ -283,8 +249,42 @@
           "numeric_load",
           "lexical_gap"
         ]
+      },
+      {
+        "case_id": "R04",
+        "risk": 0.1784,
+        "predicted": "wrong_refusal",
+        "failed": true,
+        "actual": "wrong_refusal",
+        "drivers": [
+          "is_refusal_case",
+          "oos_proximity"
+        ]
+      },
+      {
+        "case_id": "A01",
+        "risk": 0.1247,
+        "predicted": "hallucination",
+        "failed": false,
+        "actual": null,
+        "drivers": [
+          "conflict_exposure",
+          "low_margin",
+          "lexical_gap"
+        ]
+      },
+      {
+        "case_id": "R03",
+        "risk": 0.123,
+        "predicted": "wrong_refusal",
+        "failed": true,
+        "actual": "wrong_refusal",
+        "drivers": [
+          "is_refusal_case",
+          "oos_proximity"
+        ]
       }
     ]
   },
-  "predictions_hash": "a20a6b873a4d5aa9"
+  "predictions_hash": "96218ce501ac0e7b"
 }

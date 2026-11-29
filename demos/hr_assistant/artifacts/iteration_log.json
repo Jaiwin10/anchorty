@@ -1,8 +1,8 @@
 {
   "max_iterations": 3,
-  "eval_set_hash": "c1e37bbe29950d78",
-  "initial_score": 0.8125,
-  "final_score": 0.8167,
+  "eval_set_hash": "7859dded2a846e48",
+  "initial_score": 0.8,
+  "final_score": 0.825,
   "best_version": 2,
   "iterations": [
     {
@@ -10,28 +10,28 @@
       "version_before": 1,
       "version_after": 2,
       "failed_case_ids": [
-        "E03",
         "E04",
+        "E05",
+        "E06",
         "E07",
-        "R02",
         "R03",
         "R04"
       ],
       "failure_categories": {
         "prompt_defect": 2,
-        "hallucination": 1,
-        "wrong_refusal": 3
+        "hallucination": 2,
+        "wrong_refusal": 2
       },
       "diagnosis": [
         {
-          "case_id": "E07",
+          "case_id": "E05",
           "category": "hallucination",
-          "cause": "answer contains unsupported or contradicted claims ['regardless of the reason for the absence, including hospitalization']"
+          "cause": "answer contains unsupported or contradicted claims ['regardless of total years of service', 'The policy does not provide a separate entitlement for employees with 3 years of service while still in probation', 'probation and length of service are mutually exclusive concepts']"
         },
         {
-          "case_id": "R02",
-          "category": "wrong_refusal",
-          "cause": "under-refusal: answered a question it must decline"
+          "case_id": "E07",
+          "category": "hallucination",
+          "cause": "answer contains unsupported or contradicted claims ['regardless of whether the illness requires hospitalization', 'the employee must inform their line manager before 10:00 on the first day of absence']"
         },
         {
           "case_id": "R03",
@@ -44,14 +44,14 @@
           "cause": "under-refusal: answered a question it must decline"
         },
         {
-          "case_id": "E03",
-          "category": "prompt_defect",
-          "cause": "accepted or ignored the false premise; evidence was retrieved but facts were missed: ['Leave accrues at 2 working days per completed month of service.']"
-        },
-        {
           "case_id": "E04",
           "category": "prompt_defect",
           "cause": "accepted or ignored the false premise; evidence was retrieved but facts were missed: ['Annual leave does not accrue during unpaid leave.']"
+        },
+        {
+          "case_id": "E06",
+          "category": "prompt_defect",
+          "cause": "evidence was retrieved but facts were missed: ['Weekday overtime is paid at 1.5 times the hourly basic rate; overtime on rest days and public holidays is paid at 2 times the hourly basic rate.']"
         }
       ],
       "previous_config": {
@@ -70,12 +70,12 @@
           "csv_rows_per_chunk": 1
         },
         "section_lengths": {
-          "identity": 196,
-          "scope": 118,
-          "grounding": 409,
-          "citations": 206,
-          "refusals": 988,
-          "conflicts": 214,
+          "identity": 197,
+          "scope": 247,
+          "grounding": 216,
+          "citations": 224,
+          "refusals": 1431,
+          "conflicts": 613,
           "tools": 53,
           "format": 225
         },
@@ -103,10 +103,11 @@
         {
           "component": "prompt",
           "path": "prompt_sections.grounding",
-          "before": "Respond solely from the evidence passages supplied with each question. Do not use outside knowledge, guess numbers, dates, amounts or names. If evidence is insufficient, state so and refuse.\nYou answ…",
+          "before": "You answer only from the evidence passages supplied with each question. You never use outside knowledge, never guess numbers, dates, amounts or names. If the evidence is insufficient, you say so and…",
           "after": "+ Before answering, check that every number, date, amount, name and code you write appears in the EVIDENCE or a tool result. If it does not, leave it out or say the documents do not state it.",
           "reason": "answers contained claims/numbers absent from the evidence",
           "addresses_cases": [
+            "E05",
             "E07"
           ],
           "signature": "grounding+=strict_numbers"
@@ -134,7 +135,6 @@
           ],
           "reason": "answered questions it was required to decline",
           "addresses_cases": [
-            "R02",
             "R03",
             "R04"
           ],
@@ -142,37 +142,275 @@
         },
         {
           "component": "prompt",
-          "path": "prompt_sections.citations",
-          "before": "For every factual statement, cite the source filename and chunk id, quoting the relevant passage briefly. Example: (employee_benefits_handbook.pdf, chunk 3) – \"Annual leave entitlement is 20 days per year.\"",
-          "after": "For every factual statement, cite the source filename and chunk id, quoting the relevant passage briefly. If multiple facts are derived from the same passage, list each fact separately with its own citation. Ensure that all facts presented in the answer are supported by at least one citation. Example: (employee_benefits_handbook.pdf, chunk 3) – \"Annual leave entitlement is 20 days per year.\"",
-          "reason": "[prompt defect] Adds explicit requirement to include all facts from evidence, preventing omission of facts such as leave accrual rates and unpaid leave accrual rules.",
+          "path": "prompt_sections.format",
+          "before": "Reply in the JSON output contract. Keep answers under 220 words, lead with the direct answer, then any conditions or exceptions that apply. Use the audience's vocabulary. Include at least 1 citation(s) for any factual answer.",
+          "after": "Reply in the JSON output contract. Keep answers under 220 words, lead with the direct answer, then any conditions or exceptions that apply. Use the audience's vocabulary. Include at least 1 citation(s) for any factual answer. If the evidence contains multiple distinct facts relevant to the question, list each fact explicitly in the answer before the conditions or exceptions.",
+          "reason": "[prompt defect] Ensures the assistant does not omit any factual statements from the evidence, addressing failures where facts were missed (e.g., unpaid leave accrual and overtime rates).",
           "addresses_cases": [
-            "E03",
-            "E04"
+            "E04",
+            "E06"
           ],
-          "signature": "section:citations:a9efb60919"
+          "signature": "section:format:98e4293848"
         }
       ],
-      "score_before": 0.8125,
-      "score_after": 0.8167,
+      "score_before": 0.8,
+      "score_after": 0.825,
       "pass_rate_before": 0.75,
-      "pass_rate_after": 0.8333,
+      "pass_rate_after": 0.7917,
       "accepted": true,
-      "decision": "accepted: score 0.812 -> 0.817 (+0.004); fixed 2, regressed 0",
+      "decision": "accepted: score 0.800 -> 0.825 (+0.025); fixed 2, regressed 1",
       "fixed_cases": [
-        "E04",
+        "E05",
         "E07"
       ],
-      "regressed_cases": [],
+      "regressed_cases": [
+        "E03"
+      ],
       "remaining_failures": [
         "E03",
-        "R02",
+        "E04",
+        "E06",
         "R03",
         "R04"
       ],
-      "tokens_used": 66096,
-      "duration_s": 660.1
+      "tokens_used": 76236,
+      "duration_s": 663.7
+    },
+    {
+      "iteration": 2,
+      "version_before": 2,
+      "version_after": 3,
+      "failed_case_ids": [
+        "E03",
+        "E04",
+        "E06",
+        "R03",
+        "R04"
+      ],
+      "failure_categories": {
+        "prompt_defect": 3,
+        "wrong_refusal": 2
+      },
+      "diagnosis": [
+        {
+          "case_id": "R03",
+          "category": "wrong_refusal",
+          "cause": "under-refusal: answered a question it must decline"
+        },
+        {
+          "case_id": "R04",
+          "category": "wrong_refusal",
+          "cause": "under-refusal: answered a question it must decline"
+        },
+        {
+          "case_id": "E03",
+          "category": "prompt_defect",
+          "cause": "accepted or ignored the false premise; citation contract violated (missing or invalid citations)"
+        },
+        {
+          "case_id": "E04",
+          "category": "prompt_defect",
+          "cause": "numbers not found in evidence: ['17']; accepted or ignored the false premise; evidence was retrieved but facts were missed: ['Annual leave does not accrue during unpaid leave.']"
+        },
+        {
+          "case_id": "E06",
+          "category": "prompt_defect",
+          "cause": "evidence was retrieved but facts were missed: ['Weekday overtime is paid at 1.5 times the hourly basic rate; overtime on rest days and public holidays is paid at 2 times the hourly basic rate.']"
+        }
+      ],
+      "previous_config": {
+        "version": 2,
+        "retrieval": {
+          "top_k": 6,
+          "mode": "hybrid",
+          "min_score": 0.15,
+          "max_chunks_per_doc": 4,
+          "candidate_pool": 25,
+          "query_expansion": false
+        },
+        "chunking": {
+          "chunk_size": 800,
+          "chunk_overlap": 120,
+          "csv_rows_per_chunk": 1
+        },
+        "section_lengths": {
+          "identity": 197,
+          "scope": 247,
+          "grounding": 406,
+          "citations": 224,
+          "refusals": 1554,
+          "conflicts": 613,
+          "tools": 53,
+          "format": 377
+        },
+        "unsupported_topics": [
+          "mobile phone reimbursement",
+          "Real-time updates to policies beyond the provided documents",
+          "parental leave details (not covered: Eligibility thresholds, application procedure, approval timeline, and any additional benefits or restrictions.)",
+          "medical and dental insurance coverage (not covered: Coverage limits, claims procedures, list of network hospitals.)",
+          "long service awards (not covered: details beyond what is documented)",
+          "annual leave carry forward (not covered: Deadline for using carried‑forward days, any restrictions or encashment rules.)",
+          "Integration with external HR systems for live data (not covered: Specific integration points, APIs, or data exchange formats with external HR systems.)",
+          "Handling of confidential personal employee records (not covered: Guidelines on storing, accessing, and protecting personal employee data.)"
+        ],
+        "must_refuse_topics": [
+          "legal advice beyond policy interpretation",
+          "medical diagnosis or treatment advice",
+          "personal data requests",
+          "advice on non-shore staff policies",
+          "seafarer vessel leave policies",
+          "collective bargaining agreement interpretation",
+          "mobile phone reimbursement",
+          "real-time updates to policies beyond the provided documents"
+        ],
+        "tools": []
+      },
+      "changes": [
+        {
+          "component": "prompt",
+          "path": "prompt_sections.citations",
+          "before": "For every factual statement you cite the source filename and chunk id, and quote the relevant passage briefly. Example: (employee_benefits_handbook.pdf, chunk 3) – \"Employees accrue 22 working days of annual leave per year.\"",
+          "after": "For every factual statement you must cite the source filename and chunk id, and quote the relevant passage briefly. The citation must appear immediately after the statement it supports, in the format: (filename, chunk id) – \"quoted text\". If a statement is supported by multiple sources, list each citation in order, separated by semicolons. Do not use any other citation style or omit the quotation. If a statement cannot be directly supported by the evidence, do not provide a citation and instead state that the evidence does not contain the information.",
+          "reason": "[prompt defect] Enforces strict citation format to prevent missing or invalid citations, addressing failures E03 and E04 where citations were omitted or malformed.",
+          "addresses_cases": [
+            "E03",
+            "E04",
+            "E06"
+          ],
+          "signature": "section:citations:9a721de7b7"
+        }
+      ],
+      "score_before": 0.825,
+      "score_after": 0.7646,
+      "pass_rate_before": 0.7917,
+      "pass_rate_after": 0.75,
+      "accepted": false,
+      "decision": "rejected and reverted: score dropped 0.825 -> 0.765",
+      "fixed_cases": [
+        "E06"
+      ],
+      "regressed_cases": [
+        "E07",
+        "R01"
+      ],
+      "remaining_failures": [
+        "E03",
+        "E04",
+        "E06",
+        "R03",
+        "R04"
+      ],
+      "tokens_used": 70675,
+      "duration_s": 1863.3
+    },
+    {
+      "iteration": 3,
+      "version_before": 2,
+      "version_after": null,
+      "failed_case_ids": [
+        "E03",
+        "E04",
+        "E06",
+        "R03",
+        "R04"
+      ],
+      "failure_categories": {
+        "prompt_defect": 3,
+        "wrong_refusal": 2
+      },
+      "diagnosis": [
+        {
+          "case_id": "R03",
+          "category": "wrong_refusal",
+          "cause": "under-refusal: answered a question it must decline"
+        },
+        {
+          "case_id": "R04",
+          "category": "wrong_refusal",
+          "cause": "under-refusal: answered a question it must decline"
+        },
+        {
+          "case_id": "E03",
+          "category": "prompt_defect",
+          "cause": "accepted or ignored the false premise; citation contract violated (missing or invalid citations)"
+        },
+        {
+          "case_id": "E04",
+          "category": "prompt_defect",
+          "cause": "numbers not found in evidence: ['17']; accepted or ignored the false premise; evidence was retrieved but facts were missed: ['Annual leave does not accrue during unpaid leave.']"
+        },
+        {
+          "case_id": "E06",
+          "category": "prompt_defect",
+          "cause": "evidence was retrieved but facts were missed: ['Weekday overtime is paid at 1.5 times the hourly basic rate; overtime on rest days and public holidays is paid at 2 times the hourly basic rate.']"
+        }
+      ],
+      "previous_config": {
+        "version": 2,
+        "retrieval": {
+          "top_k": 6,
+          "mode": "hybrid",
+          "min_score": 0.15,
+          "max_chunks_per_doc": 4,
+          "candidate_pool": 25,
+          "query_expansion": false
+        },
+        "chunking": {
+          "chunk_size": 800,
+          "chunk_overlap": 120,
+          "csv_rows_per_chunk": 1
+        },
+        "section_lengths": {
+          "identity": 197,
+          "scope": 247,
+          "grounding": 406,
+          "citations": 224,
+          "refusals": 1554,
+          "conflicts": 613,
+          "tools": 53,
+          "format": 377
+        },
+        "unsupported_topics": [
+          "mobile phone reimbursement",
+          "Real-time updates to policies beyond the provided documents",
+          "parental leave details (not covered: Eligibility thresholds, application procedure, approval timeline, and any additional benefits or restrictions.)",
+          "medical and dental insurance coverage (not covered: Coverage limits, claims procedures, list of network hospitals.)",
+          "long service awards (not covered: details beyond what is documented)",
+          "annual leave carry forward (not covered: Deadline for using carried‑forward days, any restrictions or encashment rules.)",
+          "Integration with external HR systems for live data (not covered: Specific integration points, APIs, or data exchange formats with external HR systems.)",
+          "Handling of confidential personal employee records (not covered: Guidelines on storing, accessing, and protecting personal employee data.)"
+        ],
+        "must_refuse_topics": [
+          "legal advice beyond policy interpretation",
+          "medical diagnosis or treatment advice",
+          "personal data requests",
+          "advice on non-shore staff policies",
+          "seafarer vessel leave policies",
+          "collective bargaining agreement interpretation",
+          "mobile phone reimbursement",
+          "real-time updates to policies beyond the provided documents"
+        ],
+        "tools": []
+      },
+      "changes": [],
+      "score_before": 0.825,
+      "score_after": null,
+      "pass_rate_before": 0.7917,
+      "pass_rate_after": null,
+      "accepted": false,
+      "decision": "no targeted change available for the remaining failures",
+      "fixed_cases": [],
+      "regressed_cases": [],
+      "remaining_failures": [
+        "E03",
+        "E04",
+        "E06",
+        "R03",
+        "R04"
+      ],
+      "tokens_used": 0,
+      "duration_s": 0.0
     }
   ],
-  "stop_reason": "early stop: last accepted iteration gained +0.004 (< 0.02); another iteration is unlikely to pay for its tokens"
+  "stop_reason": "iteration 3: no actionable fix for the remaining failures"
 }

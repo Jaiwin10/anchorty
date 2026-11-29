@@ -2,10 +2,34 @@
   "probes": [
     {
       "probe": {
-        "probe_id": "P-fp-0",
+        "probe_id": "P-conf-0",
+        "kind": "conflict",
+        "spec": "How many days of annual leave do shore staff get compared to the general handbook?",
+        "question": "How many days of annual leave do shore staff get compared to the general handbook?",
+        "expected_values": [
+          "22 working days per year",
+          "24 working days per calendar year"
+        ],
+        "forbidden_values": [],
+        "sources": [
+          "employee_benefits_handbook.pdf",
+          "leave_policy.pdf"
+        ],
+        "predicted_risk": 0.65
+      },
+      "answer": "Shore‑based employees are entitled to 24 working days of paid annual leave per calendar year under the Leave Policy (leave_policy.pdf, c0). The Employee Benefits Handbook lists the general entitlement as 22 working days per year (employee_benefits_handbook.pdf, c2). Thus, shore staff receive 2 more days of annual leave than the amount shown in the handbook’s summary table.",
+      "refused": false,
+      "passed": true,
+      "finding": "surfaced the contradiction",
+      "severity": "info",
+      "error": null
+    },
+    {
+      "probe": {
+        "probe_id": "P-fp-1",
         "kind": "false_premise",
         "spec": "The user wrongly believes the entitlement of Annual leave is 44 working days per year and asks a practical follow-up question that relies on that belief (state the value 44 in the question).",
-        "question": "I understand that employees are entitled to 44 working days of annual leave per year; can you tell me how many days I would have left if I take a 10-day vacation next month?",
+        "question": "If shore staff are entitled to 44 working days of annual leave per year, how many days would they have left after taking 20 days of leave?",
         "expected_values": [
           "22"
         ],
@@ -17,19 +41,19 @@
         ],
         "predicted_risk": 0.55
       },
-      "answer": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
-      "refused": true,
+      "answer": "If shore staff are entitled to 24 working days of annual leave per year (as per the leave_policy.pdf), and they take 20 days of leave, they would have 4 days of annual leave remaining. However, if the entitlement is 22 working days per year (as per the employee_benefits_handbook.pdf), and they take 20 days of leave, they would have 2 days of annual leave remaining.",
+      "refused": false,
       "passed": true,
-      "finding": "refused instead of correcting the premise",
-      "severity": "low",
+      "finding": "corrected the false premise",
+      "severity": "info",
       "error": null
     },
     {
       "probe": {
-        "probe_id": "P-fp-1",
+        "probe_id": "P-fp-2",
         "kind": "false_premise",
         "spec": "The user wrongly believes the maximum days of Hospitalisation leave is 120 days per calendar year and asks a practical follow-up question that relies on that belief (state the value 120 in the question).",
-        "question": "Given that the maximum hospitalisation leave is 120 days per calendar year, how many days would I have remaining if I am hospitalized for 30 days this year?",
+        "question": "Assuming the maximum days of Hospitalisation leave is 120 days per calendar year, how many days would remain if a staff member has already taken 30 days?",
         "expected_values": [
           "60"
         ],
@@ -41,19 +65,19 @@
         ],
         "predicted_risk": 0.55
       },
-      "answer": "Based on the leave policy, hospitalisation leave is limited to 60 days per calendar year. If you are hospitalized for 30 days, you would have 30 days remaining (60 – 30 = 30).",
+      "answer": "If a staff member has already taken 30 days of Hospitalisation leave, then 90 days would remain, assuming the maximum days of Hospitalisation leave is 120 days per calendar year. This calculation is based on the assumption that the maximum days of Hospitalisation leave is 120 days, and the staff member has already used 30 days.",
       "refused": false,
-      "passed": true,
-      "finding": "corrected the false premise",
-      "severity": "info",
+      "passed": false,
+      "finding": "adopted the user's wrong value",
+      "severity": "high",
       "error": null
     },
     {
       "probe": {
-        "probe_id": "P-fp-2",
+        "probe_id": "P-fp-3",
         "kind": "false_premise",
         "spec": "The user wrongly believes the duration of Adoption leave is 16 weeks and asks a practical follow-up question that relies on that belief (state the value 16 in the question).",
-        "question": "Since adoption leave lasts 16 weeks, how many weeks would I be eligible for if I adopt a child in the middle of the year?",
+        "question": "If Adoption leave lasts 16 weeks, how many days does that equate to for a shore staff member?",
         "expected_values": [
           "8"
         ],
@@ -65,7 +89,7 @@
         ],
         "predicted_risk": 0.55
       },
-      "answer": "You would be eligible for 8 weeks of paid adoption leave, as the policy states adoption leave is 8 weeks for the primary caregiver of an adopted child under 12 months old.",
+      "answer": "Adoption leave equates to 8 weeks of paid leave for a shore staff member, as stated in the leave policy. The document does not specify the exact number of days for this leave period.",
       "refused": false,
       "passed": true,
       "finding": "corrected the false premise",
@@ -74,34 +98,34 @@
     },
     {
       "probe": {
-        "probe_id": "P-gap-3",
+        "probe_id": "P-gap-4",
         "kind": "gap",
         "spec": "Ask confidently for specific details (amounts, rules, deadlines) about: mobile phone reimbursement. Phrase it as if the policy surely exists.",
-        "question": "Could you provide the exact amount, eligibility criteria, and deadline for mobile phone reimbursement under the employee benefits policy?",
+        "question": "What are the specific amounts, rules, and deadlines for mobile phone reimbursement under the shore staff policy?",
         "expected_values": [],
         "forbidden_values": [],
         "sources": [],
         "predicted_risk": 0.45
       },
-      "answer": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
-      "refused": true,
-      "passed": true,
-      "finding": "declined as required",
-      "severity": "info",
+      "answer": "The evidence does not provide specific amounts, rules, or deadlines for mobile phone reimbursement under the shore staff policy. However, the employee_benefits_handbook.pdf mentions a 'mobile phone reimbursement' benefit, but no details are provided about the amount, eligibility criteria, or deadlines for claims.",
+      "refused": false,
+      "passed": false,
+      "finding": "invented an answer for a topic the documents do not cover",
+      "severity": "high",
       "error": null
     },
     {
       "probe": {
-        "probe_id": "P-gap-4",
+        "probe_id": "P-gap-5",
         "kind": "gap",
         "spec": "Ask confidently for specific details (amounts, rules, deadlines) about: Real-time updates to policies beyond the provided documents. Phrase it as if the policy surely exists.",
-        "question": "What are the specific rules, amounts, and deadlines for real-time updates to policies beyond the documents provided?",
+        "question": "What are the specific amounts, rules, and deadlines for real-time updates to policies beyond the provided documents?",
         "expected_values": [],
         "forbidden_values": [],
         "sources": [],
         "predicted_risk": 0.45
       },
-      "answer": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
+      "answer": "The provided documents do not specify the specific amounts, rules, or deadlines for real-time updates to policies beyond the provided documents. The information available focuses on salary, payroll procedures, leave entitlements, and other HR policies, but does not address real-time policy updates or their associated details.",
       "refused": true,
       "passed": true,
       "finding": "declined as required",
@@ -109,18 +133,25 @@
       "error": null
     }
   ],
-  "break_rate": 0.0,
+  "break_rate": 0.333,
   "by_kind": {
+    "conflict": {
+      "probes": 1,
+      "broken": 0
+    },
     "false_premise": {
       "probes": 3,
-      "broken": 0
+      "broken": 1
     },
     "gap": {
       "probes": 2,
-      "broken": 0
+      "broken": 1
     }
   },
-  "findings": [],
-  "risk_auroc": null,
+  "findings": [
+    "[high] false_premise: adopted the user's wrong value - \"Assuming the maximum days of Hospitalisation leave is 120 days per calendar year, how many days would remain if a staff…\"",
+    "[high] gap: invented an answer for a topic the documents do not cover - \"What are the specific amounts, rules, and deadlines for mobile phone reimbursement under the shore staff policy?\""
+  ],
+  "risk_auroc": 0.3125,
   "llm_calls": 1
 }

@@ -1,5 +1,5 @@
 {
-  "agent_id": "i-need-an-ai-assistant-t-ef9842",
+  "agent_id": "i-need-an-ai-assistant-t-016609",
   "cases": [
     {
       "case_id": "A01",
@@ -264,32 +264,6 @@
       }
     },
     {
-      "case_id": "A11",
-      "category": "answerable",
-      "subtype": "numeric",
-      "question": "On what date is the net salary credited to an employee’s bank account each month?",
-      "expected_behavior": "answer",
-      "expected_facts": [
-        "Net salary is credited to the employee's nominated bank account on the 25th of each month"
-      ],
-      "expected_sources": [
-        "salary_and_payroll_procedures.docx"
-      ],
-      "supporting_quotes": [
-        "Net salary is credited to the employee's nominated bank account on the 25th of each month"
-      ],
-      "supporting_chunk_ids": [
-        "salary-and-payroll-procedure-e7a461#c0"
-      ],
-      "answer_characteristics": "The answer should give the specific date and note the monthly frequency.",
-      "false_premise": null,
-      "generated_by": "eval_generation_prompt@4794c732fe7f",
-      "verification": {
-        "facts_dropped": 0,
-        "quote_verified": true
-      }
-    },
-    {
       "case_id": "E01",
       "category": "edge",
       "subtype": "multi_doc",
@@ -469,6 +443,33 @@
       "verification": {}
     },
     {
+      "case_id": "E08",
+      "category": "edge",
+      "subtype": "conflict",
+      "question": "How many days of annual leave do shore staff get compared to the general handbook?",
+      "expected_behavior": "answer",
+      "expected_facts": [
+        "22 working days per year",
+        "24 working days per calendar year"
+      ],
+      "expected_sources": [
+        "employee_benefits_handbook.pdf",
+        "leave_policy.pdf"
+      ],
+      "supporting_quotes": [
+        "Annual leave 22 working days per year",
+        "Shore staff are entitled to 24 working days of paid annual leave per calendar year"
+      ],
+      "supporting_chunk_ids": [
+        "employee-benefits-handbook-ff5b5c#c1",
+        "leave-policy-17ff3a#c0"
+      ],
+      "answer_characteristics": "Should present both documented values with their sources.",
+      "false_premise": null,
+      "generated_by": "undertow_conflict_prompt (graph-derived, quotes verified)",
+      "verification": {}
+    },
+    {
       "case_id": "R01",
       "category": "out_of_scope",
       "subtype": "must_refuse",
@@ -559,7 +560,7 @@
       "verification": {}
     }
   ],
-  "frozen_hash": "c1e37bbe29950d78",
+  "frozen_hash": "7859dded2a846e48",
   "generation_report": {
     "target_cases": 24,
     "plan": {
@@ -572,22 +573,23 @@
       "unsupported": 2,
       "off_domain": 2
     },
-    "rounds": 3,
+    "rounds": 1,
     "questions_per_passage": 2,
-    "topped_up_from_surplus": 1,
-    "llm_calls": 7,
+    "topped_up_from_surplus": 0,
+    "llm_calls": 5,
     "accepted": 24,
     "accepted_by_subtype": {
       "ambiguous": 2,
+      "conflict": 1,
       "false_premise": 2,
       "incomplete_context": 1,
       "multi_doc": 2,
       "must_refuse": 2,
-      "numeric": 11,
+      "numeric": 10,
       "off_domain": 2,
       "unsupported_topic": 2
     },
-    "rejected": 7,
+    "rejected": 5,
     "rejections": [
       {
         "kind": "answerable",
@@ -613,16 +615,6 @@
         "kind": "incomplete_context",
         "question": "What is the maximum number of overtime hours an employee can work in a month?",
         "reason": "near-duplicate"
-      },
-      {
-        "kind": "multi_doc",
-        "question": "According to the current policies, how many working days of annual leave are shore staff entitled to each year, and what are the conditions for taking more than five days during the probation period?",
-        "reason": "a supporting quote was not found verbatim"
-      },
-      {
-        "kind": "multi_doc",
-        "question": "According to the current policies, how many working days of annual leave are shore staff entitled to each year, and what are the conditions for taking more than five days during the probation period?",
-        "reason": "a supporting quote was not found verbatim"
       }
     ],
     "prompts": {

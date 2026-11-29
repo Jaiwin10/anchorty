@@ -160,7 +160,7 @@ changed on the Settings page, which persists them to `data/settings.json`. API k
 |---|---|---|
 | `GROQ_API_KEY` | — | Groq credentials (never committed; Streamlit Cloud: Secrets panel) |
 | `ANCHORTY_LLM_PROVIDER` / `ANCHORTY_FALLBACK_PROVIDER` | `groq` / `ollama` | primary provider and fallback |
-| `ANCHORTY_GENERATOR_MODEL`, `ANCHORTY_AGENT_MODEL` | `openai/gpt-oss-20b` | drafting, eval writing and optimisation; the agent itself |
+| `ANCHORTY_GENERATOR_MODEL` / `ANCHORTY_AGENT_MODEL` | `openai/gpt-oss-20b` / `openai/gpt-oss-120b` | drafting, eval writing and optimisation / the agent itself. Separate models draw on separate free-tier daily quotas |
 | `ANCHORTY_JUDGE_MODEL` | `qwen/qwen3.8-27b` | judge — deliberately a different model family |
 | `ANCHORTY_GROQ_RPM` / `ANCHORTY_GROQ_TPM` | `30` / `8000` | client-side throttle per model (also adapts to response headers) |
 | `ANCHORTY_OLLAMA_MODEL` | `qwen3:8b` | local model |
@@ -169,7 +169,7 @@ changed on the Settings page, which persists them to `data/settings.json`. API k
 | `ANCHORTY_MAX_ITERATIONS` | `3` | optimisation iterations (capped at 3) |
 | `ANCHORTY_PASS_THRESHOLD` | `0.85` | score *and* pass rate required to stop early |
 | `ANCHORTY_MIN_EVAL_CASES` | `24` | target size of the generated eval set (minimum 20) |
-| `ANCHORTY_ENABLE_TOURNAMENT` / `ANCHORTY_ENABLE_REDTEAM` | `true` / `true` | the two most optional stages; the tournament is the most expensive one (see [demos/README.md](demos/README.md#where-the-tokens-go)) |
+| `ANCHORTY_ENABLE_TOURNAMENT` / `ANCHORTY_ENABLE_REDTEAM` | `false` / `true` | the two most optional stages; the tournament is off by default because it is the most expensive one (see [demos/README.md](demos/README.md#where-the-tokens-go)) |
 
 ## Using the platform
 
@@ -276,10 +276,9 @@ Step-by-step instructions: [deployment/STREAMLIT_CLOUD.md](deployment/STREAMLIT_
 
 ## Known limitations
 
-- **Free-tier Groq fits about one full build per model per day.** The HR demo used 241k tokens over 32 minutes; the
-  prompt tournament and optimisation account for over half of that. Groq's free tier allows roughly 200k tokens per
-  model per day, refilled continuously, so spread the three roles across models with separate quotas
-  (`ANCHORTY_*_MODEL`), or turn off the tournament for quick iterations. If a quota still runs out, the run stops
+- **Free-tier Groq allows roughly 200k tokens per model per day**, refilled continuously. A build with the tournament
+  used 241k to 284k tokens, so the defaults give each role its own model (its own quota) and leave the tournament off.
+  That fits a build comfortably, but not several back to back on the same key. If a quota still runs out, the run stops
   cleanly (see *When the models run out*).
 - Generated eval sets are typically 20–30 cases, so one case moves the pass rate by 3–5 points.
 - The judge is an LLM. Deterministic checks dominate scoring and calibration results are reported, but subtle

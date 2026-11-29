@@ -59,7 +59,7 @@ class Settings(BaseModel):
     groq_api_key: SecretStr | None = None
     groq_base_url: str = "https://api.groq.com/openai/v1"
     generator_model: str = "openai/gpt-oss-20b"
-    agent_model: str = "openai/gpt-oss-20b"
+    agent_model: str = "openai/gpt-oss-120b"  # own model = own daily quota; the agent uses ~65% of a build's tokens
     judge_model: str = "qwen/qwen3.8-27b"
     groq_rpm: int = Field(30, ge=1, le=10000)
     groq_tpm: int = Field(8000, ge=500, le=10_000_000)
@@ -81,7 +81,7 @@ class Settings(BaseModel):
     run_token_budget: int = Field(400_000, ge=10_000)
     min_iteration_gain: float = Field(0.02, ge=0.0, le=0.5)
     llm_cache: bool = True
-    enable_tournament: bool = True
+    enable_tournament: bool = False  # costliest stage; rarely changes the winner at this eval size (demos/README.md)
     enable_redteam: bool = True
 
     request_timeout_s: float = 120.0

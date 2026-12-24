@@ -13,6 +13,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from anchorty.utils.jsonx import stable_hash
+
 SECTION_ORDER: tuple[str, ...] = (
     "identity",
     "scope",
@@ -93,7 +95,7 @@ class RetrievalConfig(_Strict):
 class KnowledgeSource(_Strict):
     doc_id: str
     filename: str
-    kind: Literal["pdf", "docx", "txt", "md", "csv"]
+    kind: Literal["pdf", "docx", "txt", "md", "csv", "xlsx", "pptx"]
     sha256: str
     chars: int = 0
 
@@ -198,6 +200,11 @@ class AgentDefinition(_Strict):
     def render_system_prompt(self) -> str:
         parts = [f"## {s.title}\n{s.text.strip()}" for s in self.ordered_sections()]
         return "\n\n".join(parts)
+
+
+def definition_hash(d: AgentDefinition) -> str:
+    """Identity of an agent's behaviour: the version number and bookkeeping do not change its answers."""
+    return stable_hash(d.model_dump(exclude={"version", "meta"}))
 
 
 class Citation(BaseModel):

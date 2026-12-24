@@ -18,6 +18,7 @@ Scoring is layered so that no single unreliable component decides a verdict:
 from __future__ import annotations
 
 import re
+import threading
 
 from pydantic import BaseModel, Field
 
@@ -74,6 +75,7 @@ class Judge:
         self.client = client
         self.use_llm = use_llm and client is not None
         self.llm_calls = 0
+        self._lock = threading.Lock()
 
     # -------------------------------------------------------------- LLM part
     def _ask(self, case: EvalCase, answer: str, facts: list[str], evidence: list[str]) -> _Verdict:
@@ -93,7 +95,8 @@ class Judge:
             evidence="\n---\n".join(truncate(e, 700) for e in evidence[:6]) or "(none)",
             answer=truncate(answer, 2500),
         )
-        self.llm_calls += 1
+        with self._lock:
+            self.llm_calls += 1
         assert self.client is not None
         verdict, _ = self.client.structured([ChatMessage(role="user", content=prompt)], _Verdict, "judge", max_tokens=900)
         return verdict

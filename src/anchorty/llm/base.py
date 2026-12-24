@@ -46,6 +46,10 @@ class LLMRateLimitedError(LLMError):
     """Rate limit that cannot be waited out within a reasonable time (e.g. daily quota)."""
 
 
+class LLMRequestError(LLMError):
+    """The provider answered but refuses this particular request (HTTP 400). Other requests may still work."""
+
+
 class LLMAuthError(LLMError):
     """Missing or rejected credentials."""
 

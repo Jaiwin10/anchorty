@@ -40,6 +40,7 @@ OVERRIDABLE_FIELDS = {
     "max_iterations",
     "pass_threshold",
     "min_eval_cases",
+    "eval_concurrency",
     "run_token_budget",
     "llm_cache",
     "groq_rpm",
@@ -78,6 +79,7 @@ class Settings(BaseModel):
     max_iterations: int = Field(3, ge=0, le=3)  # the assignment caps optimisation at 3
     pass_threshold: float = Field(0.85, ge=0.0, le=1.0)
     min_eval_cases: int = Field(24, ge=20, le=80)
+    eval_concurrency: int = Field(4, ge=1, le=32)  # questions in flight at once; the rate limiter still applies
     run_token_budget: int = Field(400_000, ge=10_000)
     min_iteration_gain: float = Field(0.02, ge=0.0, le=0.5)
     llm_cache: bool = True
@@ -136,6 +138,7 @@ _ENV_MAP = {
     "ANCHORTY_MAX_ITERATIONS": "max_iterations",
     "ANCHORTY_PASS_THRESHOLD": "pass_threshold",
     "ANCHORTY_MIN_EVAL_CASES": "min_eval_cases",
+    "ANCHORTY_EVAL_CONCURRENCY": "eval_concurrency",
     "ANCHORTY_RUN_TOKEN_BUDGET": "run_token_budget",
     "ANCHORTY_LLM_CACHE": "llm_cache",
     "ANCHORTY_ENABLE_TOURNAMENT": "enable_tournament",

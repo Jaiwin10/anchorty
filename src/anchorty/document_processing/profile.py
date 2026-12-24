@@ -32,7 +32,7 @@ def profile_document(doc: LoadedDocument, preview_chars: int = 900) -> dict:
     base = doc.summary()
     if not doc.ok:
         return base
-    if doc.kind == "csv":
+    if doc.tabular:
         base["sample_rows"] = doc.rows[:5]
         base["distinct_values"] = {
             col: sorted({r[col] for r in doc.rows if r.get(col)})[:12]
@@ -54,7 +54,7 @@ def render_profiles(docs: list[LoadedDocument], preview_chars: int = 900) -> str
         lines = [f"### {d.filename}  (kind={d.kind}, status={d.status}, chars={p['chars']})"]
         if d.error:
             lines.append(f"ERROR: {d.error}")
-        if d.kind == "csv" and d.ok:
+        if d.tabular and d.ok:
             lines.append(f"Columns: {', '.join(d.columns)}  |  rows: {len(d.rows)}")
             for r in p.get("sample_rows", [])[:3]:
                 lines.append("  sample: " + "; ".join(f"{k}={v}" for k, v in r.items()))

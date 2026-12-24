@@ -18,6 +18,10 @@ class RunContext:
     calls: int = 0
     cached_calls: int = 0
     fallback_used: bool = False
+    # Roles that must be served by one model for the rest of the run. Scores from a mix of models are not comparable,
+    # so once a pinned role has been answered, its model is never swapped: losing it stops the run instead.
+    pin_roles: set[str] = field(default_factory=set)
+    pins: dict[str, tuple[str, str]] = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def add_usage(self, tokens: int, cached: bool) -> None:
@@ -27,6 +31,13 @@ class RunContext:
                 self.cached_calls += 1
             else:
                 self.tokens_used += tokens
+
+    def claim_pin(self, role: str, provider: str, model: str) -> bool:
+        """Pin `role` to the model that answered first; False if another model already holds the pin."""
+        if role not in self.pin_roles:
+            return True
+        with self._lock:
+            return self.pins.setdefault(role, (provider, model)) == (provider, model)
 
     @property
     def budget_remaining(self) -> int | None:

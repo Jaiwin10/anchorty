@@ -23,6 +23,7 @@ from anchorty.llm.base import (
     LLMError,
     LLMProvider,
     LLMRateLimitedError,
+    LLMRequestError,
     LLMResponse,
     LLMUnavailableError,
     ProviderHealth,
@@ -38,7 +39,7 @@ log = get_logger("llm.client")
 Role = Literal["generator", "agent", "judge"]
 T = TypeVar("T", bound=BaseModel)
 
-_FALLBACK_ERRORS = (LLMUnavailableError, LLMRateLimitedError, LLMAuthError)
+_FALLBACK_ERRORS = (LLMUnavailableError, LLMRateLimitedError, LLMAuthError, LLMRequestError)
 
 
 class LLMClient:
@@ -131,12 +132,17 @@ class LLMClient:
             raise BudgetExceededError(f"Run token budget of {ctx.token_budget:,} exhausted ({ctx.tokens_used:,} used)")
 
         errors: list[str] = []
-        for i, (pname, model) in enumerate(self.route(role)):
-            is_fallback = i > 0
+        only_refusals = True
+        route = self.route(role)
+        pinned = ctx.pins.get(role) if role in ctx.pin_roles else None
+        for pname, model in [pinned] if pinned else route:
+            is_fallback = (pname, model) != route[0]
             key = self._cache_key(pname, model, messages, temperature, max_tokens, json_mode, cache_salt)
             if use_cache and self.settings.llm_cache:
                 hit = self.store.cache_get(key)
                 if hit is not None:
+                    if not ctx.claim_pin(role, pname, model):
+                        break
                     resp = LLMResponse(**{**hit, "cached": True, "latency_ms": 0, "fallback": is_fallback})
                     ctx.add_usage(resp.total_tokens, cached=True)
                     self._record(ctx, role, resp, ok=True)
@@ -146,6 +152,7 @@ class LLMClient:
                 resp = provider.chat(messages, model, temperature, max_tokens, json_mode)
             except _FALLBACK_ERRORS as exc:
                 errors.append(f"{pname}:{model} -> {exc}")
+                only_refusals = only_refusals and isinstance(exc, LLMRequestError)
                 self.store.record_llm_call(
                     run_id=ctx.run_id, role=role, stage=ctx.stage, provider=pname, model=model,
                     prompt_tokens=0, completion_tokens=0, latency_ms=0, cached=0, ok=0, fallback=int(is_fallback),
@@ -153,6 +160,10 @@ class LLMClient:
                 )
                 log.warning("LLM %s failed on %s:%s: %s", role, pname, model, exc)
                 continue
+            if not ctx.claim_pin(role, pname, model):
+                ctx.add_usage(resp.total_tokens, cached=False)
+                self._record(ctx, role, resp, ok=True)
+                break
             resp.fallback = is_fallback
             if is_fallback:
                 ctx.fallback_used = True
@@ -167,7 +178,12 @@ class LLMClient:
             if use_cache and self.settings.llm_cache and resp.text.strip():
                 self.store.cache_put(key, resp.model_dump(exclude={"cached", "fallback", "latency_ms"}))
             return resp
-        raise LLMUnavailableError("All providers failed for role '" + role + "': " + " | ".join(errors))
+        else:
+            exc_type = LLMRequestError if only_refusals else LLMUnavailableError
+            raise exc_type("All providers failed for role '" + role + "': " + " | ".join(errors))
+        # a parallel call pinned this role to another model first: ask that one, so the run keeps a single model
+        return self.chat(messages, role, temperature=temperature, max_tokens=max_tokens, json_mode=json_mode,
+                         use_cache=use_cache, cache_salt=cache_salt)
 
     def _record(self, ctx, role: str, resp: LLMResponse, ok: bool) -> None:  # noqa: ANN001
         self.store.record_llm_call(

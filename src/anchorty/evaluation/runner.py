@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable
+from typing import Protocol
 
 from anchorty.judging.judge import Judge
-from anchorty.llm import BudgetExceededError, LLMError
+from anchorty.llm import BudgetExceededError, LLMError, LLMUnavailableError
 from anchorty.runtime.agent_runtime import AgentRuntime
-from anchorty.schemas.evals import CaseResult, EvalRun, EvalSet
+from anchorty.schemas.agent import definition_hash
+from anchorty.schemas.evals import CaseResult, EvalCase, EvalRun, EvalSet
+from anchorty.utils.parallel import parallel_map
 
 ProgressFn = Callable[[int, int, CaseResult], None]
 
@@ -33,9 +37,34 @@ def aggregate(results: list[CaseResult]) -> tuple[float, float, dict, dict]:
     return round(score, 4), round(pass_rate, 4), by_cat, breakdown
 
 
+class Ledger(Protocol):
+    def get(self, def_hash: str, case: EvalCase) -> CaseResult | None: ...
+
+    def put(self, def_hash: str, case: EvalCase, result: CaseResult) -> None: ...
+
+
 class EvalRunner:
-    def __init__(self, judge: Judge):
+    """Asks the questions `workers` at a time. With a ledger, answers survive an interrupted pass."""
+
+    def __init__(self, judge: Judge, workers: int = 1, ledger: Ledger | None = None):
         self.judge = judge
+        self.workers = workers
+        self.ledger = ledger
+
+    def _grade(self, runtime: AgentRuntime, case: EvalCase) -> CaseResult:
+        """Losing the models or the budget says nothing about the agent, so it stops the pass instead of failing a case."""
+        try:
+            turn, err = runtime.answer(case.question), None
+        except (LLMUnavailableError, BudgetExceededError):
+            raise
+        except (LLMError, ValueError) as exc:
+            turn, err = None, f"{type(exc).__name__}: {exc}"
+        try:
+            return self.judge.score(case, turn, err)
+        except (LLMUnavailableError, BudgetExceededError):
+            raise
+        except LLMError as exc:
+            return self.judge.score(case, turn, f"judge failure: {exc}")
 
     def run(
         self,
@@ -48,24 +77,23 @@ class EvalRunner:
         t0 = time.perf_counter()
         judge_calls_before = self.judge.llm_calls
         cases = [c for c in eval_set.cases if case_ids is None or c.case_id in case_ids]
-        results: list[CaseResult] = []
-        for i, case in enumerate(cases, start=1):
-            turn, err = None, None
-            try:
-                turn = runtime.answer(case.question)
-            except BudgetExceededError:
-                raise
-            except (LLMError, ValueError) as exc:
-                err = f"{type(exc).__name__}: {exc}"
-            try:
-                result = self.judge.score(case, turn, err)
-            except BudgetExceededError:
-                raise
-            except LLMError as exc:
-                result = self.judge.score(case, turn, f"judge failure: {exc}")
-            results.append(result)
-            if on_progress:
-                on_progress(i, len(cases), result)
+        def_hash = definition_hash(runtime.definition)
+        lock, done = threading.Lock(), 0
+
+        def one(case: EvalCase) -> CaseResult:
+            nonlocal done
+            result = self.ledger.get(def_hash, case) if self.ledger else None
+            if result is None:
+                result = self._grade(runtime, case)
+                if self.ledger:
+                    self.ledger.put(def_hash, case, result)
+            with lock:
+                done += 1
+                if on_progress:
+                    on_progress(done, len(cases), result)
+            return result
+
+        results = parallel_map(one, cases, self.workers)
         score, pass_rate, by_cat, breakdown = aggregate(results)
         return EvalRun(
             agent_id=runtime.definition.agent_id,

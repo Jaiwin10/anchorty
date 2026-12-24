@@ -79,7 +79,7 @@ class AgentRuntime:
         unknown = [b.tool_id for b in definition.tools if b.tool_id not in registry]
         if unknown:
             raise RuntimeLoadError(f"Definition references unregistered tools: {unknown}")
-        csv_docs = {d.filename: d for d in self.docs if d.kind == "csv"}
+        csv_docs = {d.filename: d for d in self.docs if d.tabular}
         self.tools = ToolExecutor(definition.tools, ToolContext(csv_documents=csv_docs, offline=offline_tools), overrides=tool_overrides)
         self._system_prompt = self._build_system_prompt()
 
@@ -193,7 +193,7 @@ class AgentRuntime:
             messages.append(ChatMessage(role=h["role"], content=h["content"]))
         messages.append(ChatMessage(role="user", content=f"QUESTION: {question}\n\nEVIDENCE:\n{retrieval.context_block()}"))
 
-        self.tools.new_turn()
+        tools = self.tools.for_turn()
         tool_calls: list[dict] = []
         tokens = 0
         final: AgentTurn | None = None
@@ -210,7 +210,7 @@ class AgentRuntime:
                 break
             call: dict = {"tool": turn.tool, "arguments": turn.arguments}
             try:
-                result = self.tools.call(turn.tool or "", turn.arguments)
+                result = tools.call(turn.tool or "", turn.arguments)
                 call.update(ok=True, result=result)
                 payload = json.dumps(result, ensure_ascii=False)[:4000]
             except ToolError as exc:

@@ -11,6 +11,7 @@ from anchorty.llm.base import (
     ChatMessage,
     LLMAuthError,
     LLMRateLimitedError,
+    LLMRequestError,
     LLMResponse,
     LLMUnavailableError,
     ProviderHealth,
@@ -130,7 +131,7 @@ class GroqProvider:
                     log.warning("Groq JSON-mode validation failed; retrying (%s)", body[:120])
                     payload["temperature"] = min(1.0, temperature + 0.2)
                     continue
-                raise LLMUnavailableError(f"Groq bad request for {model}: {body}")
+                raise LLMRequestError(f"Groq bad request for {model}: {body}")
             if resp.status_code == 404:
                 raise LLMUnavailableError(f"Groq model '{model}' not found or not enabled for this key: {body}")
             if resp.status_code == 429:

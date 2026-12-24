@@ -18,9 +18,9 @@ import re
 import time
 from dataclasses import asdict, dataclass
 
-from anchorty.llm import BudgetExceededError, LLMUnavailableError
+from anchorty.llm import BudgetExceededError, LLMRequestError, LLMUnavailableError
 
-HALT_ERRORS: tuple[type[Exception], ...] = (BudgetExceededError, LLMUnavailableError)
+HALT_ERRORS: tuple[type[Exception], ...] = (BudgetExceededError, LLMUnavailableError, LLMRequestError)
 
 _ORG = re.compile(r"org_[A-Za-z0-9]+")
 _TRY_AGAIN = re.compile(r"try again in ((?:\d+h)?(?:\d+m)?(?:[\d.]+s)?)", re.I)

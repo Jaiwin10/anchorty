@@ -50,7 +50,7 @@ def select_tools(
 ) -> tuple[list[ToolBinding], list[ToolDecision]]:
     registry = load_registry()
     text = requester_text(req)
-    csv_files = [d.filename for d in docs if d.ok and d.kind == "csv"]
+    csv_files = [d.filename for d in docs if d.ok and d.tabular]
 
     proposals: dict[str, dict] = {}
     for c in llm_choices:

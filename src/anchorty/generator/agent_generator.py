@@ -139,7 +139,7 @@ class AgentGenerator:
         notes: list[str] = []
         injected: list[str] = []
         ok_docs = [d for d in docs if d.ok]
-        has_csv = any(d.kind == "csv" for d in ok_docs)
+        has_csv = any(d.tabular for d in ok_docs)
         has_codes = any(_CODE_RE.search(d.text[:20000]) for d in ok_docs)
 
         r = draft.retrieval or {}
@@ -159,7 +159,7 @@ class AgentGenerator:
         c = draft.chunking or {}
         size = _clamp(c.get("chunk_size", self.settings.default_chunk_size), 400, 1600, "chunking.chunk_size", notes, self.settings.default_chunk_size)
         overlap = _clamp(c.get("chunk_overlap", self.settings.default_chunk_overlap), 0, size // 4, "chunking.chunk_overlap", notes, min(self.settings.default_chunk_overlap, size // 4))
-        max_rows = max((len(d.rows) for d in ok_docs if d.kind == "csv"), default=0)
+        max_rows = max((len(d.rows) for d in ok_docs if d.tabular), default=0)
         chunking = ChunkingConfig(chunk_size=size, chunk_overlap=overlap, csv_rows_per_chunk=1 if max_rows <= 600 else 5)
 
         bindings, decisions = select_tools(draft.tool_choices, req, docs)

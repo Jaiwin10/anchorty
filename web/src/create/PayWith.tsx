@@ -7,12 +7,16 @@ import { Field } from '../ui/Field'
 import s from './Describe.module.css'
 
 export const PROVIDERS: Record<Provider, string> = { groq: 'Groq', gemini: 'Gemini', openai: 'OpenAI', openrouter: 'OpenRouter' }
-export const usableKey = (me: Me) => me.keys.find((k) => k.status !== 'refused')
+/** The key a build would use: the chosen one if it still works, otherwise any that does. */
+export function usableKey(me: Me, chosen?: Provider) {
+  const working = me.keys.filter((k) => k.status !== 'refused')
+  return working.find((k) => k.provider === chosen) ?? working[0]
+}
 
 /** Asks for an AI key, checks it and forgets it. */
-export function KeyForm({ me, onSaved, onCancel }: { me: Me; onSaved(provider: Provider): Promise<void> | void; onCancel?(): void }) {
+export function KeyForm({ me, provider: first, onSaved, onCancel }: { me: Me; provider?: Provider | null; onSaved(provider: Provider): Promise<void> | void; onCancel?(): void }) {
   const api = useApi()
-  const [provider, setProvider] = useState<Provider>(me.providers[0] ?? 'groq')
+  const [provider, setProvider] = useState<Provider>(first ?? me.providers[0] ?? 'groq')
   const [key, setKey] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState<string>()
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -45,14 +49,25 @@ export function KeyForm({ me, onSaved, onCancel }: { me: Me; onSaved(provider: P
 }
 
 /** Whose AI account the build uses. */
-export function PayWith({ me, onSaved }: { me: Me; onSaved(): Promise<void> }) {
-  const [open, setOpen] = useState(false), saved = usableKey(me), free = me.free_build === 'available'
-  if ((saved || free) && !open)
+export function PayWith({ me, chosen, onChoose, onSaved }: { me: Me; chosen?: Provider; onChoose(provider: Provider): void; onSaved(): Promise<void> }) {
+  const [open, setOpen] = useState(false), used = usableKey(me, chosen), free = me.free_build === 'available'
+  if ((used || free) && !open)
     return (
       <p className={s.pay}>
-        {saved ? `Using your ${PROVIDERS[saved.provider]} key ending ${saved.last4}. ` : 'This uses your free build. '}
-        <Button kind="quiet" onClick={() => setOpen(true)}>{saved ? 'Use another key' : 'Use my own key instead'}</Button>
+        {used ? `Using your ${PROVIDERS[used.provider]} key ending ${used.last4}. ` : 'This uses your free build. '}
+        <Button kind="quiet" onClick={() => setOpen(true)}>{used ? 'Use another key' : 'Use my own key instead'}</Button>
       </p>
     )
-  return <KeyForm me={me} onSaved={async () => { setOpen(false); await onSaved() }} onCancel={saved || free ? () => setOpen(false) : undefined} />
+  const others = me.keys.filter((k) => k.status !== 'refused' && k !== used)
+  return (
+    <div>
+      {others.length > 0 && (
+        <p className={s.pay}>
+          Use a saved one:{' '}
+          {others.map((k) => <Button key={k.provider} kind="quiet" onClick={() => { onChoose(k.provider); setOpen(false) }}>{`${PROVIDERS[k.provider]} key ending ${k.last4}`}</Button>)}
+        </p>
+      )}
+      <KeyForm me={me} onSaved={async (provider) => { onChoose(provider); setOpen(false); await onSaved() }} onCancel={used || free ? () => setOpen(false) : undefined} />
+    </div>
+  )
 }

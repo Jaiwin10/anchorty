@@ -1,4 +1,5 @@
 import type { Results, TestedQuestion } from '../api/types'
+import { GuestNote } from '../ui/GuestNote'
 import { ButtonLink } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
 import { captionFor } from './captions'
@@ -39,6 +40,7 @@ export function ResultPanel({ id, state, results, onOpen }: { id: string; state:
         })}
       </div>
       <div className={s.row}><ButtonLink to={`/agents/${id}/chat`}>Chat with it</ButtonLink><ButtonLink kind="quiet" to="/new">Build another</ButtonLink></div>
+      <GuestNote className={s.note} />
       <h2>Every question, failures first</h2>
       <ul aria-label="Test questions" className={s.list}>
         {results.questions.map((q) => (

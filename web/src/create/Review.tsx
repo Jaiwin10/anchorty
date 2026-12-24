@@ -14,7 +14,7 @@ interface Edits { name: string; answers: Topic[]; declines: string[] }
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i])
 const names = (topics: Topic[]) => topics.map((t) => t.topic)
 
-export function ReviewForm({ id, onSaved }: { id: string; onSaved(agent: Agent, build: boolean): void }) {
+export function ReviewForm({ id, problem, onSaved }: { id: string; problem?: string; onSaved(agent: Agent, build: boolean): void }) {
   const api = useApi()
   const [loaded, setLoaded] = useState<Review>(), [error, setError] = useState<string>(), [round, setRound] = useState(0)
   useEffect(() => {
@@ -23,13 +23,13 @@ export function ReviewForm({ id, onSaved }: { id: string; onSaved(agent: Agent, 
   }, [api, id, round])
   if (!loaded)
     return <Page water="high" title="Review">{error && <Notice tone="warn" action={<Button kind="quiet" onClick={() => setRound(round + 1)}>Try again</Button>}>{error}</Notice>}</Page>
-  return <Form id={id} loaded={loaded} onSaved={onSaved} />
+  return <Form id={id} problem={problem} loaded={loaded} onSaved={onSaved} />
 }
 
-function Form({ id, loaded, onSaved }: { id: string; loaded: Review; onSaved(agent: Agent, build: boolean): void }) {
+function Form({ id, problem, loaded, onSaved }: { id: string; problem?: string; loaded: Review; onSaved(agent: Agent, build: boolean): void }) {
   const api = useApi()
   const [e, edit, forget] = useKept<Edits>(`anchorty-review-${id}`, { name: loaded.name, answers: loaded.answers, declines: loaded.declines })
-  const [busy, setBusy] = useState(false), [error, setError] = useState<string>()
+  const [busy, setBusy] = useState(false), [error, setError] = useState(problem)
   const set = (to: Partial<Edits>) => edit({ ...e, ...to })
   const unchecked = e.answers.some((t) => t.status === 'unchecked'), answerable = e.answers.some((t) => t.status !== 'cannot_answer')
   const nameOk = e.name.trim().length >= 2
@@ -52,11 +52,13 @@ function Form({ id, loaded, onSaved }: { id: string; loaded: Review; onSaved(age
       setBusy(false)
     }
   }
+  /** A topic as last checked, or still to be checked if it is new. */
+  const fresh = (topic: string): Topic => loaded.answers.find((t) => t.topic === topic) ?? { topic, status: 'unchecked', missing: '', quotes: [] }
   const taken = (topic: string) => [...names(e.answers), ...e.declines].some((t) => t.toLowerCase() === topic.toLowerCase())
   const remove = (t: Topic) => set({ answers: e.answers.filter((x) => x !== t) })
   const row = (t: Topic, detail: ReactNode) => (
     <TopicRow key={t.topic} name={t.topic} detail={detail} onRemove={() => remove(t)}
-      onRename={(to) => { if (!taken(to)) set({ answers: e.answers.map((x) => (x === t ? { topic: to, status: 'unchecked', missing: '', quotes: [] } : x)) }) }}
+      onRename={(to) => { if (!taken(to)) set({ answers: e.answers.map((x) => (x === t ? fresh(to) : x)) }) }}
       onDecline={() => set({ answers: e.answers.filter((x) => x !== t), declines: [...e.declines, t.topic] })} />
   )
   const of = (...states: Topic['status'][]) => e.answers.filter((t) => states.includes(t.status))
@@ -77,7 +79,7 @@ function Form({ id, loaded, onSaved }: { id: string; loaded: Review; onSaved(age
         <Sheet as="section" aria-label="It can answer">
           <h2>It can answer</h2>
           <ul>{of('can_answer', 'unchecked').map((t) => row(t, t.status === 'unchecked' ? 'Not checked yet' : t.quotes[0] && <>“{t.quotes[0].quote}” <cite>{t.quotes[0].source}</cite></>))}</ul>
-          <Add label="Something else it should answer" onAdd={(topic) => { if (!taken(topic)) set({ answers: [...e.answers, { topic, status: 'unchecked', missing: '', quotes: [] }] }) }} />
+          <Add label="Something else it should answer" onAdd={(topic) => { if (!taken(topic)) set({ answers: [...e.answers, fresh(topic)] }) }} />
         </Sheet>
         <Sheet as="section" colour="sky" aria-label="Only partly">
           <h2>Only partly</h2>

@@ -19,7 +19,7 @@ export function useBuild(id: string) {
   const [state, dispatch] = useReducer(step, emptyBuild)
   const [agent, setAgent] = useState<Agent>(), [arrived, setArrived] = useState<'live' | 'midway' | 'finished'>('live')
   const [online, setOnline] = useState(true), [gone, setGone] = useState(false), [error, setError] = useState<unknown>()
-  const [results, setResults] = useState<Results>(), [attempt, setAttempt] = useState(0)
+  const [results, setResults] = useState<Results>(), [resultsError, setResultsError] = useState<unknown>(), [fetches, setFetches] = useState(0), [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let left = false, stop = () => {}
@@ -51,16 +51,25 @@ export function useBuild(id: string) {
   useEffect(() => {
     if (!finished) return setResults(undefined)
     let left = false
+    setResultsError(undefined)
     api.results(id).then((r) => {
       if (left) return
       dispatch({ results: r })
       setResults(r)
-    }).catch(() => {})
+    }).catch((e) => { if (!left) setResultsError(e) })
     return () => { left = true }
-  }, [api, id, finished])
+  }, [api, id, finished, fetches])
+
+  // The place in line changes without an event to say so.
+  const queued = state.stage === 'building' && (agent?.waiting_behind ?? 0) > 0
+  useEffect(() => {
+    if (!queued) return
+    const timer = setInterval(() => api.agent(id).then(setAgent).catch(() => {}), 10_000)
+    return () => clearInterval(timer)
+  }, [api, id, queued])
 
   /** Continue a build that is paused, stopped or failed. */
   const resume = useCallback(async () => { setAgent(await api.resume(id)) }, [api, id])
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
-  return { state, agent, name: agent?.name ?? null, loaded: !!agent, online, gone, error, arrived, results, resume, retry }
+  return { state, agent, name: agent?.name ?? null, loaded: !!agent, online, gone, error, arrived, results, resultsError, retryResults: useCallback(() => setFetches((n) => n + 1), []), resume, retry }
 }

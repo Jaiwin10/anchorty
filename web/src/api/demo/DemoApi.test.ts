@@ -88,6 +88,15 @@ test('the attended path stops for questions and for the review', async () => {
   expect((await api.agent(id)).stage).toBe('review')
 })
 
+test('an event due while others are being handed out is not lost', async () => {
+  const { api, id } = await built('hr')
+  const events: BuildEvent[] = []
+  const slowly = (e: BuildEvent) => { events.push(e); vi.setSystemTime(Date.now() + 2000) } // handling an event takes time
+  api.follow(id, 0, { event: slowly, online() {}, gone() {} })
+  await vi.runAllTimersAsync()
+  expect(events.at(-1)).toMatchObject({ type: 'status', stage: 'ready' })
+})
+
 test('it survives a page reload', async () => {
   const { id } = await built('hr')
   await vi.advanceTimersByTimeAsync(20000)

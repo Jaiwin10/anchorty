@@ -3,12 +3,15 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useApi } from '../api/context'
 import { sentence } from '../api/errors'
 import type { Conflict } from '../api/types'
+import { PROVIDERS } from '../create/PayWith'
 import { addressOf } from '../create/Step'
 import { SceneView, type SceneHandle } from '../scene/SceneView'
 import { Button, ButtonLink } from '../ui/Button'
+import { GuestNote } from '../ui/GuestNote'
 import { Notice } from '../ui/Notice'
 import { Page, useTitle } from '../ui/Page'
 import { Rope } from '../ui/Rope'
+import { Sheet } from '../ui/Sheet'
 import { useStill } from '../ui/useStill'
 import s from './BuildPage.module.css'
 import { fish, FROM, passed } from './buildState'
@@ -23,12 +26,14 @@ const STUCK = ['paused', 'stopped', 'failed']
 
 export function BuildPage() {
   const { id = '' } = useParams(), navigate = useNavigate(), api = useApi(), still = useStill()
-  const { state, agent, loaded, online, gone, error, arrived, results, resume, retry } = useBuild(id)
+  const { state, agent, loaded, online, gone, error, arrived, results, resultsError, retryResults, resume, retry } = useBuild(id)
   const [files, setFiles] = useState<string[]>([]), [conflicts, setConflicts] = useState<Conflict[]>([]), [picked, setPicked] = useState<string>(), [skipped, setSkipped] = useState(false), [under, setUnder] = useState(false)
   const scene = useRef<SceneHandle>(null)
   const finished = state.stage === 'ready', stuck = STUCK.includes(state.stage)
-  const caption = agent?.waiting_behind && !state.phase
-    ? { title: 'Waiting its turn', body: `${agent.waiting_behind === 1 ? 'One build is' : `${agent.waiting_behind} builds are`} ahead of yours. You can close this page and come back.` }
+  const queued = state.stage === 'building' && !!agent?.waiting_behind && (!state.phase || state.phase === 'reading' || state.phase === 'checking')
+  const why = whyStopped(state.reason, state.asked.length, { provider: agent?.provider ? PROVIDERS[agent.provider] : undefined, free: agent?.pays === 'pool' })
+  const caption = queued
+    ? { title: 'Waiting its turn', body: `${agent!.waiting_behind === 1 ? 'One build is' : `${agent!.waiting_behind} builds are`} ahead of yours. You can close this page and come back.` }
     : captionFor(state, conflicts)
   useTitle(agent?.name ? `${agent.name}: ${finished ? caption.title.toLowerCase() : 'building'}` : 'Building')
 
@@ -69,15 +74,20 @@ export function BuildPage() {
       </header>
       {loaded && (
         <main className={s.main}>
-          {finished ? results && <ResultPanel id={id} state={state} results={results} onOpen={setPicked} />
-            : stuck && agent ? <StoppedPanel agent={agent} why={whyStopped(state.reason, asked.length)} onResume={resume} />
+          <p className="sr-only" role="status" aria-label="Build news">{stuck ? why.title : caption.title}</p>
+          {finished ? results ? <ResultPanel id={id} state={state} results={results} onOpen={setPicked} /> : (
+            <Sheet as="section" aria-label="Result" className={s.pending}>
+              <h1>{caption.title}</h1>
+              {resultsError ? <Notice tone="warn" action={<Button kind="quiet" onClick={retryResults}>Try again</Button>}>{sentence(resultsError)}</Notice> : <p>Fetching the details…</p>}
+            </Sheet>
+          )
+            : stuck && agent ? <StoppedPanel agent={agent} key={state.reason?.code} why={why} onResume={resume} />
             : (
               <div className={s.say}>
                 {!online && <Notice tone="warn">Connection lost. Your build is still running.</Notice>}
-                <div aria-live="polite" aria-atomic="true">
-                  <h1 key={caption.title}>{caption.title}</h1>
-                  <p key={caption.body}>{caption.body}</p>
-                </div>
+                <h1 key={caption.title}>{caption.title}</h1>
+                <p key={caption.body}>{caption.body}</p>
+                <GuestNote className={s.guest} />
               </div>
             )}
           {!finished && !stuck && asked.length > 0 && (

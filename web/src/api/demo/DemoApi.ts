@@ -52,7 +52,7 @@ export class DemoApi implements Api {
     sessionStorage.setItem(this.key(s.id), JSON.stringify(s))
     this.listeners.forEach((l) => l())
   }
-  private happened = (s: Saved) => s.log.filter((e) => e.at <= Date.now()).map((e, i) => ({ id: i + 1, ...e.event }) as BuildEvent)
+  private happened = (s: Saved, now = Date.now()) => s.log.filter((e) => e.at <= now).map((e, i) => ({ id: i + 1, ...e.event }) as BuildEvent)
   private schedule(s: Saved, steps: { after: number; event: Draft }[]) {
     const now = Date.now()
     s.log = [...s.log.filter((e) => e.at <= now), ...steps.map(({ after, event }) => ({ at: now + (after * 1000) / this.speed, event }))]
@@ -163,6 +163,8 @@ export class DemoApi implements Api {
       waiting_behind: waiting && s.log.some((e) => e.at > Date.now()) ? 2 : null, progress,
     }
   }
+  agents = async () => Promise.all(Object.keys(sessionStorage).filter((k) => k.startsWith('demo:')).map((k) => this.agent(k.slice(5))))
+  remove = async (id: string) => { sessionStorage.removeItem(this.key(id)) }
   change = async (id: string, to: { brief?: string; unattended?: boolean }) => {
     this.write({ ...this.expect(id, 'collecting'), ...to })
     return this.agent(id)
@@ -249,8 +251,9 @@ export class DemoApi implements Api {
     const pump = () => {
       clearTimeout(timer)
       if (down === 'now') return
-      const saved = this.read(id)
-      for (const e of this.happened(saved)) {
+      if (!sessionStorage.getItem(this.key(id))) return
+      const saved = this.read(id), now = Date.now() // one moment for both, or an event due in between is lost
+      for (const e of this.happened(saved, now)) {
         if (e.id <= sent) continue
         sent = e.id
         on.event(e)
@@ -265,8 +268,8 @@ export class DemoApi implements Api {
           return
         }
       }
-      const next = saved.log.find((e) => e.at > Date.now())
-      if (next) timer = setTimeout(pump, next.at - Date.now())
+      const next = saved.log.find((e) => e.at > now)
+      if (next) timer = setTimeout(pump, Math.max(0, next.at - Date.now()))
     }
     this.listeners.add(pump)
     timer = setTimeout(pump, 0)

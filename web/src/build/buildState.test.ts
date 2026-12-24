@@ -100,3 +100,33 @@ test('opening halfway through shows the true position at once', () => {
 test('opening a finished agent is complete', () => {
   expect(fromAgent(agent({ phase: 'finishing' }, { stage: 'ready', verdict: 'ready', score: 0.97 }))).toMatchObject({ progress: 1, verdict: 'ready', score: 0.97 })
 })
+
+test('a partial result, cut short by a pause, is not the end', () => {
+  const cut = play(emptyBuild, ...first, { type: 'done', score: 0.8, readiness: 'ready_with_caveats', complete: false }, { type: 'status', stage: 'paused', reason: { code: 'allowance_used_up' } })
+  expect(cut.progress).toBeLessThan(0.86)
+  expect(cut.verdict).toBe('testing')
+  const later = play(cut, building, phase('repairing'))
+  expect(later.progress).toBeLessThan(1)
+})
+
+test.each(['paused', 'building', 'stopped', 'failed'] as const)('opening a build that is %s ignores the verdict of an earlier partial result', (stage) => {
+  const s = fromAgent(agent({ phase: 'repairing', scores: [0.8] }, { stage, verdict: 'ready_with_caveats', score: 0.8 }))
+  expect(s.progress).toBeLessThan(1)
+  expect(['testing', 'not_built']).toContain(s.verdict)
+  expect(s.score).toBeNull()
+})
+
+test('answers repeated after the worker restarted, with no word about it, are not counted down', () => {
+  const asked = play(emptyBuild, building, phase('drafting'), phase('testing'), ...round(0).slice(0, 13))
+  let s = play(asked, phase('drafting'), phase('testing'))
+  for (const e of round(0).slice(0, 13)) {
+    s = play(s, e)
+    expect(passed(s)).toBe(passed(asked))
+  }
+})
+
+test('retesting a finished agent starts with its questions unasked', () => {
+  const done = play(emptyBuild, ...first, { type: 'done', score: 0.8, readiness: 'not_ready', complete: true }, { type: 'status', stage: 'ready' })
+  const again = play(done, building, ...round(0).map((e) => ({ ...e, passed: false }) as Draft))
+  expect(passed(again)).toBe(0)
+})

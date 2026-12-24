@@ -25,6 +25,8 @@
 .list { text-align: left; max-height: 42vh; overflow-y: auto; background-color: var(--cream); color: var(--navy); border-radius: 18px; padding: 8px 16px; box-shadow: var(--lift); }
 .list button { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 46px; padding: 8px 0; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; border-bottom: 2px dashed rgb(16 31 92 / 0.2); }
 .list img { flex: none; }
+.page p.guest { width: fit-content; font-size: 14px; background: var(--cream); color: var(--navy); border-radius: 12px; padding: 5px 14px; text-shadow: none; }
+.pending { position: absolute !important; left: var(--gutter); top: 86px; width: min(540px, calc(100% - var(--gutter) * 2)); display: grid; gap: 14px; pointer-events: auto; }
 .line { color: var(--cream); position: absolute; left: var(--gutter); right: var(--gutter); bottom: 22px; pointer-events: none; }
 @media (max-width: 760px) {
   .say, .stopped { top: 78px; }
@@ -36,3 +38,4 @@
   .list { position: absolute; right: 0; bottom: 48px; width: calc(100vw - var(--gutter) * 2); }
   .top .row { font-size: 15px; gap: 0 14px; }
 }
+.more { color: var(--navy); margin-top: 18px; max-height: 46vh; overflow-y: auto; pointer-events: auto; padding: 6px; }

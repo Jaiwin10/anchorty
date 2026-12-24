@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { useApi } from '../api/context'
 import { sentence } from '../api/errors'
@@ -23,16 +23,21 @@ export function addressOf(agent: Agent): string {
 export function Step() {
   const { id = '' } = useParams(), { pathname } = useLocation(), navigate = useNavigate(), api = useApi()
   const { agent, setAgent, error, retry } = useAgent(id)
-  const buildNext = useRef(false)
+  const [buildNext, setBuildNext] = useState(false), [failed, setFailed] = useState<string>()
   const right = agent && addressOf(agent)
 
   useEffect(() => { if (right && right !== pathname) navigate(right, { replace: true }) }, [right, pathname, navigate])
   // Removing topics makes the server look at the list again. The owner already said "build", so carry on afterwards.
   useEffect(() => {
-    if (agent?.stage !== 'review' || !buildNext.current) return
-    buildNext.current = false
-    api.build(id).then(setAgent).catch(() => {})
-  }, [agent, api, id, setAgent])
+    if (agent?.stage !== 'review' || !buildNext) return
+    let left = false
+    api.build(id).then((a) => { if (!left) setAgent(a) }, (e) => {
+      if (left) return
+      setFailed(sentence(e))
+      setBuildNext(false)
+    })
+    return () => { left = true }
+  }, [agent?.stage, buildNext, api, id, setAgent])
 
   if (error)
     return (
@@ -42,10 +47,10 @@ export function Step() {
         <div className={s.row}><Button onClick={retry}>Try again</Button><ButtonLink kind="quiet" to="/new">Build a new agent</ButtonLink></div>
       </Page>
     )
-  if (!agent || agent.stage === 'reading' || agent.stage === 'checking' || buildNext.current)
-    return <Waiting checking={agent?.stage === 'checking'} quiet={!agent} />
+  if (!agent || agent.stage === 'reading' || agent.stage === 'checking' || buildNext)
+    return <Waiting checking={agent?.stage === 'checking' || buildNext} quiet={!agent} />
   if (agent.stage === 'questions') return <Questions id={id} onAnswered={setAgent} />
-  if (agent.stage === 'review') return <ReviewForm id={id} onSaved={(a, build) => { buildNext.current = build; setAgent(a) }} />
+  if (agent.stage === 'review') return <ReviewForm id={id} problem={failed} onSaved={(a, build) => { setFailed(undefined); setBuildNext(build && a.stage === 'checking'); setAgent(a) }} />
   return <Waiting quiet />
 }
 

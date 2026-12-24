@@ -60,7 +60,7 @@ export function useFiles(limits: Me['limits'] | undefined, ready: boolean, agent
           const found = await api.addFile(await agentId(), file!)
           if (!now.current.some((i) => i.key === key)) {
             if (found.kept) await api.removeFile(await agentId(), found.name) // removed while it was on its way
-          } else if (found.status === 'ok') patch(key, { state: 'ready', name: found.name, characters: found.characters, file: undefined })
+          } else if (found.status === 'ok') patch(key, { state: 'ready', name: found.name, characters: found.characters })
           else patch(key, { state: 'refused', problem: PROBLEMS[found.status], file: undefined })
         } catch (e) {
           const code = codeOf(e)
@@ -82,5 +82,10 @@ export function useFiles(limits: Me['limits'] | undefined, ready: boolean, agent
     }
   }, [agentId, api, update])
 
-  return { items, add, remove, restore, retry: (item: Item) => patch(item.key, { state: 'waiting' }) }
+  /** The agent is gone, and its files with it. Send again what this page still has. */
+  const resend = useCallback(() => {
+    update((all) => all.map((i) => (i.state !== 'ready' ? i : i.file ? { ...i, state: 'waiting' } : { ...i, state: 'refused', problem: 'Add this file again' })))
+  }, [update])
+
+  return { items, add, remove, restore, resend, retry: (item: Item) => patch(item.key, { state: 'waiting' }) }
 }

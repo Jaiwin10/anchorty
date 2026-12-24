@@ -34,7 +34,7 @@ test.each(['allowance_used_up', 'provider_unavailable', 'key_refused', 'key_miss
   const why = whyStopped({ code }, 13)
   expect(why.title.length).toBeGreaterThan(5)
   expect(why.body.length).toBeGreaterThan(20)
-  expect(['resume', 'key', 'new']).toContain(why.next)
+  expect(['resume', 'key', 'files']).toContain(why.next)
 })
 
 test('a pause says what is saved, and when it continues only if that is known', () => {

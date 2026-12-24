@@ -45,12 +45,15 @@ function position(s: BuildState): number {
 }
 const forward = (s: BuildState): BuildState => ({ ...s, progress: Math.max(s.progress, Math.min(0.99, position(s))) })
 
+/** The server keeps the verdict of a partial result when a build is cut short. It only counts once the build is over. */
+const verdictOf = (a: Agent): Verdict => (a.stage === 'ready' ? a.verdict : a.stage === 'failed' || a.stage === 'stopped' ? 'not_built' : 'testing')
+
 export function fromAgent(a: Agent): BuildState {
   const p = a.progress, asked = p.questions?.results ?? [], total = p.questions?.total ?? 0
   const s = forward({
     ...emptyBuild, lastId: p.last_event_id, stage: a.stage, reason: a.reason, phase: p.phase, draftReady: p.draft_ready || a.can_chat, asked, total,
     kept: p.scores.length && asked.length === total ? asked : [], keptScore: p.scores.at(-1) ?? null, round: total ? Math.max(1, p.scores.length + (asked.length < total ? 1 : 0)) : 0,
-    verdict: a.verdict, score: a.score,
+    verdict: verdictOf(a), score: a.stage === 'ready' ? a.score : null,
   })
   return a.stage === 'ready' ? { ...s, progress: 1 } : s
 }
@@ -65,11 +68,12 @@ export function reduceBuild(before: BuildState, e: BuildEvent): BuildState {
       if (e.stage === 'ready') return { ...next, progress: 1 }
       if (e.stage === 'failed' || e.stage === 'stopped') return { ...next, verdict: 'not_built' }
       if (!working) return next
-      if (before.stage === 'ready') return { ...next, progress: 0, phase: null, verdict: 'testing', score: null, attacks: [], lastRepair: undefined, repeating: 0 }
+      if (before.stage === 'ready') return { ...next, progress: 0, phase: null, verdict: 'testing', score: null, attacks: [], lastRepair: undefined, asked: [], kept: [], keptScore: null, total: 0, round: 0, repeating: null }
       return { ...next, verdict: 'testing', repeating: before.asked.length ? 0 : null }
     }
     case 'phase':
-      return forward({ ...s, phase: e.phase })
+      // Drafting comes before any question. If some are answered already, a worker started over and will repeat them.
+      return forward({ ...s, phase: e.phase, repeating: e.phase === 'drafting' && s.asked.length ? 0 : s.repeating })
     case 'draft_ready':
       return forward({ ...s, draftReady: true })
     case 'conflicts_found':
@@ -89,6 +93,7 @@ export function reduceBuild(before: BuildState, e: BuildEvent): BuildState {
     case 'attack':
       return forward({ ...s, attacks: [...s.attacks, { question: e.question, held: e.held }] })
     case 'done':
+      if (!e.complete) return s // cut short: a pause or stop follows, and there is more to come
       return { ...s, progress: 1, verdict: e.readiness, score: e.score, asked: s.kept.length ? s.kept : s.asked }
   }
 }

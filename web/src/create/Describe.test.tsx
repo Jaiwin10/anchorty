@@ -190,3 +190,78 @@ test('when starting fails, the page says why and keeps everything', async () => 
   expect(await screen.findByText(/can’t reach Anchorty/)).toBeVisible()
   expect(describeBox()).toHaveValue(TEXT)
 })
+
+test('a newly added key is the one that is used, and saved keys can be switched between', async () => {
+  const { api, u } = await start()
+  const create = vi.spyOn(api, 'create')
+  await u.click(screen.getByRole('button', { name: 'Use another key' }))
+  await u.selectOptions(screen.getByLabelText('Key from'), 'openai')
+  await u.type(screen.getByLabelText('Your key'), 'sk-new-key-7777')
+  await u.click(screen.getByRole('button', { name: 'Save key' }))
+  expect(await screen.findByText(/OpenAI key ending 7777/)).toBeVisible()
+  await u.type(describeBox(), TEXT)
+  await u.upload(picker(), file('leave.txt'))
+  await waitFor(() => expect(create).toHaveBeenCalledWith(TEXT, 'openai', false))
+  await u.click(screen.getByRole('button', { name: 'Use another key' }))
+  await u.click(screen.getByRole('button', { name: 'Groq key ending 4f2a' }))
+  expect(await screen.findByText(/Using your Groq key ending 4f2a/)).toBeVisible()
+  const pay = vi.spyOn(api, 'payWith')
+  await waitFor(() => expect(go()).toBeEnabled())
+  await u.click(go())
+  await waitFor(() => expect(pay).toHaveBeenCalledWith(expect.any(String), 'groq'))
+})
+
+test('at the limit, an agent can be deleted right here', async () => {
+  const { api, u } = await start()
+  await api.create('An old assistant for the canteen', 'groq', false)
+  const real = api.create
+  let full = true
+  api.create = async (...a) => { if (full) throw new ApiError('too_many_agents'); return real(...a) }
+  const remove = vi.spyOn(api, 'remove').mockImplementation(async () => { full = false })
+  await u.type(describeBox(), TEXT)
+  await u.upload(picker(), file('leave.txt'))
+  await u.click(await screen.findByRole('button', { name: 'Delete An old assistant for the canteen' }))
+  expect(remove).not.toHaveBeenCalled()
+  await u.click(screen.getByRole('button', { name: 'Yes, delete it for good' }))
+  expect(remove).toHaveBeenCalled()
+  await waitFor(() => expect(go()).toBeEnabled())
+})
+
+test('a guest is told how long their work is kept', async () => {
+  await start()
+  expect(screen.getByText(/not signed in/i)).toBeVisible()
+})
+
+test('a file waiting behind another doesn’t blame the description', async () => {
+  const { api, u } = await start()
+  api.addFile = () => new Promise(() => {})
+  await u.type(describeBox(), TEXT)
+  await u.upload(picker(), [file('a.txt'), file('b.txt')])
+  await waitFor(() => expect(screen.getByText('Reading…')).toBeVisible())
+  expect(screen.getByText('Waiting its turn')).toBeVisible()
+})
+
+test('if the page can’t load what it needs, it can be tried again', async () => {
+  const api = await DemoApi.load('hr'), real = api.me
+  api.me = async () => { throw new ApiError('offline') }
+  open('/new', api)
+  await screen.findByText(/can’t reach Anchorty/)
+  api.me = real
+  await user().click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText(/Up to 20 files/)).toBeVisible()
+  expect(screen.queryByText(/can’t reach Anchorty/)).toBeNull()
+})
+
+test('if the agent behind the page has expired, its files are sent again', async () => {
+  const { api, u } = await start()
+  await u.type(describeBox(), TEXT)
+  await u.upload(picker(), file('leave.txt'))
+  await waitFor(() => expect(go()).toBeEnabled())
+  const old = Object.keys(sessionStorage).find((k) => k.startsWith('demo:'))!
+  sessionStorage.removeItem(old)
+  const add = vi.spyOn(api, 'addFile')
+  await u.click(go())
+  expect(await screen.findByText(/doesn’t exist any more/)).toBeVisible()
+  await waitFor(() => expect(add).toHaveBeenCalled(), { timeout: 3000 })
+  await waitFor(() => expect(go()).toBeEnabled())
+})

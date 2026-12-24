@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useApi } from './context'
-import type { Agent } from './types'
+import { ApiError, type Agent } from './types'
 
 /** An agent that stays up to date as it moves from stage to stage. */
 export function useAgent(id: string) {
@@ -19,7 +19,7 @@ export function useAgent(id: string) {
       stop = api.follow(id, first.progress.last_event_id, {
         event: (e) => { if (e.type === 'status') refresh().catch(() => {}) },
         online: (yes) => { if (yes) refresh().catch(() => {}) },
-        gone: () => setAgent(undefined),
+        gone: () => setError(new ApiError('not_found')),
       })
     }).catch((e) => { if (!left) setError(e) })
     return () => {

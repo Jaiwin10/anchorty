@@ -7,11 +7,12 @@ test.use({ reducedMotion: 'reduce' } as object)
 const SIZES = { desktop: { width: 1100, height: 700 }, phone: { width: 390, height: 800 } }
 const STATES: Record<string, { state: Parameters<typeof serve>[1]; text: string | RegExp }> = {
   start: { state: { asked: 0, agent: { progress: { phase: 'reading', draft_ready: false, questions: null, scores: [], last_event_id: 3 } } }, text: 'Pulling in your files' },
-  line: { state: { asked: 0, agent: { waiting_behind: 2 } }, text: /2 builds are ahead/ },
+  line: { state: { asked: 0, agent: { waiting_behind: 2, progress: { phase: 'checking', draft_ready: false, questions: null, scores: [], last_event_id: 9 } } }, text: /2 builds are ahead/ },
   testing: { state: { total: 20, asked: 11 }, text: /of 11 passed so far, out of 20/ },
   eighty: { state: { total: 80, asked: 60 }, text: /of 60 passed so far, out of 80/ },
   paused: { state: { asked: 13, agent: { stage: 'paused', reason: { code: 'allowance_used_up', retry_at: '2030-01-02T15:00:00Z' } } }, text: /13 answers so far are saved/ },
   key: { state: { asked: 13, agent: { stage: 'paused', reason: { code: 'key_refused' } } }, text: 'Your key was refused' },
+  thin: { state: { asked: 0, agent: { stage: 'failed', reason: { code: 'too_little_material' } } }, text: 'Not enough to test it on' },
   ready: { state: { agent: { stage: 'ready', verdict: 'ready' } }, text: 'It’s ready' },
   notready: { state: { agent: { stage: 'ready', verdict: 'not_ready' } }, text: 'Not ready yet' },
 }

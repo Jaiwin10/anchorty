@@ -32,6 +32,8 @@ export class HttpApi implements Api {
   saveKey = async (provider: Provider, key: string) => { await call('PUT', `/keys/${provider}`, { key }) }
   create = (brief: string, payWith: PayWith, unattended: boolean) => call<Agent>('POST', '/agents', { brief, pay_with: payWith, unattended })
   agent = (id: string) => call<Agent>('GET', `/agents/${enc(id)}`)
+  agents = () => call<Agent[]>('GET', '/agents')
+  remove = (id: string) => call<void>('DELETE', `/agents/${enc(id)}`)
   change = (id: string, to: { brief?: string; unattended?: boolean }) => call<Agent>('PUT', `/agents/${enc(id)}`, to)
   payWith = (id: string, provider: Provider) => call<Agent>('PUT', `/agents/${enc(id)}/pay-with`, { pay_with: provider })
   addFile = (id: string, file: File) => {
@@ -82,6 +84,11 @@ export class HttpApi implements Api {
         if (stream.readyState === EventSource.CLOSED) {
           clearTimeout(retry)
           retry = setTimeout(open, RETRY_MS)
+          this.agent(id).catch((e) => {
+            if (stopped || !(e instanceof ApiError) || e.code !== 'not_found') return
+            stop()
+            on.gone()
+          })
         }
       })
     }

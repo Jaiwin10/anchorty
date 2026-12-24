@@ -25,8 +25,8 @@ const reaches = (api: DemoApi, id: string, stage: Agent['stage']) => waitFor(asy
 test('it plays to the result, with totals from the data', async () => {
   const { show } = await make('hr')
   show()
-  expect(await screen.findByRole('heading', { name: 'Not ready yet' }, LONG)).toBeVisible()
-  expect(screen.getByText(/19 of 24 questions/)).toBeVisible()
+  expect(await screen.findByText(/19 of 24 questions/, {}, LONG)).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Not ready yet' })).toBeVisible()
   expect(screen.getByText('4 of 6')).toBeVisible()
 })
 
@@ -138,7 +138,7 @@ test('every question can be reached and read by keyboard, and closing goes back 
   const { show, u } = await make('hr')
   show()
   await screen.findByRole('heading', { name: 'Not ready yet' }, LONG)
-  const list = screen.getByRole('list', { name: 'Test questions' })
+  const list = await screen.findByRole('list', { name: 'Test questions' })
   const items = await within(list).findAllByRole('button')
   expect(items).toHaveLength(24)
   const item = within(list).getByRole('button', { name: /^Failed: Does the company reimburse mobile phone bills/ })
@@ -187,4 +187,92 @@ test('an agent still being set up goes back to its step', async () => {
 test('an agent that is gone says so', async () => {
   open('/agents/nope/build', await DemoApi.load('hr'))
   expect(await screen.findByText(/doesn’t exist any more/)).toBeVisible()
+})
+
+test('waiting in line shows even though earlier steps are on record, and the number keeps up', async () => {
+  const { api, id, show } = await make('hr', 1)
+  const snapshot = await api.agent(id)
+  let ahead = 2
+  api.agent = async () => ({ ...snapshot, stage: 'building', waiting_behind: ahead, progress: { ...snapshot.progress, phase: 'checking' } })
+  let on!: Follower
+  api.follow = (_i, _a, f) => { on = f; return () => {} }
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  show()
+  expect(await screen.findByText(/2 builds are ahead of yours/)).toBeVisible()
+  ahead = 1
+  await act(async () => { await vi.advanceTimersByTimeAsync(11_000) })
+  expect(screen.getByText(/One build is ahead of yours/)).toBeVisible()
+  act(() => on.event({ id: 900, type: 'phase', phase: 'drafting' }))
+  expect(screen.getByRole('heading', { name: 'Putting it together' })).toBeVisible()
+  vi.useRealTimers()
+})
+
+test('if the results can’t be fetched, the verdict still shows with a way to try again', async () => {
+  const { api, id, show, u } = await make('hr')
+  await reaches(api, id, 'ready')
+  const real = api.results
+  api.results = async () => { throw new ApiError('offline') }
+  show()
+  expect(await screen.findByRole('heading', { name: 'Not ready yet' })).toBeVisible()
+  expect(await screen.findByText(/can’t reach Anchorty/)).toBeVisible()
+  api.results = real
+  await u.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText(/19 of 24 questions/)).toBeVisible()
+})
+
+const stopped = async (reason: Agent['reason'], more: Partial<Agent> = {}) => {
+  const made = await make('failed')
+  await reaches(made.api, made.id, 'failed')
+  const real = made.api.agent
+  made.api.agent = async (x) => ({ ...(await real(x)), stage: 'paused', reason, ...more })
+  return made
+}
+
+test('a refused key names its provider and asks for that one', async () => {
+  const { show } = await stopped({ code: 'key_refused' }, { provider: 'gemini' })
+  show()
+  expect(await screen.findByLabelText('Key from')).toHaveValue('gemini')
+  expect(screen.getByText(/Gemini no longer accepts it/)).toBeVisible()
+})
+
+test('a spent free build asks for a key instead of promising more', async () => {
+  const { show } = await stopped({ code: 'token_budget_spent' }, { stage: 'stopped', pays: 'pool' })
+  show()
+  expect(await screen.findByLabelText('Your key')).toBeVisible()
+  expect(screen.queryByText(/half as much again/)).toBeNull()
+})
+
+test('if carrying on needs a key after all, there is a place to give one', async () => {
+  const { api, show, u } = await stopped({ code: 'stopped_by_user' }, { stage: 'stopped' })
+  api.resume = async () => { throw new ApiError('key_needed') }
+  show()
+  await u.click(await screen.findByRole('button', { name: 'Carry on' }))
+  expect(await screen.findByLabelText('Your key')).toBeVisible()
+})
+
+test('too little material can be fixed by adding files to the same agent', async () => {
+  const { api, id, show, u } = await stopped({ code: 'too_little_material' }, { stage: 'failed' })
+  const add = vi.spyOn(api, 'addFile').mockResolvedValue({ name: 'more.txt', size: 5, status: 'ok', characters: 5, kept: true }), resume = vi.spyOn(api, 'resume')
+  show()
+  const again = await screen.findByRole('button', { name: 'Build it again' })
+  expect(again).toBeDisabled()
+  await u.upload(await screen.findByLabelText(/choose files/i), new File(['hello'], 'more.txt'))
+  await waitFor(() => expect(again).toBeEnabled())
+  expect(add).toHaveBeenCalledWith(id, expect.any(File))
+  await u.click(again)
+  expect(resume).toHaveBeenCalledWith(id)
+})
+
+test('a guest is told how long their work is kept', async () => {
+  const { show } = await make('hr')
+  show()
+  await screen.findByRole('heading', { name: 'Not ready yet' }, LONG)
+  expect(await screen.findByText(/not signed in.*deleted (today|tomorrow|on)/i)).toBeVisible()
+})
+
+test('the verdict is announced', async () => {
+  const { show } = await make('hr')
+  show()
+  await screen.findByRole('heading', { name: 'Not ready yet' }, LONG)
+  await waitFor(() => expect(screen.getByRole('status', { name: 'Build news' })).toHaveTextContent('Not ready yet'))
 })

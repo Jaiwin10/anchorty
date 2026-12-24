@@ -5,6 +5,7 @@ const WORDS: Record<string, string> = {
   server_unreachable: 'Anchorty isn’t answering right now. Try again in a minute.',
   too_fast: 'That was a lot at once. Wait a minute and try again.',
   key_needed: 'Add an AI key first.',
+  nothing_changed: 'Nothing has changed since the last test.',
   key_refused: 'The provider didn’t accept this key. Check that you copied all of it and that it’s still active.',
   provider_unavailable: 'The AI provider isn’t answering right now. Try again in a minute.',
   sign_in_needed: 'Sign in to use a free build, or add your own key.',

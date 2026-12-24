@@ -5,7 +5,7 @@ export type Verdict = 'untested' | 'testing' | 'ready' | 'ready_with_caveats' | 
 export type Provider = 'groq' | 'gemini' | 'openai' | 'openrouter'
 export type PayWith = Provider | 'free'
 
-export interface Reason { code: string; retry_at?: string | number | null }
+export interface Reason { code: string; provider?: Provider; retry_at?: string | number | null }
 export interface Quote { source: string; quote: string }
 
 export interface Me {
@@ -118,6 +118,9 @@ export interface Api {
   saveKey(provider: Provider, key: string): Promise<void>
   create(brief: string, payWith: PayWith, unattended: boolean): Promise<Agent>
   agent(id: string): Promise<Agent>
+  /** All of the visitor's agents, without their progress. */
+  agents(): Promise<Pick<Agent, 'id' | 'name' | 'brief' | 'stage'>[]>
+  remove(id: string): Promise<void>
   change(id: string, to: { brief?: string; unattended?: boolean }): Promise<Agent>
   payWith(id: string, provider: Provider): Promise<Agent>
   addFile(id: string, file: File): Promise<SourceFile>

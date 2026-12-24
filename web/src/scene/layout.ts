@@ -5,7 +5,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /** 0 at the surface, 1 on the seabed. Only an agent that is ready gets to touch it. */
 export function depthFor(b: BuildState): number {
-  if (b.verdict === 'ready' || b.verdict === 'ready_with_caveats') return 1
+  if (b.stage === 'ready' && (b.verdict === 'ready' || b.verdict === 'ready_with_caveats')) return 1
   return Math.min(SHORT_OF_THE_BOTTOM, b.progress * SHORT_OF_THE_BOTTOM)
 }
 

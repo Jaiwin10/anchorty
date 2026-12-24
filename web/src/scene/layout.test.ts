@@ -4,7 +4,7 @@ import { emptyBuild, reduceBuild } from '../build/buildState'
 import { cameraFor, depthFor, failedSpot, fishSize } from './layout'
 
 test.each<[Verdict, boolean]>([['ready', true], ['ready_with_caveats', true], ['not_ready', false], ['not_built', false], ['testing', false], ['untested', false]])('%s touches the seabed: %s', (verdict, touches) => {
-  const depth = depthFor({ ...emptyBuild, verdict, progress: 1 })
+  const depth = depthFor({ ...emptyBuild, stage: 'ready', verdict, progress: 1 })
   if (touches) expect(depth).toBe(1)
   else expect(depth).toBeLessThanOrEqual(0.9)
 })
@@ -37,4 +37,8 @@ test.each([1, 5, 24, 80])('%i failed fish all lie inside the screen without cove
   for (const s of spots) expect(Math.abs(s.x)).toBeLessThanOrEqual(half)
   const keys = new Set(spots.map((s) => `${s.x.toFixed(3)}/${s.y.toFixed(3)}`))
   expect(keys.size).toBe(n)
+})
+
+test.each(['paused', 'stopped', 'building', 'failed'] as const)('a build that is %s stays above the seabed, whatever verdict is on record', (stage) => {
+  expect(depthFor({ ...emptyBuild, stage, verdict: 'ready', progress: 0.99 })).toBeLessThanOrEqual(0.9)
 })

@@ -98,3 +98,13 @@ test('a stream the browser gives up on is opened again after the last event rece
   stop()
   vi.useRealTimers()
 })
+
+test('a stream that closes because the agent was deleted says so, instead of trying forever', async () => {
+  vi.stubGlobal('EventSource', FakeStream)
+  fetches(reply(404, { error: { code: 'not_found', message: 'x' } }))
+  const gone = vi.fn()
+  new HttpApi().follow('a1', 0, { event: vi.fn(), online: vi.fn(), gone })
+  FakeStream.last.readyState = FakeStream.CLOSED
+  FakeStream.last.dispatchEvent(new Event('error'))
+  await vi.waitFor(() => expect(gone).toHaveBeenCalledOnce())
+})

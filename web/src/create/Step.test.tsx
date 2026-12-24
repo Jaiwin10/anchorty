@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { DemoApi } from '../api/demo/DemoApi'
@@ -167,4 +167,40 @@ test('edits survive a reload', async () => {
   app.unmount()
   open(`/new/${id}/review`, api)
   expect((await column('It can answer')).queryByText('gym subsidy')).toBeNull()
+})
+
+test('if the build can’t start after the check, the review comes back and says why', async () => {
+  const { api, u } = await at('review', 'hr')
+  api.build = async () => { throw new ApiError('offline') }
+  await u.click((await column('It can answer')).getByRole('button', { name: 'Remove gym subsidy' }))
+  await u.click(screen.getByRole('button', { name: 'Build this agent' }))
+  expect(await screen.findByText(/can’t reach Anchorty/, {}, LATER)).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Build this agent' })).toBeEnabled()
+})
+
+test('renaming a topic and back again leaves it as it was', async () => {
+  const { u } = await at('review', 'hr')
+  const can = await column('It can answer')
+  for (const [from, to] of [['gym subsidy', 'swimming pool'], ['swimming pool', 'gym subsidy']] as const) {
+    await u.click(can.getByRole('button', { name: `Rename ${from}` }))
+    const box = screen.getByRole('textbox', { name: `New name for ${from}` })
+    await u.clear(box)
+    await u.type(box, `${to}{Enter}`)
+  }
+  expect(can.queryByText('Not checked yet')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Build this agent' })).toBeVisible()
+})
+
+test('an agent deleted while it is open says so', async () => {
+  const api = await DemoApi.load('procurement')
+  const { id } = await api.create('An assistant for spare parts', 'groq', false)
+  await api.addFile(id, new File(['x'], 'a.txt'))
+  await api.start(id)
+  let gone!: () => void
+  api.follow = (_i, _a, on) => { gone = on.gone; return () => {} }
+  open(`/new/${id}/questions`, api)
+  await screen.findByRole('heading', { name: 'Reading your files' })
+  await waitFor(() => expect(gone).toBeDefined())
+  act(() => gone())
+  expect(screen.getByText(/doesn’t exist any more/)).toBeVisible()
 })

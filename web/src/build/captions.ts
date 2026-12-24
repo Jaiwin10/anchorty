@@ -36,7 +36,7 @@ export function captionFor(s: BuildState, conflicts: Conflict[] = []): Caption {
   return s.phase ? PHASES[s.phase] : { title: 'Getting started', body: 'You can close this page. The build carries on, and shows here when you come back.' }
 }
 
-export interface Stopped extends Caption { next: 'resume' | 'key' | 'new'; label: string }
+export interface Stopped extends Caption { next: 'resume' | 'key' | 'files'; label: string }
 
 function when(at: Reason['retry_at']): string {
   if (at === null || at === undefined) return ''
@@ -47,7 +47,7 @@ function when(at: Reason['retry_at']): string {
 }
 
 /** Why a build isn't moving, and the one thing to do about it. */
-export function whyStopped(reason: Reason | null, answered: number): Stopped {
+export function whyStopped(reason: Reason | null, answered: number, payer: { provider?: string; free?: boolean } = {}): Stopped {
   const saved = answered ? `The ${answered} answers so far are saved.` : 'Everything finished so far is saved.'
   const again = { next: 'resume', label: 'Try again now' } as const
   switch (reason?.code) {
@@ -56,17 +56,18 @@ export function whyStopped(reason: Reason | null, answered: number): Stopped {
     case 'provider_unavailable':
       return { title: 'Resting for now', body: `The AI provider isn’t answering. ${saved}${when(reason.retry_at)}`, ...again }
     case 'key_refused':
-      return { title: 'Your key was refused', body: `The provider no longer accepts it. ${saved} Add a working key to carry on.`, next: 'key', label: 'Save key' }
+      return { title: 'Your key was refused', body: `${payer.provider ?? 'The provider'} no longer accepts it. ${saved} Add a working key to carry on.`, next: 'key', label: 'Save key' }
     case 'key_missing':
       return { title: 'It needs an AI key', body: `The key this build was using is gone. ${saved} Add one to carry on.`, next: 'key', label: 'Save key' }
     case 'stopped_by_user':
       return { title: 'You stopped this build', body: `${saved} It can carry on from there.`, next: 'resume', label: 'Carry on' }
     case 'token_budget_spent':
+      if (payer.free) return { title: 'The free build is used up', body: `It ran out before the end. ${saved} Add your own AI key to finish it.`, next: 'key', label: 'Save key' }
       return { title: 'It reached its spending limit', body: `This build used all the AI tokens one build is allowed. ${saved} Carrying on allows it half as much again.`, next: 'resume', label: 'Carry on' }
     case 'too_little_material':
-      return { title: 'Not enough to test it on', body: 'Your files are too short to write a fair test from. Add more, then build again.', next: 'new', label: 'Start with more files' }
+      return { title: 'Not enough to test it on', body: 'Your files are too short to write a fair test from. Add more here, then build it again.', next: 'files', label: 'Build it again' }
     case 'no_readable_files':
-      return { title: 'None of the files can be read', body: 'There was no text in any of them. Start again with files that have text in them.', next: 'new', label: 'Start with other files' }
+      return { title: 'None of the files can be read', body: 'There was no text in any of them. Add some that have text in them.', next: 'files', label: 'Build it again' }
     case 'model_answer_unusable':
       return { title: 'The AI got muddled', body: `It kept giving answers that couldn’t be used. ${saved} Trying again usually works.`, next: 'resume', label: 'Build it again' }
     default:

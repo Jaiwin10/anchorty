@@ -1,0 +1,23 @@
+*, *::before, *::after { box-sizing: border-box; min-width: 0; margin: 0; }
+html, body, #root { height: 100%; }
+body { font: 500 16px/1.5 var(--text); color: var(--navy); background: var(--cream); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+ul, ol { list-style: none; padding: 0; }
+img, svg, canvas { display: block; max-width: 100%; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.04; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+h1 { font-size: clamp(38px, 5vw, 74px); }
+h2 { font-size: clamp(28px, 3vw, 42px); }
+h3 { font-size: 23px; line-height: 1.15; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; }
+b { font-weight: 600; }
+a { color: inherit; }
+::selection { background: var(--lime); color: var(--navy); }
+:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; box-shadow: 0 0 0 6px var(--navy); }
+html { scrollbar-color: var(--blue) transparent; }
+
+.felt { background-image: var(--felt); background-blend-mode: soft-light; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

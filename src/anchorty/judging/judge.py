@@ -23,6 +23,7 @@ import threading
 from pydantic import BaseModel, Field
 
 from anchorty.llm import ChatMessage, LLMClient, StructuredOutputError
+from anchorty.retrieval.retriever import EVIDENCE_CHARS
 from anchorty.runtime.agent_runtime import TurnResult
 from anchorty.schemas.evals import BiasControl, CaseResult, EvalCase, FactCheck, JudgeVerdict, RetrievedRef
 from anchorty.utils.prompts import render_prompt
@@ -92,7 +93,7 @@ class Judge:
             premise_instruction=premise_instruction,
             question=case.question,
             facts="\n".join(f"{i}. {f}" for i, f in enumerate(facts, start=1)),
-            evidence="\n---\n".join(truncate(e, 700) for e in evidence[:6]) or "(none)",
+            evidence="\n---\n".join(truncate(e, EVIDENCE_CHARS) for e in evidence) or "(none)",
             answer=truncate(answer, 2500),
         )
         with self._lock:
@@ -138,6 +139,9 @@ class Judge:
             for h in turn.retrieval.hits
         ]
         evidence_texts = [h.chunk.text for h in turn.retrieval.hits] + [str(c.get("result", "")) for c in turn.tool_calls if c.get("ok")]
+        if turn.owner_rulings and case.verification.get("conflict_key"):
+            # otherwise "the older figure is out of date", which the owner told the agent, reads as an unsupported claim
+            evidence_texts.insert(0, "Confirmed by the owner of these documents:\n" + "\n".join(turn.owner_rulings))
         evidence_blob = "\n".join(evidence_texts)
         refused = detect_refusal(ans.answer, ans.refused)
         cited_sources = {c.source for c in ans.citations}

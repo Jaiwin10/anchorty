@@ -47,6 +47,7 @@ class TurnResult:
     tokens: int = 0
     latency_ms: int = 0
     short_circuit: str | None = None
+    owner_rulings: list[str] = field(default_factory=list)  # what the owner told this agent about conflicting documents
 
     def retrieved_ids(self) -> list[str]:
         return [h.chunk.chunk_id for h in self.retrieval.hits]
@@ -238,4 +239,5 @@ class AgentRuntime:
         ans.citations = valid
         if invalid:
             trace.append({"step": "citation_check", "invalid": invalid})
-        return TurnResult(question, ans, retrieval, tool_calls, trace, invalid, tokens, int((time.perf_counter() - t0) * 1000))
+        return TurnResult(question, ans, retrieval, tool_calls, trace, invalid, tokens, int((time.perf_counter() - t0) * 1000),
+                          owner_rulings=list(self.definition.owner_rulings))

@@ -72,6 +72,7 @@ prompt-defect fix edits one section, refusal fixes touch only scope and refusals
 - groundability: verdict quotes must appear in the cited chunk;
 - eval generation: facts must be supported by the source text (exact numbers), quotes must be verbatim, and false premises absent;
 - judge: fact credit requires a quote that appears in the answer; disagreements trigger order reversal;
+- judge: sees the same passages as the agent, in full, plus the owner's rulings on conflict questions;
 - runtime: citations to chunks that were not retrieved, or quotes not in the cited chunk, are removed and logged;
 - Undertow: claims without a verified quote are dropped;
 - optimiser: prompt edits that introduce numbers from failing cases' expected answers are rejected (answer leakage).

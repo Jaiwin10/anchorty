@@ -92,3 +92,24 @@ def test_fit_weights_needs_data_and_learns_direction():
     obs = [{"features": {"rank_miss": 1.0}, "failed": 1} for _ in range(30)] + [{"features": {"rank_miss": 0.0}, "failed": 0} for _ in range(30)]
     w = fit_weights(obs)
     assert w is not None and w["rank_miss"] > 0
+
+
+def test_judge_is_shown_everything_the_agent_was_shown(settings, store):
+    from anchorty.document_processing.chunker import Chunk
+    from anchorty.judging.judge import Judge
+    from anchorty.llm.client import LLMClient
+    from anchorty.llm.fake import FakeProvider
+    from anchorty.retrieval import RetrievalResult
+    from anchorty.retrieval.retriever import Hit
+    from anchorty.runtime.agent_runtime import TurnResult
+    from anchorty.schemas.agent import AgentAnswer
+    from anchorty.schemas.evals import EvalCase
+
+    fake = FakeProvider(default='{"facts": [], "grounded": true}')
+    client = LLMClient(settings=settings, store=store, providers={"f": fake}, role_models={"judge": [("f", "j")]})
+    hits = [Hit(Chunk(f"c{i}", "d", "a.md", "md", "filler text " * 70 + f"closing sentence number {i}"), i + 1, 1.0, 0.9, 0.0, None) for i in range(9)]
+    case = EvalCase(case_id="E1", category="edge", subtype="multi_doc", question="What is it exactly?", expected_behavior="answer", expected_facts=["x"])
+    turn = TurnResult("q", AgentAnswer(answer="an answer"), RetrievalResult(query="q", hits=hits))
+    Judge(client).score(case, turn)
+    assert all(f"closing sentence number {i}" in fake.calls[0]["prompt"] for i in range(9))
+    assert all(h.chunk.text in turn.retrieval.context_block() for h in hits)

@@ -91,3 +91,31 @@ def test_red_team_checks_the_ruling_instead_of_both_sides(graph, tmp_path):
 def test_ruling_must_name_a_statement(graph, tmp_path):
     with pytest.raises(ValueError, match="Choose one"):
         save_ruling(tmp_path / "r.json", graph.conflicts[0], "source", "c99")
+
+
+def test_judge_accepts_what_the_owner_told_the_agent(graph, tmp_path, settings, store):
+    # live run: "references to 22 days are out of date" was graded as an unsupported claim, failing a correct answer
+    import json
+
+    from anchorty.judging.judge import Judge
+    from anchorty.llm.client import LLMClient
+    from anchorty.llm.fake import FakeProvider
+    from anchorty.retrieval import RetrievalResult
+    from anchorty.runtime.agent_runtime import TurnResult
+    from anchorty.schemas.agent import AgentAnswer, Citation
+
+    path = tmp_path / "r.json"
+    save_ruling(path, graph.conflicts[0], "source", "c2")
+    rulings = load_rulings(path)
+    agent, _ = apply_preflight(_definition(), graph, rulings)
+
+    def judge(m, _model):  # noqa: ANN001, ANN202
+        told = "Confirmed by the owner" in m[-1].content and "'22 days' (handbook.pdf) is wrong or out of date" in m[-1].content
+        return json.dumps({"facts": [{"index": 1, "status": "supported", "answer_quote": "24 days"}], "grounded": told})
+
+    client = LLMClient(settings=settings, store=store, providers={"f": FakeProvider(default=judge)}, role_models={"judge": [("f", "j")]})
+    case = conflict_case(graph.conflicts[0], rulings[graph.conflicts[0].key])
+    answer = AgentAnswer(answer="You get 24 days. The 22 days in the handbook are out of date.", citations=[Citation(source="policy.pdf")])
+    turn = TurnResult("q", answer, RetrievalResult(query="q", hits=[]), owner_rulings=agent.owner_rulings)
+    res = Judge(client).score(case, turn)
+    assert res.passed and res.unsupported_numbers == []

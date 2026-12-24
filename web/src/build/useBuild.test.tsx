@@ -1,0 +1,61 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { expect, test, vi } from 'vitest'
+import { ApiProvider } from '../api/context'
+import { DemoApi, type Scenario } from '../api/demo/DemoApi'
+import { ApiError, type Follower } from '../api/types'
+import { fish, passed } from './buildState'
+import { useBuild } from './useBuild'
+
+async function run(scenario: Scenario, speed = 400) {
+  const api = await DemoApi.load(scenario, speed)
+  const { id } = await api.create('An assistant for HR', 'groq', true)
+  await api.addFile(id, new File(['x'], 'a.txt'))
+  await api.start(id)
+  const wrapper = ({ children }: { children: ReactNode }) => <ApiProvider api={api}>{children}</ApiProvider>
+  return { api, id, watch: () => renderHook(() => useBuild(id), { wrapper }) }
+}
+
+test('it follows a build to its result', async () => {
+  const { watch } = await run('hr')
+  const { result } = watch()
+  await waitFor(() => expect(result.current.results).toBeDefined(), { timeout: 4000 })
+  expect(result.current.state.verdict).toBe('not_ready')
+  expect(passed(result.current.state)).toBe(19)
+  expect(result.current.name).toBe('HR Policy Assistant')
+})
+
+test('it starts from the snapshot and follows from there', async () => {
+  const { api, watch, id } = await run('paused')
+  await waitFor(async () => expect((await api.agent(id)).stage).toBe('paused'), { timeout: 3000 })
+  const last = (await api.agent(id)).progress.last_event_id
+  const follow = vi.spyOn(api, 'follow')
+  const { result } = watch()
+  await waitFor(() => expect(result.current.loaded).toBe(true))
+  expect(fish(result.current.state).filter((f) => f.state !== 'waiting')).toHaveLength(13)
+  expect(result.current.arrived).toBe('finished')
+  await waitFor(() => expect(follow).toHaveBeenCalledWith(id, last, expect.anything()))
+})
+test('it says when the connection drops and comes back, and stops following when left', async () => {
+  const { api, watch } = await run('hr', 1)
+  let on: Follower | undefined
+  const stop = vi.fn()
+  api.follow = (_id, _after, f) => { on = f; return stop }
+  const { result, unmount } = watch()
+  await waitFor(() => expect(on).toBeDefined())
+  act(() => on!.online(false))
+  expect(result.current.online).toBe(false)
+  act(() => on!.online(true))
+  expect(result.current.online).toBe(true)
+  act(() => on!.gone())
+  expect(result.current.gone).toBe(true)
+  unmount()
+  expect(stop).toHaveBeenCalled()
+})
+
+test('an agent that can’t be loaded gives the error', async () => {
+  const { api, watch } = await run('hr')
+  api.agent = async () => { throw new ApiError('not_found') }
+  const { result } = watch()
+  await waitFor(() => expect(result.current.error).toMatchObject({ code: 'not_found' }))
+})

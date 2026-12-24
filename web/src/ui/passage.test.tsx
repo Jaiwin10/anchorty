@@ -35,3 +35,11 @@ test('going back turns the water round, and staying level leaves pages alone', a
   await router.navigate(-1)
   expect(moves.filter(Boolean)).toEqual(['down', 'down', 'up', 'up'])
 })
+
+test('links move the water too, though they always say something about transitions', async () => {
+  const router = withWaterline(createMemoryRouter([{ path: '*', element: null }], { initialEntries: ['/'] }))
+  const moved = vi.fn()
+  router.subscribe((_s, { viewTransitionOpts }) => { if (viewTransitionOpts) moved() })
+  await router.navigate('/new', { viewTransition: undefined }) // what React Router's Link passes
+  expect(moved).toHaveBeenCalledOnce()
+})

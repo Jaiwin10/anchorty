@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const START = '/?scenario=hr&speed=8'
 const loader = (page: Page) => page.getByRole('progressbar', { name: 'Loading' })
+const crossings = (page: Page) => page.evaluate(() => (window as unknown as { crossings: number }).crossings)
 const y = (page: Page) => page.evaluate(() => Math.round(scrollY))
 const serious = async (page: Page) => (await new AxeBuilder({ page: page as never }).analyze()).violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? '')).map((v) => `${v.id}: ${v.nodes[0]?.target}`)
 
@@ -13,6 +14,11 @@ for (const [name, viewport, touch] of [['a computer', { width: 1000, height: 660
     test(`the way in, on ${name}`, async ({ page }) => {
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
+      await page.addInitScript(() => {
+        const w = window as unknown as { crossings: number }, real = document.startViewTransition.bind(document)
+        w.crossings = 0
+        document.startViewTransition = ((...a: Parameters<typeof real>) => { w.crossings++; return real(...a) }) as typeof document.startViewTransition
+      })
       await page.goto(START)
       await expect(loader(page)).toBeVisible()
       await expect(loader(page)).toBeHidden({ timeout: 6000 })
@@ -48,9 +54,10 @@ for (const [name, viewport, touch] of [['a computer', { width: 1000, height: 660
 
       const last = page.getByRole('link', { name: 'Build an agent' }).last()
       await last.scrollIntoViewIfNeeded()
-      const before = await y(page)
+      const before = await y(page), crossed = await crossings(page)
       await last.click()
       await expect(page.getByRole('heading', { level: 1, name: 'What should it do?' })).toBeFocused()
+      expect(await crossings(page)).toBe(crossed + 1)
       await expect.poll(() => y(page)).toBe(0)
       await page.goBack()
       await expect.poll(async () => Math.abs((await y(page)) - before)).toBeLessThan(5)
@@ -99,4 +106,36 @@ test('the home page by keyboard alone', async ({ page }) => {
   await reach('Build an agent')
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/new/)
+})
+
+test('words over the halftone are easy enough to read, and nothing falls off a card at 320 px', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(START)
+  for (const width of [1000, 390]) {
+    await page.setViewportSize({ width, height: 700 })
+    const words = page.getByText('These are real questions two example agents were asked.')
+    await words.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(600)
+    await words.evaluate((p) => { p.style.color = 'transparent' })
+    const shot = (await words.screenshot()).toString('base64')
+    await words.evaluate((p) => { p.style.color = '' })
+    const worst = await page.evaluate(async (data) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${data}`
+      await img.decode()
+      const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }), g = c.getContext('2d')!
+      g.drawImage(img, 0, 0)
+      const d = g.getImageData(0, 0, c.width, c.height).data, part = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)
+      const light = (r: number, gr: number, b: number) => 0.2126 * part(r) + 0.7152 * part(gr) + 0.0722 * part(b)
+      let most = 0
+      for (let i = 0; i < d.length; i += 4) most = Math.max(most, light(d[i]!, d[i + 1]!, d[i + 2]!))
+      return (light(247, 233, 198) + 0.05) / (most + 0.05)
+    }, shot)
+    expect(worst).toBeGreaterThanOrEqual(4.5)
+  }
+  await page.setViewportSize({ width: 320, height: 640 })
+  const card = page.getByRole('article', { name: 'HR Policy Assistant' })
+  await card.getByRole('button', { name: 'See the proof' }).click()
+  const back = (await card.locator('[data-side=back]').boundingBox())!, button = (await card.getByRole('button', { name: 'Turn it back' }).boundingBox())!
+  expect(button.y + button.height).toBeLessThanOrEqual(back.y + back.height - 10)
 })

@@ -8,11 +8,14 @@ import { answers } from './tested.json'
 /** It opens on one that failed, with neighbours on both sides. */
 const FIRST = 2
 type Card = (typeof answers)[number]
-const result = (c: Card) => (c.passed ? 'Passed' : c.expected_to_decline ? 'Failed: it should have declined' : 'Failed: it left out part of what the files say')
+const WHY: Record<string, string> = { leaked: 'it should have declined', missed: 'it left out part of what the files say', unsupported: 'the judge couldn’t confirm everything it said' }
+const result = (c: Card) => (c.why ? `Failed: ${WHY[c.why]}` : 'Passed')
 
 /** Recorded questions on a cylinder. Underneath it is an ordinary sideways scroller, so swiping and wheels just work. */
 export function Carousel() {
   const list = useRef<HTMLUListElement>(null), still = useStill(), [front, setFront] = useState(FIRST)
+
+  const goal = useRef<number>(undefined) // where the buttons are taking it, until it arrives or a hand takes over
 
   const turn = useCallback(() => {
     const box = list.current
@@ -29,6 +32,8 @@ export function Carousel() {
         nearest = i
       }
     })
+    if (goal.current !== undefined && (nearest !== goal.current || least > 4)) return
+    goal.current = undefined
     if (box.clientWidth) setFront(nearest)
   }, [still])
   useEffect(() => {
@@ -44,11 +49,13 @@ export function Carousel() {
   }, [])
 
   function go(by: number) {
-    const to = front + by, box = list.current, card = box?.children[to] as HTMLElement | undefined
+    const to = (goal.current ?? front) + by, box = list.current, card = box?.children[to] as HTMLElement | undefined
     if (!box || !card) return
+    goal.current = to
     setFront(to)
     box.scrollTo?.({ left: centre(box, card), behavior: still ? 'auto' : 'smooth' })
   }
+  const letGo = () => { goal.current = undefined }
   const keys = (e: KeyboardEvent) => {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
     if (!by) return
@@ -58,12 +65,12 @@ export function Carousel() {
   return (
     <>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- something that scrolls must be reachable by keyboard */}
-      <ul ref={list} className={s.list} tabIndex={0} aria-label="Tested questions" onScroll={turn} onKeyDown={keys}>
+      <ul ref={list} className={s.list} tabIndex={0} aria-label="Tested questions" onScroll={turn} onKeyDown={keys} onPointerDown={letGo} onWheel={letGo} onTouchStart={letGo}>
         {answers.map((c, i) => (
           <li key={c.id} data-front={i === front || undefined}><Sheet stitched className={s.card}>
             <h3>{c.question}</h3>
             <p>{c.answer}</p>
-            <div className={s.foot}><span className={c.passed ? s.good : s.bad}>{result(c)}</span><small>{c.agent}</small></div>
+            <div className={s.foot}><span className={c.why ? s.bad : s.good}>{result(c)}</span><small>{c.agent}</small></div>
           </Sheet></li>
         ))}
       </ul>

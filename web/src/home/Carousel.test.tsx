@@ -19,6 +19,7 @@ test('twelve recorded answers, word for word, failures included', () => {
     const q = recorded.find((x) => x.question === within(c).getByRole('heading').textContent)!
     expect(c.textContent).toContain(q.answer)
     expect(within(c).getByText(q.passed ? 'Passed' : /^Failed: /)).toBeVisible()
+    expect(within(c).getByText(/^(Passed|Failed: .*)$/)).toHaveClass(q.passed ? 'good' : 'bad')
     if (!q.passed) failed++
   }
   expect(failed).toBeGreaterThanOrEqual(3)
@@ -51,4 +52,27 @@ test('swiping it is noticed, and the cards lie flat when less motion is asked fo
   render(<Carousel />)
   expect((cards()[1]!.firstElementChild as HTMLElement).style.transform).toBe('')
   vi.restoreAllMocks()
+})
+
+test('quick presses add up, even while the first move is still under way', async () => {
+  vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) { return this.tagName === 'LI' ? cards().indexOf(this) * 300 : 0 })
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(300)
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+  render(<Carousel />)
+  const next = screen.getByRole('button', { name: 'Next' })
+  fireEvent.click(next)
+  list().scrollLeft = 610 // it has hardly moved
+  fireEvent.scroll(list())
+  fireEvent.click(next)
+  expect(inFront()).toBe(4)
+  fireEvent.pointerDown(list()) // a hand takes over
+  list().scrollLeft = 300
+  fireEvent.scroll(list())
+  expect(inFront()).toBe(1)
+  vi.restoreAllMocks()
+})
+
+test('no card talks about the machinery', () => {
+  render(<Carousel />)
+  expect(list().textContent).not.toMatch(/chunk|#c\d|, c\d/)
 })

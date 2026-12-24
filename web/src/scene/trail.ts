@@ -6,6 +6,9 @@ export const left = (seconds: number) => Math.pow(0.976, seconds * 60)
 /** How wide a stamp is, for a pointer moving so many pixels a frame. */
 export const radius = (speed: number) => Math.min(21, 7 + speed * 0.42)
 
+/** Whether this kind of pointer leads the reveal. A finger is there to scroll, so on touch it goes on wandering by itself. */
+export const leads = (kind: string) => kind !== 'touch'
+
 /** Where the pointer has been, as soft light on a small dark canvas. Overlapping stamps melt together like liquid. */
 export class Trail {
   readonly canvas = document.createElement('canvas')
@@ -15,6 +18,7 @@ export class Trail {
     this.canvas.height = H
     this.g = this.canvas.getContext('2d')
   }
+  clear() { this.g?.clearRect(0, 0, W, H) }
   fade(dt: number) {
     if (!this.g) return
     this.g.globalCompositeOperation = 'source-over'

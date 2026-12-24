@@ -3,7 +3,7 @@ import { fish, type BuildState, type FishState } from '../build/buildState'
 import { makeFeltTile } from '../look/felt'
 import { fileTexture, makeAnchor, makeOctopus, pointsOn, RING_Y, School, type Uniforms } from './felt3d'
 import { cameraFor, depthFor, failedSpot, fishSize } from './layout'
-import { radius, Trail } from './trail'
+import { leads, radius, Trail } from './trail'
 import { drawWords } from './words'
 import { BACKDROP_FRAGMENT, BACKDROP_VERTEX, DOTS_FRAGMENT, DOTS_VERTEX, FILE_FRAGMENT, FILE_VERTEX } from './shaders'
 
@@ -40,8 +40,8 @@ export class Scene {
   onLost?: () => void
   /** Told when the view goes below or above the surface, so words can change colour with it. */
   onUnder?: (under: boolean) => void
-  /** Told when the headline is drawn in the scene, so the page can stop showing its own. */
-  onWords?: () => void
+  /** The headline is part of the scene now. */
+  showsWords = false
   private under?: boolean
   private renderer: WebGLRenderer
   private stage = new Stage()
@@ -136,12 +136,15 @@ export class Scene {
 
   private setOpening(input: OpeningInput) {
     const words = !this.opening || input.words !== this.opening.words
+    if (!this.opening && input.begun) this.rise = 1 // no loader to lift, so it starts like the picture it replaces
     this.opening = input
     this.shared.uOpen!.value = 1
     this.octopus.body.visible = this.dots.visible = false
     if (words) this.drawWords()
     if (input.still) {
       this.rise = 1
+      this.trail.clear()
+      this.trailMap.needsUpdate = true
       this.stepOpening(0)
       this.draw()
     }
@@ -153,7 +156,7 @@ export class Scene {
     this.wordsMap.dispose() // its size may have changed
     this.wordsMap.needsUpdate = true
     this.back.uWords!.value = 1
-    this.onWords?.()
+    this.showsWords = true
   }
 
   /** Stop drawing while nobody can see it. */
@@ -274,7 +277,9 @@ export class Scene {
     const gl = this.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info')
     dispatchEvent(new CustomEvent('anchorty-scene', { detail: { detail: this.detail / Math.min(2, devicePixelRatio || 1), card: String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) } }))
   }
-  private move = (e: PointerEvent) => { this.pointer = { x: e.clientX, y: e.clientY, seen: true } }
+  private move = (e: PointerEvent) => {
+    if (this.opening && !leads(e.pointerType)) return
+    this.pointer = { x: e.clientX, y: e.clientY, seen: true } }
   private lost = (e: Event) => {
     e.preventDefault()
     cancelAnimationFrame(this.frame)

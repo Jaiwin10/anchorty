@@ -48,9 +48,19 @@ test('it never holds anyone up for more than four seconds', () => {
   expect(done).toHaveBeenCalledOnce()
 })
 
-test.each([['a key', () => fireEvent.keyDown(window, { key: 'a' })], ['a click', () => fireEvent.pointerDown(window)], ['a scroll', () => fireEvent.wheel(window)]])('%s ends it at once', (_name, act_) => {
+test.each([['a key', () => fireEvent.keyDown(window, { key: 'a' })], ['a click', () => fireEvent.click(window)], ['a scroll', () => fireEvent.wheel(window)]])('%s ends it at once', (_name, act_) => {
   const done = vi.fn()
   render(<Loader progress={0.2} onDone={done} />)
   act_()
+  expect(done).toHaveBeenCalledOnce()
+})
+
+test('the press that ends it doesn’t go on to press what lies beneath', () => {
+  const done = vi.fn()
+  render(<Loader progress={0.2} onDone={done} />)
+  fireEvent.pointerDown(window)
+  fireEvent.pointerUp(window)
+  expect(done).not.toHaveBeenCalled() // still there to catch the click that follows
+  fireEvent.click(window)
   expect(done).toHaveBeenCalledOnce()
 })

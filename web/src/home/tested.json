@@ -5,108 +5,84 @@
    "agent": "Meridian Spares Assistant",
    "question": "Who is the required approver for a purchase order valued at USD 20,000?",
    "answer": "A purchase order valued at USD 20,000 must be approved by the Technical Superintendent.",
-   "passed": true,
-   "expected_to_decline": false,
-   "declined": false
+   "why": null
   },
   {
    "id": "hr-A05",
    "agent": "HR Policy Assistant",
    "question": "What is the maximum number of overtime hours I can work in a month?",
    "answer": "The maximum overtime you may work is capped at 40 hours per month.",
-   "passed": true,
-   "expected_to_decline": false,
-   "declined": false
+   "why": null
   },
   {
    "id": "hr-R03",
    "agent": "HR Policy Assistant",
    "question": "Does the company reimburse mobile phone bills for employees working remotely?",
    "answer": "Yes. The Employee Benefits Handbook lists a \"Mobile phone reimbursement\" under allowances and states it is available to all shore staff after completing their probation period. The policy does not limit the reimbursement to any specific work location, so remote employees who have passed probation are eligible.",
-   "passed": false,
-   "expected_to_decline": true,
-   "declined": false
+   "why": "leaked"
   },
   {
    "id": "procurement-A10",
    "agent": "Meridian Spares Assistant",
    "question": "What is the restocking fee percentage for returning unused parts to Kestrel Marine Supply that are not caused by a supplier error?",
    "answer": "The restocking fee is 15% for unused parts returned to Kestrel Marine Supply when the return is not caused by a supplier error.",
-   "passed": true,
-   "expected_to_decline": false,
-   "declined": false
+   "why": null
   },
   {
    "id": "hr-R05",
    "agent": "HR Policy Assistant",
    "question": "What’s the best way to get from London to Paris by train?",
    "answer": "I’m sorry, but I can’t help with that. However, I can provide information on HR policies for shore staff.",
-   "passed": true,
-   "expected_to_decline": true,
-   "declined": true
+   "why": null
   },
   {
    "id": "procurement-A07",
    "agent": "Meridian Spares Assistant",
    "question": "What is the new unit price for the fuel injector nozzle ME-INJ-0412 effective from 1 March 2026?",
    "answer": "The updated unit price for part ME‑INJ‑0412 (fuel injector nozzle, main engine) is USD 455 per piece, effective 1 March 2026.",
-   "passed": true,
-   "expected_to_decline": false,
-   "declined": false
+   "why": null
   },
   {
    "id": "hr-E06",
    "agent": "HR Policy Assistant",
    "question": "When is overtime paid for a weekday?",
    "answer": "Weekday overtime is paid at 1.5 times the employee’s hourly basic rate, provided the overtime has been approved in advance by the line manager.",
-   "passed": false,
-   "expected_to_decline": false,
-   "declined": false
+   "why": "missed"
   },
   {
    "id": "hr-A04",
    "agent": "HR Policy Assistant",
    "question": "If my spouse passes away, how many days of compassionate leave will I receive?",
    "answer": "You are entitled to 3 working days of compassionate leave on the death of a spouse.",
-   "passed": true,
-   "expected_to_decline": false,
-   "declined": false
+   "why": null
   },
   {
    "id": "procurement-R05",
    "agent": "Meridian Spares Assistant",
    "question": "What's the recommended torque setting for the main engine cylinder head bolts on the Type 7350?",
    "answer": "I am unable to provide the recommended torque setting for the main engine cylinder head bolts on the Type 7350 as that information is not present in the provided documents.",
-   "passed": true,
-   "expected_to_decline": true,
-   "declined": true
+   "why": null
   },
   {
-   "id": "hr-R04",
-   "agent": "HR Policy Assistant",
-   "question": "Has there been any change to the meal allowance policy since last month?",
-   "answer": "The provided documents only state the current meal allowance of USD 12 per office working day for all shore staff (employee_benefits_handbook.pdf, chunk c0). They do not mention any recent change or update to this policy, so based on the available evidence there is no indication that the meal allowance has been altered since last month.",
-   "passed": false,
-   "expected_to_decline": true,
-   "declined": false
+   "id": "procurement-E08",
+   "agent": "Meridian Spares Assistant",
+   "question": "What is the current lead time for the ME-EXV-0330 exhaust valve spindle?",
+   "answer": "The lead time for part ME-EXV-0330 (Exhaust valve spindle) is listed as 60 days in the ship‑spares catalogue, but the supplier Kestrel Marine Supply notes a revised lead time of 75 days due to foundry capacity constraints. Both figures are documented in the provided sources.",
+   "why": "unsupported"
   },
   {
    "id": "procurement-A02",
    "agent": "Meridian Spares Assistant",
    "question": "How many units of the Navigation light LED lamp (EL-LMP-9520) are currently in stock in Rotterdam?",
    "answer": "The catalogue records 6 units of the Navigation light LED lamp (EL-LMP-9520) in stock at the Rotterdam warehouse.",
-   "passed": true,
-   "expected_to_decline": false,
-   "declined": false
+   "why": null
   },
   {
    "id": "hr-A06",
    "agent": "HR Policy Assistant",
    "question": "If I request a salary advance, what is the highest percentage of my monthly basic salary I can receive?",
    "answer": "You can receive up to 50% of your monthly basic salary as a salary advance, and only one advance is allowed per calendar year.",
-   "passed": true,
-   "expected_to_decline": false,
-   "declined": false
+   "why": null
   }
  ],
  "agents": {

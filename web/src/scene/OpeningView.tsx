@@ -6,6 +6,8 @@ import type { Scene } from './Scene'
 export type SceneStep = 'code' | 'drawn' | 'failed'
 interface Props { words: RefObject<HTMLElement | null>[]; begun: boolean; still: boolean; onStep(step: SceneStep): void; /** The scene shows the words now, so the page needn't. */ onWords(drawn: boolean): void }
 
+const FADE_MS = 500 // as in the stylesheet
+
 /** The living sea behind the first screen. Until it arrives, or if it can't, a picture of it. */
 export function OpeningView({ words, begun, still, onStep, onWords }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<Scene>(undefined), [state, setState] = useState<'picture' | 'live' | 'broken'>('picture')
@@ -14,8 +16,9 @@ export function OpeningView({ words, begun, still, onStep, onWords }: Props) {
   tell.current = { onStep, onWords }
 
   useEffect(() => {
-    let left = false, watch: IntersectionObserver | undefined
+    let left = false, over = false, watch: IntersectionObserver | undefined, faded: ReturnType<typeof setTimeout> | undefined
     const broken = () => {
+      over = true
       setState('broken')
       tell.current.onWords(false)
       tell.current.onStep('failed')
@@ -28,17 +31,22 @@ export function OpeningView({ words, begun, still, onStep, onWords }: Props) {
       if (left || !canvas.current) return
       const made = new Scene(canvas.current)
       made.onLost = broken
-      made.onWords = () => tell.current.onWords(true)
       scene.current = made
       nodes.current = words.flatMap((w) => (w.current ? [w.current] : []))
       made.set({ mode: 'opening', words: nodes.current, ...latest.current })
-      watch = new IntersectionObserver(([e]) => made.rest(!e!.isIntersecting))
+      watch = new IntersectionObserver((entries) => made.rest(!entries.at(-1)!.isIntersecting))
       watch.observe(canvas.current)
       setState('live')
-      requestAnimationFrame(() => requestAnimationFrame(() => { if (!left) tell.current.onStep('drawn') }))
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (left || over) return
+        tell.current.onStep('drawn')
+        // The page's own headline stays until the canvas has faded in over it.
+        faded = setTimeout(() => { if (!over && made.showsWords) tell.current.onWords(true) }, FADE_MS + 100)
+      }))
     })().catch(() => { if (!left) broken() })
     return () => {
       left = true
+      clearTimeout(faded)
       watch?.disconnect()
       scene.current?.dispose()
       scene.current = undefined

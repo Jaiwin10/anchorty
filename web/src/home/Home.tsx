@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { clearDraft, loadDraft, saveDraft } from '../create/draftStore'
+import { useKept } from '../create/useKept'
 import { ButtonLink } from '../ui/Button'
 import { useTitle } from '../ui/Page'
 import { Carousel } from './Carousel'
@@ -9,14 +11,28 @@ import { Steps } from './Steps'
 
 export function Home() {
   useTitle('Agents tested before you share them')
+  const [idea, setIdea, forget] = useKept('anchorty-idea', '')
+  const brand = useRef<HTMLSpanElement>(null), link = useRef<HTMLSpanElement>(null)
+
+  /** Every way to start takes what was typed along. A new idea gets a new agent, not the files of the last one. */
+  function begin() {
+    const words = idea.trim(), old = loadDraft()
+    if (!words) return
+    if (old.id && old.description.trim() !== words) {
+      clearDraft()
+      if (old.provider) saveDraft({ provider: old.provider })
+    }
+    saveDraft({ description: words })
+    forget()
+  }
   return (
     <div className={s.home}>
       <header className={s.top}>
-        <span className={s.brand}>anchorty</span>
-        <ButtonLink kind="quiet" to="/new">Build an agent</ButtonLink>
+        <span ref={brand} className={s.brand}>anchorty</span>
+        <span ref={link}><ButtonLink kind="quiet" to="/new" onClick={begin}>Build an agent</ButtonLink></span>
       </header>
       <main>
-        <Opening />
+        <Opening idea={idea} onIdea={setIdea} onBegin={begin} keepClear={[brand, link]} />
         <Water picture="deep" className={s.wide}>
           <div className={s.words}><h2>Every answer here was really tested</h2><p>These are real questions two example agents were asked. The ones they got wrong are here too.</p></div>
           <Carousel />
@@ -26,7 +42,7 @@ export function Home() {
           <div className={`${s.sand} felt`} aria-hidden="true" />
           <h2>One is ready. One isn’t.</h2>
           <Examples />
-          <div className={s.end}><ButtonLink to="/new" className={s.biggest}>Build an agent</ButtonLink></div>
+          <div className={s.end}><ButtonLink to="/new" onClick={begin} className={s.biggest}>Build an agent</ButtonLink></div>
         </Water>
       </main>
     </div>

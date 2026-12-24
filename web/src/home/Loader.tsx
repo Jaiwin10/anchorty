@@ -41,7 +41,8 @@ export function Loader({ progress, onDone }: { progress: number; onDone(): void 
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
-    const events = ['keydown', 'pointerdown', 'wheel', 'touchmove'] as const
+    // The click, not the press before it: were the loader gone by then, the click would land on the page below.
+    const events = ['keydown', 'click', 'wheel', 'touchmove'] as const
     for (const e of events) addEventListener(e, end, { passive: true })
     return () => {
       over = true

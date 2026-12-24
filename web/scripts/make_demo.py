@@ -59,7 +59,15 @@ def make(source: str) -> dict:
 
 # Short enough to read on a card. The failures are a fair share: 6 of the 48 questions failed, and 3 of these 12 did.
 ON_CARDS = [("procurement", "A05"), ("hr", "A05"), ("hr", "R03"), ("procurement", "A10"), ("hr", "R05"), ("procurement", "A07"),
-            ("hr", "E06"), ("hr", "A04"), ("procurement", "R05"), ("hr", "R04"), ("procurement", "A02"), ("hr", "A06")]
+            ("hr", "E06"), ("hr", "A04"), ("procurement", "R05"), ("procurement", "E08"), ("procurement", "A02"), ("hr", "A06")]
+
+
+def why(q: dict) -> str | None:
+    if q["passed"]:
+        return None
+    if q["expected_to_decline"] and not q["declined"]:
+        return "leaked"
+    return "missed" if any("facts were missed" in w for w in q["why_failed"]) else "unsupported"
 
 
 def tested(made: dict[str, dict]) -> dict:
@@ -67,7 +75,7 @@ def tested(made: dict[str, dict]) -> dict:
     cards = []
     for name, case in ON_CARDS:
         q = next(q for q in made[name]["results"]["questions"] if q["case_id"] == case)
-        cards.append({"id": f"{name}-{case}", "agent": made[name]["review"]["name"], **{k: q[k] for k in ("question", "answer", "passed", "expected_to_decline", "declined")}})
+        cards.append({"id": f"{name}-{case}", "agent": made[name]["review"]["name"], **{k: q[k] for k in ("question", "answer")}, "why": why(q)})
     agents = {}
     for name, demo in made.items():
         r = demo["results"]

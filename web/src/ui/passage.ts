@@ -16,7 +16,7 @@ export function withWaterline(router: Router): Router {
   router.navigate = ((to: To | number | null, opts?: object) => {
     if (typeof to === 'number') return go(to)
     const path = typeof to === 'string' ? to.split(/[?#]/)[0]! : (to?.pathname ?? '')
-    return go(to, way(router.state.location.pathname, path) ? { viewTransition: true, ...opts } : opts)
+    return go(to, way(router.state.location.pathname, path) ? { ...opts, viewTransition: true } : opts) // a Link always passes its own, unset
   }) as Router['navigate']
   let last = router.state.location.pathname
   router.subscribe(({ location: { pathname } }) => {

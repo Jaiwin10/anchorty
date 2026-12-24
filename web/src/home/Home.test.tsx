@@ -62,3 +62,31 @@ test('the first visit gets the loader, over a page that is already there', async
   await waitFor(() => expect(screen.queryByRole('progressbar', { name: 'Loading' })).toBeNull())
   expect(scene.begun).toBe(true)
 })
+
+test.each([0, -1])('every way to start takes the typed words along (link %i)', async (which) => {
+  const { app, u } = await home()
+  await u.type(box(), 'Typed, then left by a link')
+  await u.click(screen.getAllByRole('link', { name: 'Build an agent' }).at(which)!)
+  await waitFor(() => expect(app.address()).toBe('/new'))
+  expect(await screen.findByLabelText('In a sentence or two')).toHaveValue('Typed, then left by a link')
+})
+
+test('a new idea starts a new agent instead of taking over the files of the old one', async () => {
+  sessionStorage.setItem('anchorty-draft', JSON.stringify({ id: 'old', provider: 'groq', description: 'My canteen helper', answers: { q: 'a' } }))
+  const { u } = await home()
+  await u.type(box(), 'Something else entirely')
+  await u.click(screen.getByRole('button', { name: 'Build this agent' }))
+  await screen.findByLabelText('In a sentence or two')
+  expect(loadDraft()).toEqual({ provider: 'groq', description: 'Something else entirely', answers: {} })
+})
+
+test('carrying on with the old one keeps the new words for later', async () => {
+  sessionStorage.setItem('anchorty-draft', JSON.stringify({ description: 'My canteen helper', answers: {} }))
+  const { app, u } = await home()
+  await u.type(box(), 'Another idea')
+  await u.click(screen.getByRole('link', { name: 'Carry on where you left off' }))
+  await waitFor(() => expect(app.address()).toBe('/new'))
+  expect(loadDraft().description).toBe('My canteen helper')
+  await u.click(screen.getByRole('link', { name: 'anchorty' }))
+  await waitFor(() => expect(box()).toHaveValue('Another idea'))
+})

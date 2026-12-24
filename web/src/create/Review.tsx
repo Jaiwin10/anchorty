@@ -115,7 +115,7 @@ function TopicRow({ name, detail, onRemove, onRename, onDecline }: { name: strin
       {detail && <small>{detail}</small>}
       <div className={s.tools}>
         {onRename && <Button kind="quiet" aria-label={`Rename ${name}`} onClick={() => setText(name)}>Rename</Button>}
-        {onDecline && <Button kind="quiet" aria-label={`Decline ${name}`} onClick={onDecline}>Decline it</Button>}
+        {onDecline && <Button kind="quiet" aria-label={`Decline ${name}`} onClick={onDecline}>Decline</Button>}
         <Button kind="quiet" aria-label={`Remove ${name}`} onClick={onRemove}>Remove</Button>
       </div>
     </li>

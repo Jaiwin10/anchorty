@@ -1,4 +1,4 @@
-"""Prompt tournament (bonus): the generator proposes alternative prompt strategies; a stratified subset of the
+"""Prompt tournament: the generator proposes alternative prompt strategies; a stratified subset of the
 frozen eval set picks the winner. Only prompt sections differ between candidates, so the comparison isolates
 the prompt. Selection on a subset of the same eval set can overfit; the report says so and the full eval set
 re-scores the winner afterwards."""

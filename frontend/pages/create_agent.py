@@ -98,7 +98,7 @@ if S["ca_step"] == 1:
     c1, c2, _ = st.columns([1.3, 1.3, 3])
     interactive = c1.button("Start intake interview", type="primary", disabled=not can_start, width="stretch")
     unattended = c2.button("Run unattended", disabled=not can_start, width="stretch",
-                           help="No questions, default assumptions, auto-approved requirements: the review-day mode.")
+                           help="No questions, default assumptions, auto-approved requirements.")
     if not (brief.strip() and readable):
         st.caption("Add a brief and at least one readable document to continue.")
     if interactive or unattended:

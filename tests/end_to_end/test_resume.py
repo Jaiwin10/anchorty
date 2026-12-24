@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
+import time
+from pathlib import Path
+
 import pytest
 
 from anchorty.llm.base import LLMUnavailableError
@@ -107,3 +112,57 @@ def test_only_builds_that_started_can_be_resumed(factory):
         factory.resume(ws.agent_id)
     with pytest.raises(FactoryError, match="no draft"):
         factory.chat_runtime(ws.agent_id)
+
+
+_CHILD = """
+import sys, time
+sys.path[:0] = [{src!r}, {tests!r}]
+from pathlib import Path
+from anchorty.config import Settings
+from anchorty.llm.client import LLMClient
+from anchorty.persistence.store import Store
+from anchorty.pipeline import BuildOptions, Factory
+from simulator import build_simulator
+settings = Settings.model_validate_json(sys.argv[1])
+store = Store(settings.db_path)
+fake = build_simulator()
+answer = dict(fake.routes)["## Output contract"]
+def slow(m, model):
+    time.sleep(0.15)
+    return answer(m, model)
+fake.routes.insert(0, ("## Output contract", slow))
+client = LLMClient(settings=settings, store=store, providers={{"fake": fake}}, role_models={{r: [("fake", f"sim-{{r}}")] for r in ("generator", "agent", "judge")}})
+Factory(settings=settings, store=store, client=client).forge({brief!r}, Path(sys.argv[2]), BuildOptions(tournament=False))
+"""
+
+
+def test_killed_process_loses_nothing_it_had_finished(hr_docs, settings, store, sim_client):
+    root = Path(__file__).resolve().parents[2]
+    code = _CHILD.format(src=str(root / "src"), tests=str(root / "tests"), brief=BRIEF)
+    child = subprocess.Popen([sys.executable, "-c", code, settings.model_dump_json(), str(hr_docs)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline and child.poll() is None:
+            ledgers = list(settings.agents_dir.glob("*/checkpoints/answers.jsonl"))
+            if ledgers and len(ledgers[0].read_text().splitlines()) >= 5:
+                break
+            time.sleep(0.02)
+        assert child.poll() is None, "the build ended before it could be killed"
+    finally:
+        child.kill()
+        child.wait()
+    saved = len(ledgers[0].read_text().splitlines())
+    assert (ledgers[0].parent / "pins.json").exists()
+    agent_id = ledgers[0].parents[1].name
+    store.mark_interrupted_runs()  # what a restarted server does first
+    assert store.get_agent(agent_id)["status"] == "interrupted"
+
+    fake = sim_client.provider("fake")
+    res = Factory(settings=settings, store=store, client=sim_client).resume(agent_id)
+    assert res.status == "succeeded"
+    first_pass = [e for e in store.list_events(agent_id=agent_id, limit=5000) if e["level"] == "progress"]
+    assert first_pass
+    assert not any("writing test questions" in c["prompt"] for c in fake.calls)
+    cases = len(read_json(ledgers[0].parents[1] / "artifacts" / "eval_set.json")["cases"])
+    v1 = read_json(ledgers[0].parents[1] / "artifacts" / "eval_results" / "iteration_0.json")
+    assert len(v1["results"]) == cases and saved >= 5

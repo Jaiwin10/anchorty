@@ -76,7 +76,7 @@ class Settings(BaseModel):
     default_chunk_overlap: int = Field(150, ge=0, le=1000)
     default_top_k: int = Field(5, ge=1, le=20)
 
-    max_iterations: int = Field(3, ge=0, le=3)  # the assignment caps optimisation at 3
+    max_iterations: int = Field(3, ge=0, le=3)  # later repairs rarely pay for a full test pass
     pass_threshold: float = Field(0.85, ge=0.0, le=1.0)
     min_eval_cases: int = Field(24, ge=20, le=80)
     eval_concurrency: int = Field(4, ge=1, le=32)  # questions in flight at once; the rate limiter still applies

@@ -18,11 +18,13 @@ brief + files
    ├─ grounding.GroundabilityGuard ──► grounding_report.json (verified quotes; downgrades; refusal boundaries)
    │        ▲ human checkpoint (UI): edit topics, re-check, approve → requirements.approved_by_human
    │
-   ├─ undertow.build_graph ──► undertow/knowledge_graph.json (claims, entities, contradictions, distractors)
-   ├─ generator.AgentGenerator ──► definitions/agent_definition.v1.generated.json + generation_report.json
+   ├─ generator.AgentGenerator ──► draft_definition.json (can be chatted with from here on, marked untested)
    │        tool_selection.select_tools: LLM proposal × requester-signal evidence gate × structural preconditions
-   ├─ undertow.apply_preflight ──► hardened v1 (conflict disclosure, look-alike rule, hybrid retrieval)
-   ├─ evaluation.EvalSetGenerator ──► eval_set.json (verified cases + rejection log; frozen hash)
+   ├─ undertow.build_graph ──► undertow/knowledge_graph.json (claims, entities, contradictions, distractors)
+   ├─ evaluation.EvalSetGenerator ──► verified cases + rejection log
+   ├─ undertow.rulings ──► the owner's decisions on conflicts, if any (rulings.json)
+   ├─ undertow.apply_preflight ──► hardened v1 (rulings, conflict disclosure, look-alike rule, hybrid retrieval)
+   ├─ undertow.align_tests ──► eval_set.json (tests in line with the rulings; frozen hash)
    ├─ generator.tournament (optional) ──► tournament.json (winner by subset score)
    ├─ undertow.Predictor ──► undertow/predictions.json (sealed: hashed before any agent call)
    ├─ judging.run_calibration ──► judge_calibration.json
@@ -87,8 +89,18 @@ enforced per run; the report states when a stage was skipped because of it.
 **Failure is visible.** Unreadable documents, invalid model output, unverifiable cases, budget exhaustion, provider
 fallback and interrupted runs are all recorded as events and surfaced in the UI and reports.
 
-**Running out of models is a controlled stop.** `BudgetExceededError` and `LLMUnavailableError` (every provider in a
-role's route failed, e.g. a daily quota with the fallback down) are the two halting errors (`pipeline/halt.py`). Once
+**One model per role while scoring.** From the first test on, the agent and judge roles are pinned to the model that
+answered first (`RunContext.pins`). If it goes away the build stops instead of finishing the pass on another model, and an
+outage is never counted as a failed question. If a pinned model is no longer configured when the build resumes, graded
+answers are discarded and every question is asked again.
+
+**Builds can stop anywhere and continue.** Each finished stage is saved in `checkpoints/` with a fingerprint of its inputs,
+and each graded answer is appended to `checkpoints/answers.jsonl`, keyed by the exact definition and question.
+`Factory.resume` replays what is there and runs what is missing: same test set, same sealed predictions, same planned repair.
+Changed inputs, such as a new ruling, invalidate only the stages that depend on them.
+
+**Running out of models is a controlled stop.** `BudgetExceededError`, `LLMUnavailableError` (every provider in a
+role's route failed, e.g. a daily quota with the fallback down) and `LLMRequestError` are the halting errors (`pipeline/halt.py`). Once
 iteration 0 is scored, a halting stage is skipped and recorded in `scorecard.skipped_stages`. Before that, the run writes
 `run_halt.json` and an explicit *Not built* report, and returns a score-less `FactoryResult` instead of raising.
 
@@ -108,7 +120,7 @@ without calling the model (`refuse_when_no_evidence`).
 - every LLM call (role, provider, model, tokens, latency, cached, fallback, errors)
 - the response cache
 
-Large artifacts live under `data/agents/<agent_id>/{documents,artifacts,index}`. On start-up, runs left `running` by a
+Large artifacts live under `data/agents/<agent_id>/{documents,artifacts,index,checkpoints}`. On start-up, runs left `running` by a
 previous process are marked `interrupted`, never hidden. Bundles (`documents/` + `artifacts/`) can be exported as zip
 files and imported into another installation; the hosted app seeds its library from `demos/`.
 

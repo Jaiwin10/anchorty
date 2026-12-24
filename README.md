@@ -23,35 +23,38 @@ attacks the agent where the knowledge base is treacherous, and then scores its o
 
 ## What it does
 
-| Assignment requirement | Where it lives | What makes it trustworthy |
+| | Where it lives | What makes it trustworthy |
 |---|---|---|
-| 1. Intake interviewer | `src/anchorty/intake/` | ≤5 questions (schema-enforced); every unanswered question becomes a recorded assumption |
-| 2. Groundability guard | `src/anchorty/grounding/` | LLM verdicts must quote the documents verbatim; unverifiable "supported" verdicts are downgraded; gaps become refusal boundaries |
-| 3. Agent generator | `src/anchorty/generator/` | LLM drafts prose, the factory assembles a validated declarative definition (`extra="forbid"`, no executable content); tools pass an evidence gate |
-| 4. Eval generator | `src/anchorty/evaluation/generator.py`, `prompts/eval_*.txt` | Every generated case is verified against its source passage; rejected cases are logged; never falls back to hand-written questions |
-| 5. Judge | `src/anchorty/judging/` | Deterministic checks first; a different-family LLM judge only where needed; order-reversal re-check; calibration probes for verbosity bias and sensitivity |
-| 6. Critic–optimizer | `src/anchorty/optimization/` | Four failure categories, targeted patches, frozen eval-set hash, revert on regression, answer-leak guard, hard cap of 3 iterations |
-| 7. Honest reporting | `src/anchorty/reporting/` | Report opens with *what still fails and why*; readiness gate; judge reliability; costs |
-| 8. Runnable product | `src/anchorty/runtime/`, `anchorty chat`, Agent Runtime page | Loads any definition; verifies citations against retrieved evidence; enforces the tool allow-list |
-| 9. Two demonstrations | `demos/` | Full artifacts committed for an HR assistant and a ship-spares procurement assistant |
+| Interview | `src/anchorty/intake/` | ≤5 questions; every unanswered question becomes a recorded assumption |
+| Groundability check | `src/anchorty/grounding/` | verdicts must quote the documents verbatim; gaps become refusal boundaries |
+| Draft agent | `src/anchorty/generator/` | ready to chat with before testing; a validated declarative definition with no executable content |
+| Conflict check | `src/anchorty/undertow/` | finds different numbers and opposite rules, quotes both sides, and lets you rule which is right |
+| Test writing | `src/anchorty/evaluation/generator.py` | every test is verified against its source passage; rejected ones are logged |
+| Judging | `src/anchorty/judging/` | deterministic checks first; a judge from another model family where needed; order-reversal re-check |
+| Repair | `src/anchorty/optimization/` | targeted fixes, a frozen test set, revert on regression, answer-leak guard, at most 3 rounds |
+| Honest report | `src/anchorty/reporting/` | opens with *what still fails and why*; readiness gate; costs |
+| Runtime | `src/anchorty/runtime/` | verifies citations against retrieved evidence; enforces the tool allow-list |
 
-Bonus features, all implemented: human requirements checkpoint, token budget with early stopping, regression mode,
-prompt tournament, factory-vs-human baseline, Streamlit UI and hosting configuration.
+It also has a human checkpoint for requirements, a token budget, builds that can stop and resume, retesting after documents
+change, a prompt tournament and a comparison against a hand-written agent.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   B[Brief] --> I[Intake interviewer<br/>≤5 questions]
-  D[(Documents<br/>PDF · DOCX · TXT · CSV)] --> P[Ingest & chunk] --> X[(Knowledge index<br/>ChromaDB + BM25)]
+  D[(Documents<br/>PDF · DOCX · PPTX · TXT · CSV · XLSX)] --> P[Ingest & chunk] --> X[(Knowledge index<br/>ChromaDB + BM25)]
   I --> R[Requirements] --> H{{Human checkpoint}}
   X --> G[Groundability guard<br/>verified quotes]
   R --> G --> H
-  H --> U1[Undertow graph<br/>claims · contradictions · look-alikes]
-  U1 --> A[Agent generator<br/>+ tool evidence gate]
-  A --> U2[Pre-flight hardening]
-  U2 --> E[Eval generator<br/>verified, frozen]
-  E --> T[Prompt tournament]
+  H --> A[Agent generator<br/>+ tool evidence gate]
+  A -. chat with the draft .-> RUN
+  A --> U1[Undertow graph<br/>claims · conflicts · look-alikes]
+  U1 --> E[Eval generator<br/>verified]
+  U1 -. conflicts .-> O1{{Owner's rulings<br/>optional}}
+  E --> U2[Hardening, tests frozen]
+  O1 --> U2
+  U2 --> T[Prompt tournament]
   T --> U3[Undertow predictions<br/>sealed before testing]
   U3 --> J[Run agent + judge]
   J --> O[Critic–optimizer ≤3]
@@ -79,7 +82,7 @@ ANCHORTY/
 ├── src/anchorty/
 │   ├── config/                settings (env + .env + UI overrides; secrets env-only)
 │   ├── llm/                   providers (Groq, Ollama), router, rate limiter, cache, budgets
-│   ├── document_processing/   loaders (PDF, DOCX, TXT/MD, CSV), chunker, profiles
+│   ├── document_processing/   loaders (PDF, DOCX, PPTX, TXT/MD, CSV, XLSX), chunker, profiles
 │   ├── retrieval/             ONNX MiniLM embeddings, ChromaDB/NumPy stores, BM25, hybrid retriever
 │   ├── intake/  grounding/  generator/  evaluation/  judging/  optimization/  reporting/
 │   ├── runtime/               generic agent runtime
@@ -103,7 +106,7 @@ anything, and then checks itself.
 
 1. **Knowledge intelligence graph.** Atomic `(subject, attribute, value)` claims are extracted from every passage: by the LLM
    for prose, with *verified verbatim quotes*, and deterministically for CSV rows. Entities are linked across documents.
-   Contradiction candidates (same subject and attribute, different numbers) are found deterministically and adjudicated by
+   Conflict candidates (same subject, with different numbers or opposite rules such as "must" and "optional") are found deterministically and adjudicated by
    the judge model as *contradiction*, *superseded* (the same rule at different dates or versions, i.e. version drift),
    or *different context*. The two kinds of mistake are not equally costly: a false conflict makes the agent cite both
    sources, a false "different context" hides a real one. So a *different context* verdict must quote, verbatim from
@@ -144,7 +147,6 @@ For a demonstration, start from a clean workspace that contains only the two com
 ```bash
 ANCHORTY_DATA_DIR=data/showcase streamlit run app.py         # then open Guided walkthrough
 ```
-A recording guide that maps each assignment requirement to a page is in [docs/PRESENTATION.md](docs/PRESENTATION.md).
 
 On an Intel Mac, PyMuPDF must come from a prebuilt wheel: `pip install --only-binary pymupdf -r requirements-dev.txt`.
 The first embedding call downloads the all-MiniLM-L6-v2 ONNX model (~80 MB) into `~/.cache/chroma`.
@@ -154,7 +156,10 @@ The first embedding call downloads the all-MiniLM-L6-v2 ONNX model (~80 MB) into
 anchorty health                                                      # providers, routes, storage
 anchorty forge --brief-file demos/hr_assistant/brief.txt \
                --docs demos/hr_assistant/documents --unattended      # build, test, optimise
-anchorty chat <agent-id | bundle-dir>                                # talk to any generated agent
+anchorty resume <agent-id> [--extra-tokens N]                        # continue a stopped or killed build
+anchorty conflicts <agent-id>                                        # statements that disagree, with both quotes
+anchorty conflicts <agent-id> --rule <key> --use <claim|both|skip>   # say which is right, then `resume` to retest
+anchorty chat <agent-id | bundle-dir>                                # talk to any agent, or to its untested draft
 anchorty regress <agent-id> --docs demos/hr_assistant/documents_v2   # regression mode
 anchorty baseline <agent-id> --definition demos/hr_assistant/human_baseline/agent_definition.json
 ```
@@ -177,6 +182,7 @@ changed on the Settings page, which persists them to `data/settings.json`. API k
 | `ANCHORTY_RUN_TOKEN_BUDGET` | `400000` | hard token budget per factory run (stops early and says so) |
 | `ANCHORTY_MAX_ITERATIONS` | `3` | optimisation iterations (capped at 3) |
 | `ANCHORTY_PASS_THRESHOLD` | `0.85` | score *and* pass rate required to stop early |
+| `ANCHORTY_EVAL_CONCURRENCY` | `4` | test questions asked at the same time, within the provider's rate limits |
 | `ANCHORTY_MIN_EVAL_CASES` | `24` | target size of the generated eval set (minimum 20) |
 | `ANCHORTY_ENABLE_TOURNAMENT` / `ANCHORTY_ENABLE_REDTEAM` | `false` / `true` | the two most optional stages; the tournament is off by default because it is the most expensive one (see [demos/README.md](demos/README.md#where-the-tokens-go)) |
 
@@ -191,8 +197,7 @@ page with the full evidence.
 
 **Build · Create agent** — brief plus uploads (or a bundled demo folder) → document preview with extraction status → intake
 questions → requirements and groundability report → **human checkpoint** (edit topics, re-check groundability, approve) →
-background build with live stage tracking. *Run unattended* does all of this with default assumptions; it is the review-day
-mode. Without a reachable model the build buttons are disabled with an explanation.
+background build with live stage tracking. *Run unattended* does all of this with default assumptions. Without a reachable model the build buttons are disabled with an explanation.
 
 **Build · Agent library** — every agent with status, readiness and score; definition, tool decisions, version diff,
 knowledge base, requirements and audit trail; bundle **export and import** (zip; unsafe archive paths are rejected);
@@ -257,7 +262,9 @@ fallback does not answer. That is an operating condition, not a bug in the agent
 - **Before anything is scored**, the run stops and keeps every finished artifact. It writes `run_halt.json` (stage,
   cause, the provider's retry-after) and a quality report that says *Not built* instead of inventing a score.
 
-Every completed LLM call is cached in SQLite, so a rerun replays the finished stages for free and pays only for the rest.
+Either way, `anchorty resume <agent-id>` continues the build, also after a crash or restart. Finished stages and graded
+answers are reused, and the test set stays the same. While tests are scored, each role stays on one model: if that model is
+unavailable the build stops rather than mixing answers from two models into one score.
 
 ## Demonstrations
 

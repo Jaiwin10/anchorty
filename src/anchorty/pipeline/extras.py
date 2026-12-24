@@ -1,4 +1,4 @@
-"""Bonus pipelines: regression mode (documents changed) and factory-vs-human baseline comparison."""
+"""Pipelines for finished agents: regression mode (documents changed) and factory-vs-human baseline comparison."""
 
 from __future__ import annotations
 

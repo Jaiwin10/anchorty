@@ -28,7 +28,7 @@ class IntakeAnalysis(BaseModel):
     @field_validator("questions")
     @classmethod
     def _max_five(cls, v: list[ClarifyingQuestion]) -> list[ClarifyingQuestion]:
-        # The assignment caps the interview at 5 questions. Trim rather than fail: extra questions are low-value.
+        # The interview is capped at 5 questions. Trim rather than fail: extra questions are low-value.
         return v[:5]
 
 

@@ -6,7 +6,7 @@
 ## 1. Concept selection
 
 Five technically distinct ideas were considered for ANCHORTY's signature capability. Each was scored 1–5 on originality,
-technical depth, feasibility within the assignment's constraints (small open models, free-tier rate limits), usefulness to
+technical depth, feasibility under tight constraints (small open models, free-tier rate limits), usefulness to
 an agent engineer, demonstration value, and how tightly it integrates with the nine required modules.
 
 | # | Concept | Orig. | Depth | Feasible | Useful | Demo | Integr. | Total |
@@ -32,7 +32,7 @@ capability estimate.
 chunks ──► claim extraction ──► verified claims ──► entity linking ──► cross-document entities
             (LLM for prose,       (quote must           │
              deterministic CSV)    occur in chunk)      ├─► contradiction candidates (deterministic: same subject+attribute,
-                                                        │     disjoint numbers, different chunks) ──► LLM adjudication
+                                                        │     disjoint numbers or opposite rules, different chunks) ──► LLM adjudication
                                                         │     ("different context" needs verbatim scope quotes from both sides,
                                                         │      else it is downgraded to a confirmed contradiction;
                                                         │      date/version-only scopes become "superseded" = confirmed)
@@ -75,7 +75,16 @@ weights are re-fitted with L2-regularised logistic regression shrunk toward the 
 refusal case sits close to real content); `wrong_refusal` for refusal cases far from content; otherwise `prompt_defect`.
 Category accuracy is measured on the failures the predictor caught.
 
-## 3. Honesty mechanisms
+## 3. Rulings
+Undertow can prove that two documents disagree, not which one is right. The owner can rule: one statement is correct, both
+apply in different situations, or skip. A build never waits for this. Rulings are read when the tests have been written, and
+one made later is applied by `anchorty resume`. A ruling
+- is stored in `owner_rulings`, a field the optimiser cannot edit, and rendered last in the system prompt;
+- drops generated tests that expect the overruled statement and tests the conflict against the chosen one, under a new
+  test-set hash;
+- turns the red-team probe for that conflict into a check that the agent follows the ruling.
+
+## 4. Honesty mechanisms
 - **Sealing:** predictions are written and hashed before the initial evaluation; the hash appears in the scorecard.
 - **Baselines:** AUROC is reported next to random (0.5) and a subtype-only baseline computed *in-sample*, which is
   deliberately optimistic — beating it is hard, and the report says so.
@@ -83,7 +92,9 @@ Category accuracy is measured on the failures the predictor caught.
 - **Hardening is measured, not assumed:** the ablation runs the same frozen eval set with and without Undertow's changes.
 - **Red-team pass checks are deterministic** (number presence/absence, refusal detection), not LLM opinions.
 
-## 4. Limits
-- Contradiction detection is numeric: textual disagreements ("must" vs "may") are not flagged.
+## 5. Limits
+- Conflicts are found when numbers differ or rules oppose each other (required, optional, allowed, forbidden). Other wording
+  disagreements, such as "paid by cheque" vs "paid by transfer", are not flagged.
+- Two passages are only compared if they name their subject in similar words.
 - With 20–30 cases per run, AUROC has wide confidence intervals; trends across runs matter more than one value.
 - The predictor's priors are hand-set; learned weights need observations from several agents.

@@ -258,6 +258,10 @@ def render_report(
             f"- Knowledge graph: {g.get('claims', 0)} verified claims, {g.get('cross_document_entities', 0)} cross-document entities, "
             f"{g.get('confirmed_contradictions', 0)} confirmed contradictions, {g.get('distractor_pairs', 0)} look-alike passage pairs."
         )
+        if g.get("passages_total"):
+            read, total = g["passages_analysed"], g["passages_total"]
+            L.append(f"- Conflict check read {read} of {total} text passages" + ("." if read >= total else
+                     ": the token limit for this stage was reached, so conflicts in the rest are not ruled out."))
         pv = u.get("prediction_vs_initial", {})
         if pv.get("evaluated"):
             L.append(

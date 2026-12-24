@@ -404,7 +404,12 @@ class Factory:
         return halt
 
     def _progress_cb(self, run_id: str, ws: Workspace, ctx: RunContext) -> Callable[[int, int, CaseResult], None]:
+        saved: dict = {}
+
         def progress(i: int, n: int, r: CaseResult) -> None:
+            if ctx.pins != saved:  # on disk at once: a killed process gets no chance to write it later
+                saved.update(ctx.pins)
+                ws.checkpoints.put("pins", saved)
             status = "pass" if r.passed else f"fail ({r.failure_category})"
             self.store.add_event(run_id, ctx.stage, f"case {i}/{n} {r.case_id}: {status}", level="progress", agent_id=ws.agent_id)
 

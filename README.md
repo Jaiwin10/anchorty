@@ -152,7 +152,6 @@ For a demonstration, start from a clean workspace that contains only the two com
 ANCHORTY_DATA_DIR=data/showcase streamlit run app.py         # then open Guided walkthrough
 ```
 
-On an Intel Mac, PyMuPDF must come from a prebuilt wheel: `pip install --only-binary pymupdf -r requirements-dev.txt`.
 The first embedding call downloads the all-MiniLM-L6-v2 ONNX model (~80 MB) into `~/.cache/chroma`.
 
 **CLI**

@@ -51,5 +51,5 @@ Rate limits are per process and reset on restart. There is no protection against
 Cloudflare in front if you expect them. Uploaded files are not encrypted on disk beyond what your host provides.
 
 ## Licences
-PDF reading uses PyMuPDF, which is AGPL-licensed: running it as a public service obliges you to offer your source code under
-compatible terms, or to buy a licence. This repository has no licence file yet. Decide this before launch.
+This repository has no licence file yet, so by default nobody else may reuse the code. Choose one before launch. PDFs are read with
+PDFium (BSD and Apache 2.0), which leaves that choice open.

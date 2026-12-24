@@ -55,6 +55,11 @@ export interface Agent {
   reason: Reason | null
   verdict: Verdict
   score: number | null
+  /** The finished version people talk to. Null until the first test is over. */
+  version: number | null
+  /** The owner changed something the current version wasn't tested with. */
+  needs_retest?: boolean
+  example?: boolean
   provider: Provider | null
   pays: 'own' | 'pool' | null
   unattended: boolean
@@ -80,8 +85,47 @@ export interface Conflict {
   subject: string
   attribute: string
   statements: { claim_id: string; source: string; quote: string; value: string }[]
-  ruling: { choice: 'source' | 'both' | 'skip' } | null
+  ruling: { choice: 'source' | 'both' | 'skip'; source?: string; quote?: string } | null
   applied: boolean
+}
+export type Ruling = { choice: 'source'; claim_id: string } | { choice: 'both' | 'skip' }
+
+export interface Reply {
+  id: number
+  role: 'assistant'
+  text: string
+  declined: boolean
+  citations: Quote[]
+  tested: boolean
+  /** Undecided conflicts behind this answer. */
+  conflicts: string[]
+  version: number | null
+}
+export type ChatMessage = Reply | { id: number; role: 'user'; text: string }
+export interface ChatSummary { id: string; title: string; created_at: number }
+
+export interface Correction {
+  id: string
+  question: string
+  kind: 'answer' | 'decline'
+  expected: string
+  source: string
+  quote: string
+  status: 'waiting_for_retest' | 'tested' | 'out_of_date'
+}
+export type NewCorrection = { question: string; kind: 'answer'; right_answer: string } | { question: string; kind: 'decline' }
+
+export interface Version { version: number; score: number; verdict: Verdict; test_set: number; created_at: number; based_on: number | null; current: boolean }
+export interface Change { question: string; before: string | null; after: string | null }
+export interface Changes {
+  version: number
+  since: number
+  better: Change[]
+  worse: Change[]
+  unchanged: { passed: number; failed: number }
+  out_of_date: string[]
+  new: { question: string; passed: boolean }[]
+  same_test_set: boolean
 }
 
 export interface TestedQuestion extends Asked {
@@ -106,6 +150,8 @@ export interface Results {
   attacks: Attack[]
   /** Scores from different test sets can't be compared. */
   test_set: number
+  tested_at: string
+  models: { role: string; model: string }[]
   /** False when the judge was a model of the agent's own family. */
   independent_judge: boolean
   unfinished: string[]
@@ -123,7 +169,8 @@ export interface Api {
   remove(id: string): Promise<void>
   change(id: string, to: { brief?: string; unattended?: boolean }): Promise<Agent>
   payWith(id: string, provider: Provider): Promise<Agent>
-  addFile(id: string, file: File): Promise<SourceFile>
+  /** `replaces` swaps a file, unless the new one can't be read. */
+  addFile(id: string, file: File, replaces?: string): Promise<SourceFile>
   files(id: string): Promise<SourceFile[]>
   removeFile(id: string, name: string): Promise<void>
   start(id: string): Promise<Agent>
@@ -134,8 +181,20 @@ export interface Api {
   saveReview(id: string, change: ReviewChange): Promise<Agent>
   build(id: string): Promise<Agent>
   resume(id: string): Promise<Agent>
-  results(id: string): Promise<Results>
+  results(id: string, version?: number): Promise<Results>
+  reportUrl(id: string): string
   conflicts(id: string): Promise<Conflict[]>
+  rule(id: string, key: string, ruling: Ruling): Promise<Conflict>
+  say(id: string, text: string, chatId?: string): Promise<{ chat_id: string; message: Reply }>
+  chats(id: string): Promise<ChatSummary[]>
+  chat(id: string, chatId: string): Promise<{ id: string; messages: ChatMessage[] }>
+  corrections(id: string): Promise<Correction[]>
+  correct(id: string, correction: NewCorrection): Promise<Correction>
+  removeCorrection(id: string, correctionId: string): Promise<void>
+  versions(id: string): Promise<Version[]>
+  /** Compared with `since`, or with the version it was made from. */
+  changes(id: string, version: number, since?: number): Promise<Changes>
+  restore(id: string, version: number): Promise<Agent>
   /** Sends every event after `after`, in order, until the returned function is called. */
   follow(id: string, after: number, on: Follower): () => void
 }

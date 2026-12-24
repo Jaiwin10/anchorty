@@ -108,3 +108,24 @@ test('a stream that closes because the agent was deleted says so, instead of try
   FakeStream.last.dispatchEvent(new Event('error'))
   await vi.waitFor(() => expect(gone).toHaveBeenCalledOnce())
 })
+
+test('a first message has no conversation yet, later ones name theirs', async () => {
+  const f = fetches(reply(200, { chat_id: 'c1', message: {} }))
+  await new HttpApi().say('a1', 'Hello there')
+  expect(JSON.parse(String(f.mock.calls[0]?.[1]?.body))).toEqual({ text: 'Hello there' })
+  f.mockResolvedValue(reply(200, {}))
+  await new HttpApi().say('a1', 'And now?', 'c1')
+  expect(JSON.parse(String(f.mock.calls[1]?.[1]?.body))).toEqual({ text: 'And now?', chat_id: 'c1' })
+})
+
+test('names and keys in addresses are escaped', async () => {
+  const f = fetches(reply(201, {}))
+  f.mockImplementation(async () => reply(200, {}))
+  await new HttpApi().addFile('a1', new File(['x'], 'new.txt'), 'old & worn.txt')
+  expect(f.mock.calls[0]?.[0]).toBe('/api/v1/agents/a1/files?replaces=old%20%26%20worn.txt')
+  await new HttpApi().rule('a1', 'leave/days', { choice: 'both' })
+  expect(f.mock.calls[1]?.[0]).toBe('/api/v1/agents/a1/conflicts/leave%2Fdays')
+  await new HttpApi().changes('a1', 3)
+  await new HttpApi().changes('a1', 3, 1)
+  expect([f.mock.calls[2]?.[0], f.mock.calls[3]?.[0]]).toEqual(['/api/v1/agents/a1/versions/3/changes', '/api/v1/agents/a1/versions/3/changes?since=1'])
+})

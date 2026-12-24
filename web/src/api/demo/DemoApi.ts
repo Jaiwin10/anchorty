@@ -1,4 +1,4 @@
-import { ApiError, type Agent, type Api, type Asked, type BuildEvent, type Conflict, type Follower, type Me, type PayWith, type Provider, type Question, type Reason, type Results, type Review, type ReviewChange, type SourceFile, type Stage } from '../types'
+import { ApiError, type Agent, type Api, type Asked, type BuildEvent, type Changes, type ChatMessage, type Conflict, type Correction, type Follower, type Me, type NewCorrection, type PayWith, type Provider, type Question, type Reason, type Reply, type Results, type Review, type ReviewChange, type Ruling, type SourceFile, type Stage, type Verdict, type Version } from '../types'
 
 /** What happens in the build. All but `procurement` use the HR demo. */
 export const SCENARIOS = ['hr', 'procurement', 'nokey', 'queued', 'paused', 'budget', 'failed', 'offline'] as const
@@ -25,7 +25,16 @@ interface Saved {
   /** Everything that has happened or will, with its time. The state of an agent is whatever part has already passed. */
   log: Entry[]
   rest: { after: number; event: Draft }[]
+  chats: { id: string; title: string; created_at: number; messages: ChatMessage[] }[]
+  /** With the time, so a finished build can tell whether it was tested with them. */
+  rulings: Record<string, { at: number; ruling: Conflict['ruling'] }>
+  corrections: (Omit<Correction, 'status'> & { at: number })[]
+  filesChangedAt: number
+  /** The version chosen by going back, valid until another build finishes. */
+  picked?: { finished: number; version: number }
 }
+const EDITABLE: Stage[] = ['collecting', 'ready', 'stopped', 'failed']
+const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 const LIMITS = { file_bytes: 25 * 2 ** 20, files: 20, agent_bytes: 100 * 2 ** 20, guest_hours: 24, file_types: ['csv', 'docx', 'md', 'pdf', 'pptx', 'txt', 'xlsx'] }
 const status = (stage: Stage, reason: Reason | null = null): Draft => ({ type: 'status', stage, reason })
@@ -138,7 +147,7 @@ export class DemoApi implements Api {
   // ------------------------------------------------------------------- agents
   create = async (brief: string, payWith: PayWith, unattended: boolean) => {
     const id = `demo-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-    this.write({ id, brief, unattended, provider: payWith === 'free' ? 'groq' : payWith, files: [], review: structuredClone(this.data.review), log: [], rest: [] })
+    this.write({ id, brief, unattended, provider: payWith === 'free' ? 'groq' : payWith, files: [], review: structuredClone(this.data.review), log: [], rest: [], chats: [], rulings: {}, corrections: [], filesChangedAt: 0 })
     return this.agent(id)
   }
   agent = async (id: string): Promise<Agent> => {
@@ -154,12 +163,12 @@ export class DemoApi implements Api {
         progress.questions.results.push({ case_id: e.case_id, question: e.question, passed: e.passed })
       }
     }
-    const done = events.find((e) => e.type === 'done')
+    const version = this.currentVersion(s)
     const waiting = this.scenario === 'queued' && s.log.length > 0 && stage === 'review'
     return {
       id, name: ['collecting', 'reading', 'questions'].includes(stage) ? null : s.review.name, brief: s.brief, stage: waiting ? 'building' : stage, reason,
-      verdict: done?.type === 'done' ? done.readiness : stage === 'building' || stage === 'paused' ? 'testing' : stage === 'failed' || stage === 'stopped' ? 'not_built' : 'untested',
-      score: done?.type === 'done' ? done.score : null, provider: s.provider, pays: 'own', unattended: s.unattended, can_chat: progress.draft_ready,
+      verdict: version ? this.recorded(version).verdict! : stage === 'building' || stage === 'paused' ? 'testing' : stage === 'failed' || stage === 'stopped' ? 'not_built' : 'untested',
+      score: version ? this.recorded(version).score : null, version, needs_retest: stage === 'ready' && this.lastChange(s) > (this.finishes(s).at(-1) ?? 0), provider: s.provider, pays: 'own', unattended: s.unattended, can_chat: progress.draft_ready,
       waiting_behind: waiting && s.log.some((e) => e.at > Date.now()) ? 2 : null, progress,
     }
   }
@@ -175,20 +184,20 @@ export class DemoApi implements Api {
   }
 
   // -------------------------------------------------------------------- files
-  addFile = async (id: string, file: File): Promise<SourceFile> => {
-    const s = this.expect(id, 'collecting'), ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  addFile = async (id: string, file: File, replaces?: string): Promise<SourceFile> => {
+    const s = this.expect(id, ...EDITABLE), ext = file.name.split('.').pop()?.toLowerCase() ?? ''
     if (file.size > LIMITS.file_bytes) throw new ApiError('too_large')
     if (s.files.length >= LIMITS.files) throw new ApiError('too_many_files')
     const state = !LIMITS.file_types.includes(ext) ? 'unsupported' : /scan/i.test(file.name) ? 'empty' : 'ok'
     const known = this.data.files.find((f) => f.name === file.name)
     const found: SourceFile = known ?? { name: file.name, size: file.size, status: state, characters: state === 'ok' ? Math.max(1, file.size) : 0, kept: state === 'ok' }
-    if (found.kept) this.write({ ...s, files: [...s.files, found] })
+    if (found.kept) this.write({ ...s, files: [...s.files.filter((f) => f.name !== replaces), found], filesChangedAt: Date.now() })
     return found
   }
   files = async (id: string) => this.read(id).files
   removeFile = async (id: string, name: string) => {
-    const s = this.expect(id, 'collecting')
-    this.write({ ...s, files: s.files.filter((f) => f.name !== name) })
+    const s = this.expect(id, ...EDITABLE)
+    this.write({ ...s, files: s.files.filter((f) => f.name !== name), filesChangedAt: Date.now() })
   }
 
   // -------------------------------------------------------------------- steps
@@ -230,6 +239,11 @@ export class DemoApi implements Api {
   }
   resume = async (id: string) => {
     const s = this.expect(id, 'paused', 'stopped', 'failed', 'ready')
+    if (this.stage(s).stage === 'ready') {
+      if (!(await this.agent(id)).needs_retest) throw new ApiError('nothing_changed')
+      this.schedule(s, this.retest(this.finishes(s).length + 1))
+      return this.agent(id)
+    }
     const rest = s.rest
     s.rest = []
     if (rest.length) this.schedule(s, [{ after: 0, event: status('building') }, { after: 0, event: { type: 'phase', phase: 'testing' } }, ...rest])
@@ -239,11 +253,118 @@ export class DemoApi implements Api {
     }
     return this.agent(id)
   }
-  results = async (id: string) => {
-    this.expect(id, 'ready')
-    return this.data.results
+  results = async (id: string, version?: number) => {
+    const n = version ?? this.currentVersion(this.read(id))
+    if (!n) throw new ApiError('not_tested_yet')
+    return this.recorded(n)
   }
-  conflicts = async (id: string) => (this.happened(this.read(id)).some((e) => e.type === 'conflicts_found') ? this.data.conflicts : [])
+  reportUrl = (_id: string) => 'data:text/markdown,The%20demo%20has%20no%20report'
+
+  // ------------------------------------------------------- after the first test
+  private finishes = (s: Saved) => s.log.filter((e) => e.event.type === 'done' && e.at <= Date.now()).map((e) => e.at)
+  private currentVersion(s: Saved): number | null {
+    const finished = this.finishes(s).length
+    return s.picked?.finished === finished ? s.picked.version : finished || null
+  }
+  private lastChange = (s: Saved) => Math.max(s.filesChangedAt, ...Object.values(s.rulings).filter((r) => r.ruling?.choice !== 'skip').map((r) => r.at), ...s.corrections.map((c) => c.at), 0)
+  /** Version 1 is the recording. Later ones are made up: every failure but the last is mended. */
+  private recorded(version: number): Results {
+    const first = this.data.results
+    if (version === 1) return { ...first, version }
+    const failed = first.questions.filter((q) => !q.passed), stays = failed.at(-1)?.case_id
+    const questions = first.questions.map((q) => (q.passed || q.case_id === stays ? q : { ...q, passed: true, why_failed: [], declined: q.expected_to_decline, answer: q.expected_to_decline ? 'I’m sorry, but I can’t help with that.' : q.expected.join(' ') }))
+    const by_type: Results['by_type'] = {}
+    for (const q of questions) {
+      const t = (by_type[q.type] ??= { total: 0, passed: 0 })
+      t.total++
+      t.passed += Number(q.passed)
+    }
+    const share = questions.filter((q) => q.passed).length / questions.length
+    return { ...first, version, verdict: 'ready' as Verdict, score: share, pass_rate: share, by_type, blocking: [], caveats: [], questions: questions.sort((a, b) => Number(a.passed) - Number(b.passed)), attacks: first.attacks.map((a) => ({ ...a, held: true })) }
+  }
+  private retest(version: number): { after: number; event: Draft }[] {
+    const r = this.recorded(version), out: { after: number; event: Draft }[] = []
+    let t = 0
+    const add = (gap: number, event: Draft) => out.push({ after: (t += gap), event })
+    add(0, status('building'))
+    add(0.2, { type: 'phase', phase: 'comparing_files' })
+    add(3, { type: 'phase', phase: 'testing' })
+    r.questions.forEach((q, i, all) => add(0.4, { type: 'question', done: i + 1, total: all.length, case_id: q.case_id, question: q.question, passed: q.passed }))
+    add(0.3, { type: 'score', score: r.score, pass_rate: r.pass_rate })
+    add(1, { type: 'phase', phase: 'finishing' })
+    add(1, { type: 'done', score: r.score, readiness: r.verdict!, complete: true })
+    add(0, status('ready'))
+    return out
+  }
+  conflicts = async (id: string): Promise<Conflict[]> => {
+    const s = this.read(id), last = this.finishes(s).at(-1) ?? 0
+    if (!this.happened(s).some((e) => e.type === 'conflicts_found')) return []
+    return this.data.conflicts.map((c) => ({ ...c, ruling: s.rulings[c.key]?.ruling ?? null, applied: !!s.rulings[c.key] && s.rulings[c.key]!.at < last }))
+  }
+  rule = async (id: string, key: string, ruling: Ruling) => {
+    const s = this.read(id), conflict = this.data.conflicts.find((c) => c.key === key)
+    if (!conflict) throw new ApiError('not_found')
+    const winner = ruling.choice === 'source' ? conflict.statements.find((x) => x.claim_id === ruling.claim_id) : undefined
+    this.write({ ...s, rulings: { ...s.rulings, [key]: { at: Date.now(), ruling: { choice: ruling.choice, source: winner?.source ?? '', quote: winner?.quote ?? '' } } } })
+    return (await this.conflicts(id)).find((c) => c.key === key)!
+  }
+
+  say = async (id: string, text: string, chatId?: string) => {
+    await new Promise((r) => setTimeout(r, 900 / this.speed))
+    const s = this.read(id), version = this.currentVersion(s)
+    if (!version && !this.happened(s).some((e) => e.type === 'draft_ready')) throw new ApiError('no_draft_yet')
+    const known = this.recorded(version ?? 1).questions.find((q) => plain(q.question) === plain(text))
+    const chat = s.chats.find((c) => c.id === chatId) ?? { id: `c${s.chats.length + 1}`, title: text.slice(0, 80), created_at: Date.now() / 1000, messages: [] }
+    const message: Reply = {
+      id: chat.messages.length + 2, role: 'assistant', text: known?.answer ?? 'I’m sorry, but I can’t help with that. I can only answer from the files I was given.', declined: known ? known.declined : true,
+      citations: known?.citations ?? [], tested: !!version, version, conflicts: known ? this.data.conflicts.filter((c) => !s.rulings[c.key] && plain(text).includes(plain(c.subject))).map((c) => c.key) : [],
+    }
+    chat.messages.push({ id: chat.messages.length + 1, role: 'user', text }, message)
+    this.write({ ...s, chats: [chat, ...s.chats.filter((c) => c.id !== chat.id)] })
+    return { chat_id: chat.id, message }
+  }
+  chats = async (id: string) => this.read(id).chats.map(({ id, title, created_at }) => ({ id, title, created_at }))
+  chat = async (id: string, chatId: string) => {
+    const found = this.read(id).chats.find((c) => c.id === chatId)
+    if (!found) throw new ApiError('not_found')
+    return found
+  }
+
+  corrections = async (id: string): Promise<Correction[]> => {
+    const s = this.read(id), last = this.finishes(s).at(-1) ?? 0
+    return s.corrections.map(({ at, ...c }) => ({ ...c, status: at < last ? 'tested' : 'waiting_for_retest' }))
+  }
+  correct = async (id: string, c: NewCorrection) => {
+    const s = this.expect(id, 'ready')
+    if (c.kind === 'answer' && c.right_answer.includes('wrong')) throw new ApiError('not_in_files')
+    const made = { id: `k${Date.now()}`, question: c.question, kind: c.kind, expected: c.kind === 'answer' ? c.right_answer : '', source: c.kind === 'answer' ? s.files[0]?.name ?? '' : '', quote: c.kind === 'answer' ? c.right_answer : '', at: Date.now() }
+    this.write({ ...s, corrections: [...s.corrections.filter((x) => plain(x.question) !== plain(c.question)), made] })
+    return (await this.corrections(id)).at(-1)!
+  }
+  removeCorrection = async (id: string, correctionId: string) => {
+    const s = this.expect(id, 'ready')
+    this.write({ ...s, corrections: s.corrections.filter((c) => c.id !== correctionId) })
+  }
+
+  versions = async (id: string): Promise<Version[]> => {
+    const s = this.read(id), current = this.currentVersion(s)
+    return this.finishes(s).map((at, i) => {
+      const version = i + 1, r = this.recorded(version)
+      return { version, score: r.score, verdict: r.verdict!, test_set: r.test_set, created_at: at / 1000, based_on: i || null, current: version === current }
+    }).reverse()
+  }
+  changes = async (_id: string, version: number, since = version - 1): Promise<Changes> => {
+    if (since < 1) throw new ApiError('first_version')
+    const old = new Map(this.recorded(since).questions.map((q) => [q.case_id, q])), now = this.recorded(version).questions
+    const pick = (passed: boolean) => now.filter((q) => q.passed === passed && old.get(q.case_id)!.passed !== passed).map((q) => ({ question: q.question, before: old.get(q.case_id)!.answer, after: q.answer }))
+    const both = (passed: boolean) => now.filter((q) => q.passed === passed && old.get(q.case_id)!.passed === passed).length
+    return { version, since, better: pick(true), worse: pick(false), unchanged: { passed: both(true), failed: both(false) }, out_of_date: [], new: [], same_test_set: true }
+  }
+  restore = async (id: string, version: number) => {
+    const s = this.expect(id, ...EDITABLE)
+    this.write({ ...s, picked: { finished: this.finishes(s).length, version }, filesChangedAt: 0 })
+    return this.agent(id)
+  }
 
   // ------------------------------------------------------------------- events
   follow(id: string, after: number, on: Follower): () => void {

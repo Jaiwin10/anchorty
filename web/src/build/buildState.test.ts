@@ -84,7 +84,7 @@ test('continuing an agent that was finished starts its progress again', () => {
 })
 
 const agent = (progress: Partial<Agent['progress']>, more: Partial<Agent> = {}): Agent => ({
-  id: 'a', name: 'HR', brief: 'b', stage: 'building', reason: null, verdict: 'testing', score: null, provider: 'groq', pays: 'own', unattended: false, can_chat: true, waiting_behind: null,
+  id: 'a', name: 'HR', brief: 'b', stage: 'building', reason: null, verdict: 'testing', score: null, version: null, provider: 'groq', pays: 'own', unattended: false, can_chat: true, waiting_behind: null,
   progress: { phase: 'testing', draft_ready: true, questions: null, scores: [], last_event_id: 40, ...progress }, ...more,
 })
 

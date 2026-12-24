@@ -9,11 +9,11 @@ interface State { total?: number; asked?: number; long?: boolean; agent?: Partia
 export async function serve(page: Page, { total = 24, asked = total, long, agent = {}, name = 'HR Policy Assistant' }: State) {
   const results = Array.from({ length: asked }, (_, i) => question(i, long)), stage = agent.stage ?? 'building', done = stage === 'ready'
   const body: Agent = {
-    id: ID, name, brief: 'x', stage, reason: null, verdict: 'testing', score: null, provider: 'groq', pays: 'own', unattended: false, can_chat: asked > 0, waiting_behind: null,
+    id: ID, name, brief: 'x', stage, reason: null, verdict: 'testing', score: null, version: null, provider: 'groq', pays: 'own', unattended: false, can_chat: asked > 0, waiting_behind: null,
     progress: { phase: asked ? 'testing' : null, draft_ready: asked > 0, questions: asked ? { done: asked, total, results } : null, scores: done ? [0.8] : [], last_event_id: 50 }, ...agent,
   }
   const final: Results = {
-    version: 1, verdict: body.verdict, score: 0.8, pass_rate: 0.8, blocking: [], caveats: [], test_set: 1, independent_judge: true, unfinished: [],
+    version: 1, verdict: body.verdict, score: 0.8, pass_rate: 0.8, blocking: [], caveats: [], test_set: 1, tested_at: '2026-12-24T10:00:00+00:00', models: [], independent_judge: true, unfinished: [],
     by_type: { answers: { total, passed: results.filter((r) => r.passed).length } },
     questions: results.map((r) => ({ ...r, type: 'answers' as const, answer: 'It says so.', declined: false, citations: [{ source: 'leave_policy.pdf', quote: 'It says so.' }], expected: ['It says so'], expected_to_decline: false, why_failed: [] })),
     attacks: [],

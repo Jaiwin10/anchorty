@@ -1,4 +1,4 @@
-import { ApiError, type Agent, type Api, type BuildEvent, type Conflict, type Follower, type Me, type PayWith, type Provider, type Question, type Results, type Review, type ReviewChange, type SourceFile } from '../types'
+import { ApiError, type Agent, type Api, type BuildEvent, type Changes, type ChatMessage, type ChatSummary, type Conflict, type Correction, type Follower, type Me, type NewCorrection, type PayWith, type Provider, type Question, type Reply, type Results, type Review, type ReviewChange, type Ruling, type SourceFile, type Version } from '../types'
 
 const BASE = '/api/v1'
 const RETRY_MS = 3000
@@ -36,10 +36,10 @@ export class HttpApi implements Api {
   remove = (id: string) => call<void>('DELETE', `/agents/${enc(id)}`)
   change = (id: string, to: { brief?: string; unattended?: boolean }) => call<Agent>('PUT', `/agents/${enc(id)}`, to)
   payWith = (id: string, provider: Provider) => call<Agent>('PUT', `/agents/${enc(id)}/pay-with`, { pay_with: provider })
-  addFile = (id: string, file: File) => {
+  addFile = (id: string, file: File, replaces?: string) => {
     const form = new FormData()
     form.append('file', file)
-    return call<SourceFile>('POST', `/agents/${enc(id)}/files`, form)
+    return call<SourceFile>('POST', `/agents/${enc(id)}/files${replaces ? `?replaces=${enc(replaces)}` : ''}`, form)
   }
   files = (id: string) => call<SourceFile[]>('GET', `/agents/${enc(id)}/files`)
   removeFile = (id: string, name: string) => call<void>('DELETE', `/agents/${enc(id)}/files/${enc(name)}`)
@@ -50,7 +50,18 @@ export class HttpApi implements Api {
   saveReview = (id: string, change: ReviewChange) => call<Agent>('PUT', `/agents/${enc(id)}/review`, change)
   build = (id: string) => call<Agent>('POST', `/agents/${enc(id)}/build`)
   resume = (id: string) => call<Agent>('POST', `/agents/${enc(id)}/resume`)
-  results = (id: string) => call<Results>('GET', `/agents/${enc(id)}/results`)
+  results = (id: string, version?: number) => call<Results>('GET', `/agents/${enc(id)}/results${version ? `?version=${version}` : ''}`)
+  reportUrl = (id: string) => `${BASE}/agents/${enc(id)}/report`
+  rule = (id: string, key: string, ruling: Ruling) => call<Conflict>('PUT', `/agents/${enc(id)}/conflicts/${enc(key)}`, ruling)
+  say = (id: string, text: string, chatId?: string) => call<{ chat_id: string; message: Reply }>('POST', `/agents/${enc(id)}/chat`, { text, chat_id: chatId })
+  chats = (id: string) => call<ChatSummary[]>('GET', `/agents/${enc(id)}/chats`)
+  chat = (id: string, chatId: string) => call<{ id: string; messages: ChatMessage[] }>('GET', `/agents/${enc(id)}/chats/${enc(chatId)}`)
+  corrections = (id: string) => call<Correction[]>('GET', `/agents/${enc(id)}/corrections`)
+  correct = (id: string, correction: NewCorrection) => call<Correction>('POST', `/agents/${enc(id)}/corrections`, correction)
+  removeCorrection = (id: string, correctionId: string) => call<void>('DELETE', `/agents/${enc(id)}/corrections/${enc(correctionId)}`)
+  versions = (id: string) => call<Version[]>('GET', `/agents/${enc(id)}/versions`)
+  changes = (id: string, version: number, since?: number) => call<Changes>('GET', `/agents/${enc(id)}/versions/${version}/changes${since ? `?since=${since}` : ''}`)
+  restore = (id: string, version: number) => call<Agent>('POST', `/agents/${enc(id)}/versions/${version}/restore`)
   conflicts = (id: string) => call<Conflict[]>('GET', `/agents/${enc(id)}/conflicts`)
 
   follow(id: string, after: number, on: Follower): () => void {

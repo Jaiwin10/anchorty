@@ -66,7 +66,7 @@ test('a pause keeps the answers, says so, and can be tried again', async () => {
   show()
   expect(await screen.findByText(/13 answers so far are saved/)).toBeVisible()
   await u.click(screen.getByRole('button', { name: 'Try again now' }))
-  expect(await screen.findByRole('heading', { name: 'Not ready yet' }, LONG)).toBeVisible()
+  expect(await screen.findByText(/19 of 24 questions/, {}, LONG)).toBeVisible()
 })
 
 test('trying again too early says why it can’t', async () => {

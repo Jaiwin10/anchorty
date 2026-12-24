@@ -105,3 +105,61 @@ test('it survives a page reload', async () => {
   expect(agent.stage).toBe('building')
   expect(agent.progress.last_event_id).toBeGreaterThan(5)
 })
+
+async function finishedAgent() {
+  const { api, id } = await built('hr')
+  await vi.advanceTimersByTimeAsync(90_000)
+  expect((await api.agent(id)).version).toBe(1)
+  return { api, id }
+}
+const wait = async <T>(p: Promise<T>) => { await vi.advanceTimersByTimeAsync(2000); return p }
+
+test('chat gives the recorded answer to a recorded question and declines anything else', async () => {
+  const { api, id } = await finishedAgent()
+  const first = await wait(api.say(id, 'What is the maximum number of overtime hours I can work in a month?'))
+  expect(first.message).toMatchObject({ role: 'assistant', declined: false, tested: true })
+  expect(first.message.text).toContain('40 hours')
+  expect(first.message.citations[0]?.quote).toContain('40 hours')
+  const second = await wait(api.say(id, 'Will it rain?', first.chat_id))
+  expect(second.message.declined).toBe(true)
+  expect(second.chat_id).toBe(first.chat_id)
+  expect((await api.chat(id, first.chat_id)).messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'assistant'])
+  expect(await api.chats(id)).toHaveLength(1)
+})
+
+test('settling a conflict calls for a retest, which makes a second version that follows it', async () => {
+  const { api, id } = await finishedAgent()
+  const [c] = await api.conflicts(id)
+  await expect(api.resume(id)).rejects.toMatchObject({ code: 'nothing_changed' })
+  await api.rule(id, c!.key, { choice: 'source', claim_id: c!.statements[1]!.claim_id })
+  expect(await api.agent(id)).toMatchObject({ needs_retest: true, stage: 'ready' })
+  await api.resume(id)
+  expect(await api.agent(id)).toMatchObject({ stage: 'building', version: 1, verdict: 'not_ready' })
+  await vi.advanceTimersByTimeAsync(90_000)
+  expect(await api.agent(id)).toMatchObject({ stage: 'ready', version: 2, needs_retest: false, verdict: 'ready' })
+  expect((await api.conflicts(id))[0]).toMatchObject({ applied: true, ruling: { choice: 'source' } })
+  expect((await api.changes(id, 2)).better.length).toBeGreaterThan(2)
+  expect((await api.versions(id)).map((v) => [v.version, v.current])).toEqual([[2, true], [1, false]])
+  await api.restore(id, 1)
+  expect(await api.agent(id)).toMatchObject({ version: 1, verdict: 'not_ready' })
+})
+
+test('a correction the files don’t back is refused, any other waits for a retest', async () => {
+  const { api, id } = await finishedAgent()
+  await expect(api.correct(id, { question: 'How long is leave?', kind: 'answer', right_answer: 'something wrong' })).rejects.toMatchObject({ code: 'not_in_files' })
+  const made = await api.correct(id, { question: 'How long is leave?', kind: 'answer', right_answer: '24 days' })
+  expect(made).toMatchObject({ status: 'waiting_for_retest', expected: '24 days' })
+  expect((await api.agent(id)).needs_retest).toBe(true)
+  await api.removeCorrection(id, made.id)
+  expect(await api.corrections(id)).toEqual([])
+})
+
+test('replacing a file keeps the old one when the new one can’t be read', async () => {
+  const { api, id } = await finishedAgent()
+  const before = (await api.files(id)).map((f) => f.name)
+  await api.addFile(id, new File(['x'], 'scan.pdf'), before[0])
+  expect((await api.files(id)).map((f) => f.name)).toEqual(before)
+  await api.addFile(id, new File(['x'], 'newer.txt'), before[0])
+  expect((await api.files(id)).map((f) => f.name)).toContain('newer.txt')
+  expect((await api.files(id)).map((f) => f.name)).not.toContain(before[0])
+})

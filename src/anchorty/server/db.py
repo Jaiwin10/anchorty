@@ -222,6 +222,16 @@ class ServerDB:
         """For the worker, which acts for whoever owns the agent. Routes must use `agent`."""
         return self._agent_row(self._one(f"{self._AGENT} WHERE h.agent_id=?", agent_id))
 
+    def edit_setup(self, agent_id: str, brief: str | None, unattended: bool | None) -> bool:
+        """Change an agent that has not been started. False if it was, even a moment ago."""
+        with self._conn() as c:
+            if not c.execute("UPDATE hosted_agents SET unattended=COALESCE(?, unattended), updated_at=? WHERE agent_id=? AND stage='collecting'",
+                             (None if unattended is None else int(unattended), time.time(), agent_id)).rowcount:
+                return False
+            if brief is not None:
+                c.execute("UPDATE agents SET brief=? WHERE id=?", (brief, agent_id))
+            return True
+
     def set_funding(self, agent_id: str, provider: str, funding: str) -> None:
         self._run("UPDATE hosted_agents SET provider=?, funding=? WHERE agent_id=?", provider, funding, agent_id)
 

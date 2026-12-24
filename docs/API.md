@@ -21,6 +21,7 @@ any working stage ─► paused (continues by itself at reason.retry_at, or wait
 | Step | Request |
 |---|---|
 | Create | `POST /agents` `{brief, pay_with: groq\|gemini\|openai\|openrouter\|free, unattended}` |
+| Edit before starting | `PUT /agents/{id}` `{brief?, unattended?}`, only while `collecting` |
 | Files, one at a time | `POST /agents/{id}/files` (form field `file`). `status` is `ok`, `empty`, `error` or `unsupported`; only `ok` files are kept |
 | Begin | `POST /agents/{id}/start` |
 | Questions | `GET /agents/{id}/questions`, then `POST` `{answers: {q1: "..."}}`. Unanswered ones use their default |

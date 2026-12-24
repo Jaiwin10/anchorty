@@ -51,6 +51,11 @@ class NewAgent(BaseModel):
     unattended: bool = False
 
 
+class EditAgent(BaseModel):
+    brief: str | None = Field(None, min_length=10, max_length=4000)
+    unattended: bool | None = None
+
+
 class Answers(BaseModel):
     answers: dict[str, str] = Field(default_factory=dict, description="Question id to answer. Questions left out use their default.")
 
@@ -353,6 +358,13 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     @api.get("/agents/{agent_id}")
     def get_agent(agent: Readable) -> dict:
         return full(agent)
+
+    @api.put("/agents/{agent_id}")
+    def edit_agent(agent: Mine, body: EditAgent) -> dict:
+        """Change the description while files are still being added."""
+        if not db.edit_setup(agent["agent_id"], body.brief.strip() if body.brief else None, body.unattended):
+            raise wrong_stage(db.agent(agent["agent_id"], agent["user_id"]) or agent)
+        return full(db.agent(agent["agent_id"], agent["user_id"]))  # type: ignore[arg-type]
 
     @api.delete("/agents/{agent_id}", status_code=204)
     def delete_agent(agent: Mine) -> Response:

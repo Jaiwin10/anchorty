@@ -9,34 +9,61 @@ from __future__ import annotations
 
 import csv
 import sys
+from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 
 import docx
-import pymupdf
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Table
 
 ROOT = Path(__file__).resolve().parents[1]
 FOOTER = "Synthetic document created for the ANCHORTY demonstration. All names and figures are fictional."
 
-CSS = """
-body { font-family: sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2320; }
-h1 { font-size: 17pt; margin-bottom: 2pt; } h2 { font-size: 12.5pt; margin-top: 12pt; margin-bottom: 3pt; }
-p { margin: 3pt 0 5pt 0; } .meta { color: #555; font-size: 9pt; } table { border-collapse: collapse; margin: 6pt 0; }
-td, th { border: 0.5pt solid #999; padding: 3pt 6pt; font-size: 9.5pt; } th { background: #eee; } .foot { color: #777; font-size: 8pt; margin-top: 14pt; }
-"""
+
+
+class _Flow(HTMLParser):
+    """The few HTML tags used below, as page elements. The committed PDFs were made with an earlier writer; the text is the same."""
+
+    STYLES = {
+        "p": ParagraphStyle("p", fontName="Helvetica", fontSize=10.5, leading=15, spaceBefore=3, spaceAfter=5),
+        "h1": ParagraphStyle("h1", fontName="Helvetica-Bold", fontSize=17, leading=22, spaceAfter=2),
+        "h2": ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=12.5, leading=17, spaceBefore=12, spaceAfter=3),
+        "small": ParagraphStyle("small", fontName="Helvetica", fontSize=8.5, leading=12, textColor=colors.grey),
+        "td": ParagraphStyle("td", fontName="Helvetica", fontSize=9.5, leading=12),
+        "th": ParagraphStyle("th", fontName="Helvetica-Bold", fontSize=9.5, leading=12),
+    }
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.out: list = []
+        self._text, self._style, self._rows = "", "p", []
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        if tag == "table":
+            self._rows = []
+        elif tag == "tr":
+            self._rows.append([])
+        elif tag in self.STYLES:
+            self._text, self._style = "", "small" if attrs else tag
+
+    def handle_data(self, data: str) -> None:
+        self._text += data
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "table":
+            self.out.append(Table(self._rows, hAlign="LEFT", style=[("GRID", (0, 0), (-1, -1), 0.5, colors.grey), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+        elif tag in self.STYLES:
+            block = Paragraph(escape(" ".join(self._text.split())), self.STYLES[self._style])
+            (self._rows[-1] if tag in ("td", "th") else self.out).append(block)
 
 
 def write_pdf(path: Path, html_body: str) -> None:
-    story = pymupdf.Story(html=f"<html><body>{html_body}<p class='foot'>{FOOTER}</p></body></html>", user_css=CSS)
-    writer = pymupdf.DocumentWriter(str(path))
-    mediabox = pymupdf.paper_rect("a4")
-    where = mediabox + (56, 56, -56, -56)
-    more = 1
-    while more:
-        dev = writer.begin_page(mediabox)
-        more, _ = story.place(where)
-        story.draw(dev)
-        writer.end_page()
-    writer.close()
+    flow = _Flow()
+    flow.feed(f"{html_body}<p class='foot'>{FOOTER}</p>")
+    SimpleDocTemplate(str(path), pagesize=A4, leftMargin=56, rightMargin=56, topMargin=56, bottomMargin=56).build(flow.out)
 
 
 def write_docx(path: Path, title: str, meta: str, blocks: list[tuple[str, object]]) -> None:

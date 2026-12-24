@@ -1,4 +1,4 @@
-"""Bonus pipelines: regression mode (documents changed) and factory-vs-human baseline comparison."""
+"""Pipelines for finished agents: regression mode (documents changed) and factory-vs-human baseline comparison."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from anchorty.document_processing.loaders import load_folder
-from anchorty.evaluation.runner import EvalRunner
 from anchorty.generator.agent_generator import AgentGenerator
 from anchorty.judging.judge import Judge
 from anchorty.llm import run_scope
@@ -56,10 +55,11 @@ def run_regression(factory: Factory, agent_id: str, new_docs_dir: Path) -> dict:
         idx = factory.analysis_index(rws, docs)
         new_def, _gen_report = AgentGenerator(factory.client, factory.settings).generate(agent_id, req, grounding, docs, idx.stats())
         new_def.version = old_def.version + 1
+        new_def.owner_rulings = list(old_def.owner_rulings)
         new_def.meta.parent_version = old_def.version
         new_def.meta.change_summary = f"regenerated after document change ({stamp})"
         runtime = factory.build_runtime(rws, docs, new_def)
-        new_run = EvalRunner(Judge(factory.client)).run(runtime, old_eval, iteration=0, on_progress=factory._progress_cb(run_id, rws, ctx))
+        new_run = factory.eval_runner(Judge(factory.client)).run(runtime, old_eval, iteration=0, on_progress=factory._progress_cb(run_id, rws, ctx))
 
     old_by = {r.case_id: r for r in old_run.results}
     rows = []
@@ -117,7 +117,7 @@ def run_baseline(factory: Factory, agent_id: str, baseline_definition: Path) -> 
     ctx = factory._ctx(run_id)
     with run_scope(ctx):
         runtime = factory.build_runtime(ws, docs, human)
-        human_run = EvalRunner(Judge(factory.client)).run(runtime, eval_set, iteration=0, on_progress=factory._progress_cb(run_id, ws, ctx))
+        human_run = factory.eval_runner(Judge(factory.client)).run(runtime, eval_set, iteration=0, on_progress=factory._progress_cb(run_id, ws, ctx))
     f_by = {r.case_id: r for r in factory_run.results}
     factory_wins, human_wins = [], []
     for h in human_run.results:

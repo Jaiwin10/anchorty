@@ -23,9 +23,11 @@ from anchorty.llm.base import (
     LLMError,
     LLMProvider,
     LLMRateLimitedError,
+    LLMRequestError,
     LLMResponse,
     LLMUnavailableError,
     ProviderHealth,
+    RunCancelledError,
     StructuredOutputError,
 )
 from anchorty.llm.context import current_run
@@ -35,10 +37,13 @@ from anchorty.utils.logging import get_logger
 
 log = get_logger("llm.client")
 
+OPENAI_URL = "https://api.openai.com/v1"
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
+
 Role = Literal["generator", "agent", "judge"]
 T = TypeVar("T", bound=BaseModel)
 
-_FALLBACK_ERRORS = (LLMUnavailableError, LLMRateLimitedError, LLMAuthError)
+_FALLBACK_ERRORS = (LLMUnavailableError, LLMRateLimitedError, LLMAuthError, LLMRequestError)
 
 
 class LLMClient:
@@ -48,11 +53,13 @@ class LLMClient:
         store: Store | None = None,
         providers: dict[str, LLMProvider] | None = None,
         role_models: dict[str, list[tuple[str, str]]] | None = None,
+        cache_scope: str = "",
     ):
         self.settings = settings or get_settings()
         self.store = store or get_store(self.settings.db_path)
         self._providers: dict[str, LLMProvider] = dict(providers or {})
         self._role_models = role_models
+        self.cache_scope = cache_scope  # answers cached for one agent are never served to another, and go when it is deleted
         self._lock = threading.Lock()
         self._fallback_announced: set[str] = set()
 
@@ -68,6 +75,19 @@ class LLMClient:
                         key, self.settings.groq_base_url, self.settings.groq_rpm, self.settings.groq_tpm,
                         timeout_s=self.settings.request_timeout_s,
                     )
+                elif name == "gemini":
+                    from anchorty.llm.gemini import GeminiProvider
+
+                    key = self.settings.gemini_api_key.get_secret_value() if self.settings.gemini_api_key else None
+                    self._providers[name] = GeminiProvider(key, self.settings.gemini_rpm, self.settings.gemini_tpm,
+                                                           timeout_s=min(60.0, self.settings.request_timeout_s))
+                elif name in ("openai", "openrouter"):
+                    from anchorty.llm.groq import OpenAIProvider, OpenRouterProvider
+
+                    s = self.settings
+                    secret = s.openai_api_key if name == "openai" else s.openrouter_api_key
+                    cls, url = (OpenAIProvider, OPENAI_URL) if name == "openai" else (OpenRouterProvider, OPENROUTER_URL)
+                    self._providers[name] = cls(secret.get_secret_value() if secret else None, url, s.paid_rpm, s.paid_tpm, timeout_s=s.request_timeout_s)
                 elif name == "ollama":
                     from anchorty.llm.ollama import OllamaProvider
 
@@ -83,7 +103,11 @@ class LLMClient:
         s = self.settings
         groq_model = {"generator": s.generator_model, "agent": s.agent_model, "judge": s.judge_model}[role]
         ollama_model = s.ollama_judge_model if role == "judge" else s.ollama_model
-        primary = ("groq", groq_model) if s.llm_provider == "groq" else ("ollama", ollama_model)
+        gemini_model = s.gemini_judge_model if role == "judge" else s.gemini_model
+        judge = role == "judge"
+        primary = {"openai": ("openai", s.openai_judge_model if judge else s.openai_model),
+                   "openrouter": ("openrouter", s.openrouter_judge_model if judge else s.openrouter_model),
+                   "groq": ("groq", groq_model), "gemini": ("gemini", gemini_model), "ollama": ("ollama", ollama_model)}[s.llm_provider]
         chain = [primary]
         if s.fallback_provider == "ollama" and primary[0] != "ollama":
             chain.append(("ollama", ollama_model))
@@ -127,16 +151,25 @@ class LLMClient:
         cache_salt: str = "",
     ) -> LLMResponse:
         ctx = current_run()
+        if ctx.should_stop is not None and ctx.should_stop():
+            raise RunCancelledError("Stopped by the user")
         if ctx.token_budget is not None and ctx.tokens_used >= ctx.token_budget:
             raise BudgetExceededError(f"Run token budget of {ctx.token_budget:,} exhausted ({ctx.tokens_used:,} used)")
 
         errors: list[str] = []
-        for i, (pname, model) in enumerate(self.route(role)):
-            is_fallback = i > 0
+        only_refusals = True
+        route = self.route(role)
+        pinned = ctx.pins.get(role) if role in ctx.pin_roles else None
+        for pname, model in [pinned] if pinned else route:
+            is_fallback = (pname, model) != route[0]
             key = self._cache_key(pname, model, messages, temperature, max_tokens, json_mode, cache_salt)
+            if self.cache_scope:
+                key = f"{self.cache_scope}:{key}"
             if use_cache and self.settings.llm_cache:
                 hit = self.store.cache_get(key)
                 if hit is not None:
+                    if not ctx.claim_pin(role, pname, model):
+                        break
                     resp = LLMResponse(**{**hit, "cached": True, "latency_ms": 0, "fallback": is_fallback})
                     ctx.add_usage(resp.total_tokens, cached=True)
                     self._record(ctx, role, resp, ok=True)
@@ -146,6 +179,7 @@ class LLMClient:
                 resp = provider.chat(messages, model, temperature, max_tokens, json_mode)
             except _FALLBACK_ERRORS as exc:
                 errors.append(f"{pname}:{model} -> {exc}")
+                only_refusals = only_refusals and isinstance(exc, LLMRequestError)
                 self.store.record_llm_call(
                     run_id=ctx.run_id, role=role, stage=ctx.stage, provider=pname, model=model,
                     prompt_tokens=0, completion_tokens=0, latency_ms=0, cached=0, ok=0, fallback=int(is_fallback),
@@ -153,6 +187,10 @@ class LLMClient:
                 )
                 log.warning("LLM %s failed on %s:%s: %s", role, pname, model, exc)
                 continue
+            if not ctx.claim_pin(role, pname, model):
+                ctx.add_usage(resp.total_tokens, cached=False)
+                self._record(ctx, role, resp, ok=True)
+                break
             resp.fallback = is_fallback
             if is_fallback:
                 ctx.fallback_used = True
@@ -167,7 +205,12 @@ class LLMClient:
             if use_cache and self.settings.llm_cache and resp.text.strip():
                 self.store.cache_put(key, resp.model_dump(exclude={"cached", "fallback", "latency_ms"}))
             return resp
-        raise LLMUnavailableError("All providers failed for role '" + role + "': " + " | ".join(errors))
+        else:
+            exc_type = LLMRequestError if only_refusals else LLMUnavailableError
+            raise exc_type("All providers failed for role '" + role + "': " + " | ".join(errors))
+        # a parallel call pinned this role to another model first: ask that one, so the run keeps a single model
+        return self.chat(messages, role, temperature=temperature, max_tokens=max_tokens, json_mode=json_mode,
+                         use_cache=use_cache, cache_salt=cache_salt)
 
     def _record(self, ctx, role: str, resp: LLMResponse, ok: bool) -> None:  # noqa: ANN001
         self.store.record_llm_call(

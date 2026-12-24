@@ -87,7 +87,7 @@ if S["ca_step"] == 1:
                    "Problem": d.error or "; ".join(d.warnings)} for d in loaded], numeric=("Pages", "Rows", "Characters"), html_cols=("Status",))
         for d in loaded:
             with st.expander(f"Preview · {d.filename}"):
-                if d.kind == "csv" and d.ok:
+                if d.tabular and d.ok:
                     st.dataframe(pd.DataFrame(d.rows[:12]), hide_index=True, width="stretch")
                 elif d.ok:
                     st.text(d.text[:1500] + ("…" if len(d.text) > 1500 else ""))
@@ -98,7 +98,7 @@ if S["ca_step"] == 1:
     c1, c2, _ = st.columns([1.3, 1.3, 3])
     interactive = c1.button("Start intake interview", type="primary", disabled=not can_start, width="stretch")
     unattended = c2.button("Run unattended", disabled=not can_start, width="stretch",
-                           help="No questions, default assumptions, auto-approved requirements: the review-day mode.")
+                           help="No questions, default assumptions, auto-approved requirements.")
     if not (brief.strip() and readable):
         st.caption("Add a brief and at least one readable document to continue.")
     if interactive or unattended:

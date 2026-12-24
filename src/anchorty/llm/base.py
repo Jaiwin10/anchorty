@@ -46,12 +46,20 @@ class LLMRateLimitedError(LLMError):
     """Rate limit that cannot be waited out within a reasonable time (e.g. daily quota)."""
 
 
+class LLMRequestError(LLMError):
+    """The provider answered but refuses this particular request (HTTP 400). Other requests may still work."""
+
+
 class LLMAuthError(LLMError):
     """Missing or rejected credentials."""
 
 
 class BudgetExceededError(LLMError):
     """The run's token budget is exhausted."""
+
+
+class RunCancelledError(BudgetExceededError):
+    """Someone stopped this run. Handled like a spent budget: no more calls, everything finished is kept."""
 
 
 class StructuredOutputError(LLMError):

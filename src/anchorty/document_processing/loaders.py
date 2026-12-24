@@ -1,4 +1,4 @@
-"""Document loaders for PDF, DOCX, TXT/MD and CSV.
+"""Document loaders for PDF, DOCX, PPTX, TXT/MD, CSV and XLSX.
 
 Every file yields a LoadedDocument, including files that fail: failures carry a status and a readable
 error so the UI and reports can show them instead of silently dropping documents.
@@ -7,15 +7,19 @@ error so the UI and reports can show them instead of silently dropping documents
 from __future__ import annotations
 
 import io
-import unicodedata
+import zipfile
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
 from anchorty.utils.text import sha256_bytes, slugify
 
-SUPPORTED_EXTENSIONS = {".pdf": "pdf", ".docx": "docx", ".txt": "txt", ".md": "md", ".csv": "csv"}
+SUPPORTED_EXTENSIONS = {".pdf": "pdf", ".docx": "docx", ".txt": "txt", ".md": "md", ".csv": "csv",
+                        ".xlsx": "xlsx", ".pptx": "pptx"}
+TABULAR_KINDS = {"csv", "xlsx"}
 MAX_FILE_BYTES = 25 * 1024 * 1024
+MAX_UNPACKED_BYTES = 200 * 1024 * 1024  # Office files are zip archives; a tiny one can unpack to gigabytes
 
 DocStatus = Literal["ok", "empty", "error", "unsupported"]
 
@@ -40,8 +44,13 @@ class LoadedDocument:
     warnings: list[str] = field(default_factory=list)
 
     @property
+    def tabular(self) -> bool:
+        """Rows with named columns, whatever the file format."""
+        return self.kind in TABULAR_KINDS
+
+    @property
     def text(self) -> str:
-        if self.kind == "csv":
+        if self.tabular:
             return "\n".join(", ".join(f"{k}: {v}" for k, v in r.items()) for r in self.rows)
         return "\n\n".join(p.text for p in self.pages)
 
@@ -73,21 +82,14 @@ def _doc_id(filename: str, digest: str) -> str:
 
 
 def _load_pdf(data: bytes) -> tuple[list[Page], list[str]]:
-    import pymupdf
+    from anchorty.document_processing.pdf_text import read_pdf
 
     pages, warnings = [], []
-    with pymupdf.open(stream=data, filetype="pdf") as pdf:
-        if pdf.needs_pass:
-            raise ValueError("PDF is password-protected")
-        for i, page in enumerate(pdf, start=1):
-            # text blocks = visual paragraphs; joining a block's lines undoes PDF hard-wrapping. NFKC folds ligatures (ﬀ -> ff).
-            blocks = [b for b in page.get_text("blocks", sort=True) if b[6] == 0]
-            paras = [" ".join(unicodedata.normalize("NFKC", b[4]).split()) for b in blocks]
-            text = "\n\n".join(p for p in paras if p).strip()
-            if text:
-                pages.append(Page(i, text))
-            else:
-                warnings.append(f"page {i} has no extractable text (scanned image?)")
+    for i, text in enumerate(read_pdf(data), start=1):
+        if text:
+            pages.append(Page(i, text))
+        else:
+            warnings.append(f"page {i} has no extractable text (scanned image?)")
     return pages, warnings
 
 
@@ -147,6 +149,84 @@ def _load_csv(data: bytes) -> tuple[list[dict], list[str], list[str]]:
     return rows, list(df.columns), warnings
 
 
+def _check_archive(data: bytes) -> None:
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        if sum(i.file_size for i in z.infolist()) > MAX_UNPACKED_BYTES:
+            raise ValueError(f"file unpacks to more than {MAX_UNPACKED_BYTES // (1024 * 1024)} MB")
+
+
+def _cell(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, datetime):
+        return value.date().isoformat() if value.time() == datetime.min.time() else value.isoformat(sep=" ", timespec="minutes")
+    if isinstance(value, float):
+        return f"{value:.10g}" if abs(value) < 1e10 else f"{value:.2f}"
+    return " ".join(str(value).split())
+
+
+def _load_xlsx(data: bytes) -> tuple[list[dict], list[str], list[str]]:
+    """Every sheet becomes rows. The header is the first row with two or more filled cells, so title lines are skipped."""
+    import openpyxl
+
+    warnings: list[str] = []
+    tables: list[tuple[str, list[dict]]] = []
+    columns: list[str] = []
+    wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    try:
+        for ws in wb.worksheets:
+            header: list[str] = []
+            rows: list[dict] = []
+            for raw in ws.iter_rows(values_only=True):
+                cells = [_cell(v) for v in raw]
+                if not header:
+                    if sum(bool(c) for c in cells) >= 2:
+                        header = cells
+                    continue
+                row = {h: c for h, c in zip(header, cells, strict=False) if h}
+                if any(row.values()):
+                    rows.append(row)
+            if rows:
+                tables.append((ws.title, rows))
+                columns += [h for h in header if h and h not in columns]
+            else:
+                warnings.append(f"sheet '{ws.title}' has no table (a header row and at least one data row) and was skipped")
+    finally:
+        wb.close()
+    if len(tables) > 1:
+        columns = ["Sheet", *[c for c in columns if c != "Sheet"]]
+        tables = [(name, [{**r, "Sheet": name} for r in rows]) for name, rows in tables]
+    return [{c: r.get(c, "") for c in columns} for _, rows in tables for r in rows], columns, warnings
+
+
+def _load_pptx(data: bytes) -> tuple[list[Page], list[str]]:
+    from pptx import Presentation
+
+    pages, warnings = [], []
+    for i, slide in enumerate(Presentation(io.BytesIO(data)).slides, start=1):
+        title = slide.shapes.title
+        blocks: list[str] = []
+
+        def collect(shapes, title=title, blocks=blocks) -> None:  # noqa: ANN001
+            for shape in shapes:
+                if hasattr(shape, "shapes"):  # grouped shapes
+                    collect(shape.shapes)
+                elif getattr(shape, "has_table", False):
+                    blocks.append("\n".join(" | ".join(c.text.strip() for c in row.cells) for row in shape.table.rows))
+                elif shape.has_text_frame and shape.text_frame.text.strip():
+                    text = shape.text_frame.text.strip()
+                    blocks.append(f"## {text}" if title is not None and shape.shape_id == title.shape_id else text)
+
+        collect(slide.shapes)
+        if slide.has_notes_slide and slide.notes_slide.notes_text_frame is not None and slide.notes_slide.notes_text_frame.text.strip():
+            blocks.append("Speaker notes: " + slide.notes_slide.notes_text_frame.text.strip())
+        if blocks:
+            pages.append(Page(i, "\n\n".join(blocks)))
+        else:
+            warnings.append(f"slide {i} has no text (image only?)")
+    return pages, warnings
+
+
 def load_bytes(filename: str, data: bytes) -> LoadedDocument:
     ext = Path(filename).suffix.lower()
     kind = SUPPORTED_EXTENSIONS.get(ext)
@@ -163,6 +243,8 @@ def load_bytes(filename: str, data: bytes) -> LoadedDocument:
         doc.status, doc.error = "error", f"File exceeds {MAX_FILE_BYTES // (1024 * 1024)} MB limit"
         return doc
     try:
+        if kind in ("docx", "xlsx", "pptx"):
+            _check_archive(data)
         if kind == "pdf":
             doc.pages, doc.warnings = _load_pdf(data)
         elif kind == "docx":
@@ -171,13 +253,17 @@ def load_bytes(filename: str, data: bytes) -> LoadedDocument:
             doc.pages, doc.warnings = _load_text(data)
         elif kind == "csv":
             doc.rows, doc.columns, doc.warnings = _load_csv(data)
+        elif kind == "xlsx":
+            doc.rows, doc.columns, doc.warnings = _load_xlsx(data)
+        elif kind == "pptx":
+            doc.pages, doc.warnings = _load_pptx(data)
     except Exception as exc:  # parsers raise many exception types for corrupt files; all are reported, none swallowed
         doc.status = "error"
         doc.error = f"Could not read {kind.upper()} file: {type(exc).__name__}: {exc}"
         return doc
-    if (kind == "csv" and not doc.rows) or (kind != "csv" and doc.char_count < 20):
+    if (doc.tabular and not doc.rows) or (not doc.tabular and doc.char_count < 20):
         doc.status = "empty"
-        doc.error = "CSV has a header but no data rows" if kind == "csv" else "No extractable text found in document"
+        doc.error = f"{kind.upper()} has no data rows under a header" if doc.tabular else "No extractable text found in document"
     return doc
 
 

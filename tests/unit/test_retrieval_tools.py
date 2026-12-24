@@ -105,3 +105,10 @@ def test_registry_is_consistent():
     assert set(reg) == {"csv_lookup", "calculator", "weather", "current_date"}
     for spec in reg.values():
         assert spec.input_json_schema() and spec.output_json_schema() and spec.selection_signals
+
+
+def test_installed_tokenizers_still_has_what_the_embedder_calls():
+    # the offline suite uses the hashing embedder, so an incompatible release would otherwise only show in production
+    from tokenizers import Tokenizer
+
+    assert hasattr(Tokenizer, "enable_truncation") and hasattr(Tokenizer, "enable_padding")

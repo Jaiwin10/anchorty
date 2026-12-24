@@ -2,10 +2,15 @@
 
   anchorty health                                   provider/model/storage status
   anchorty forge --brief-file B --docs DIR [...]    run the factory end to end (unattended or interactive)
+  anchorty resume AGENT [--extra-tokens N]          continue a stopped or killed build; also applies new rulings
+  anchorty conflicts AGENT [--rule KEY --use X]     list conflicting statements, or rule on one (X: claim id, both, skip)
   anchorty chat AGENT                               chat with a generated agent (id or bundle directory)
   anchorty agents                                   list the agent library
   anchorty regress AGENT --docs NEWDIR              regression mode after a document change
   anchorty baseline AGENT --definition FILE         compare a hand-written agent on the same frozen eval set
+  anchorty serve [--host H --port P]                run the hosted service: web API plus a build worker
+  anchorty worker                                   run an extra build worker
+  anchorty secret-key                               create a value for ANCHORTY_SECRET_KEY
   anchorty import BUNDLE_DIR                        import a bundle (documents/ + artifacts/) into the library
 """
 
@@ -92,15 +97,51 @@ def cmd_forge(a: argparse.Namespace) -> int:
     res = f.forge(brief, Path(a.docs), opts, answers=answers,
                   ask=None if a.unattended else _ask_interactive,
                   approve=None if a.unattended else _approve_interactive)
+    code = _print_result(res)
+    if a.export:
+        print(f"Exported to: {a.export}")
+    return code
+
+
+def _print_result(res) -> int:  # noqa: ANN001
     if res.final_score is None:
         print(f"\nAgent {res.agent_id}: {res.status} - {res.message}")
         print(f"Why, and what to do next: {Path(res.artifacts_dir) / 'quality_report.md'}")
     else:
         print(f"\nAgent {res.agent_id}: status {res.status}, final score {res.final_score:.3f}, readiness {res.readiness}")
+    if res.status.startswith("stopped"):
+        print(f"Continue later with: anchorty resume {res.agent_id}")
     print(f"Artifacts: {res.artifacts_dir}")
-    if a.export:
-        print(f"Exported to: {a.export}")
     return 0 if res.status == "succeeded" else 1
+
+
+def cmd_resume(a: argparse.Namespace) -> int:
+    return _print_result(_factory().resume(a.agent, extra_tokens=a.extra_tokens))
+
+
+def cmd_conflicts(a: argparse.Namespace) -> int:
+    f = _factory()
+    if bool(a.rule) != bool(a.use):
+        print("Use --rule KEY and --use CLAIM|both|skip together", file=sys.stderr)
+        return 2
+    if a.rule:
+        choice = a.use if a.use in ("both", "skip") else "source"
+        try:
+            f.rule(a.agent, a.rule, choice, a.use if choice == "source" else "")
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        print(f"Saved. A running build uses it if the tests are still being written; otherwise run: anchorty resume {a.agent}")
+        return 0
+    found = f.conflicts(a.agent)
+    for c in found:
+        state = "undecided" if not c["ruling"] else c["ruling"]["choice"] + (", applied" if c["applied"] else ", not applied yet")
+        print(f"\n{c['key']}  {c['subject']} / {c['attribute']}  ({c['verdict']}; {state})")
+        for s in c["statements"]:
+            print(f"   {s['claim_id']:<6} {s['source']}: \"{s['quote']}\"")
+    if not found:
+        print("No confirmed conflicts between the documents.")
+    return 0
 
 
 def _load_runtime(agent: str):
@@ -110,9 +151,10 @@ def _load_runtime(agent: str):
     p = Path(agent)
     if p.is_dir():
         return AgentRuntime.from_bundle(p, get_client())
-    f = _factory()
-    ws = f.workspace(agent)
-    return AgentRuntime.from_bundle(ws.root, get_client())
+    runtime, tested = _factory().chat_runtime(agent)
+    if not tested:
+        print("This is a draft: it has not been tested yet.")
+    return runtime
 
 
 def cmd_chat(a: argparse.Namespace) -> int:
@@ -178,6 +220,25 @@ def cmd_import(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_serve(a: argparse.Namespace) -> int:
+    from anchorty.server.run import serve
+
+    return serve(a.host, a.port, with_worker=not a.no_worker)
+
+
+def cmd_worker(a: argparse.Namespace) -> int:
+    from anchorty.server.run import run_worker
+
+    return run_worker(a.parent)
+
+
+def cmd_secret_key(_: argparse.Namespace) -> int:
+    from cryptography.fernet import Fernet
+
+    print(Fernet.generate_key().decode())
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="anchorty", description=f"{PRODUCT_NAME} - autonomous AI agent engineering platform")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -193,6 +254,15 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--no-redteam", action="store_true")
     f.add_argument("--ablation", action="store_true", help="also evaluate without Undertow hardening (extra eval pass)")
     f.set_defaults(fn=cmd_forge)
+    r = sub.add_parser("resume", help="continue a stopped or killed build")
+    r.add_argument("agent")
+    r.add_argument("--extra-tokens", type=int, default=0, help="raise this build's token budget")
+    r.set_defaults(fn=cmd_resume)
+    k = sub.add_parser("conflicts", help="list conflicting statements in an agent's documents, or rule on one")
+    k.add_argument("agent")
+    k.add_argument("--rule", metavar="KEY")
+    k.add_argument("--use", metavar="CLAIM|both|skip")
+    k.set_defaults(fn=cmd_conflicts)
     c = sub.add_parser("chat")
     c.add_argument("agent", help="agent id or bundle directory")
     c.set_defaults(fn=cmd_chat)
@@ -208,8 +278,21 @@ def main(argv: list[str] | None = None) -> int:
     i = sub.add_parser("import")
     i.add_argument("bundle")
     i.set_defaults(fn=cmd_import)
+    s = sub.add_parser("serve", help="run the hosted service")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8000)
+    s.add_argument("--no-worker", action="store_true", help="only the web process; run `anchorty worker` separately")
+    s.set_defaults(fn=cmd_serve)
+    w = sub.add_parser("worker", help="run a build worker")
+    w.add_argument("--parent", type=int, help=argparse.SUPPRESS)  # stop when this process is gone
+    w.set_defaults(fn=cmd_worker)
+    sub.add_parser("secret-key", help="create a value for ANCHORTY_SECRET_KEY").set_defaults(fn=cmd_secret_key)
     args = p.parse_args(argv)
-    return int(args.fn(args) or 0)
+    try:
+        return int(args.fn(args) or 0)
+    except RuntimeError as exc:
+        print(exc, file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

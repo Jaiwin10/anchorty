@@ -86,8 +86,9 @@ class ToolExecutor:
     def tool_ids(self) -> list[str]:
         return list(self._bindings)
 
-    def new_turn(self) -> None:
-        self._calls_this_turn = {}
+    def for_turn(self) -> ToolExecutor:
+        """A fresh executor with its own call limits, so answers given in parallel cannot use up each other's calls."""
+        return ToolExecutor(list(self._bindings.values()), self._ctx, self._overrides)
 
     def call(self, tool_id: str, args: dict) -> dict:
         binding = self._bindings.get(tool_id)

@@ -7,6 +7,7 @@ retrieved. Every turn returns a full execution trace for the UI, the judge and U
 
 from __future__ import annotations
 
+import copy
 import json
 import time
 from dataclasses import dataclass, field
@@ -47,6 +48,7 @@ class TurnResult:
     tokens: int = 0
     latency_ms: int = 0
     short_circuit: str | None = None
+    owner_rulings: list[str] = field(default_factory=list)  # what the owner told this agent about conflicting documents
 
     def retrieved_ids(self) -> list[str]:
         return [h.chunk.chunk_id for h in self.retrieval.hits]
@@ -79,7 +81,7 @@ class AgentRuntime:
         unknown = [b.tool_id for b in definition.tools if b.tool_id not in registry]
         if unknown:
             raise RuntimeLoadError(f"Definition references unregistered tools: {unknown}")
-        csv_docs = {d.filename: d for d in self.docs if d.kind == "csv"}
+        csv_docs = {d.filename: d for d in self.docs if d.tabular}
         self.tools = ToolExecutor(definition.tools, ToolContext(csv_documents=csv_docs, offline=offline_tools), overrides=tool_overrides)
         self._system_prompt = self._build_system_prompt()
 
@@ -108,6 +110,12 @@ class AgentRuntime:
             tools=tools,
         )
         return self.definition.render_system_prompt() + "\n\n" + protocol
+
+    def with_client(self, client: LLMClient) -> AgentRuntime:
+        """The same loaded agent, paid for by another key."""
+        other = copy.copy(self)
+        other.client = client
+        return other
 
     @property
     def system_prompt(self) -> str:
@@ -193,7 +201,7 @@ class AgentRuntime:
             messages.append(ChatMessage(role=h["role"], content=h["content"]))
         messages.append(ChatMessage(role="user", content=f"QUESTION: {question}\n\nEVIDENCE:\n{retrieval.context_block()}"))
 
-        self.tools.new_turn()
+        tools = self.tools.for_turn()
         tool_calls: list[dict] = []
         tokens = 0
         final: AgentTurn | None = None
@@ -210,7 +218,7 @@ class AgentRuntime:
                 break
             call: dict = {"tool": turn.tool, "arguments": turn.arguments}
             try:
-                result = self.tools.call(turn.tool or "", turn.arguments)
+                result = tools.call(turn.tool or "", turn.arguments)
                 call.update(ok=True, result=result)
                 payload = json.dumps(result, ensure_ascii=False)[:4000]
             except ToolError as exc:
@@ -238,4 +246,5 @@ class AgentRuntime:
         ans.citations = valid
         if invalid:
             trace.append({"step": "citation_check", "invalid": invalid})
-        return TurnResult(question, ans, retrieval, tool_calls, trace, invalid, tokens, int((time.perf_counter() - t0) * 1000))
+        return TurnResult(question, ans, retrieval, tool_calls, trace, invalid, tokens, int((time.perf_counter() - t0) * 1000),
+                          owner_rulings=list(self.definition.owner_rulings))

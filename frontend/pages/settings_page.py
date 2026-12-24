@@ -36,7 +36,7 @@ for h in hs:
 with st.form("settings"):
     ui.section("Models", "the judge should be a different model family from the agent")
     a, b = st.columns(2)
-    provider = a.selectbox("Primary provider", ["groq", "ollama"], index=["groq", "ollama"].index(s.llm_provider))
+    provider = a.selectbox("Primary provider", ["groq", "gemini", "ollama"], index=["groq", "gemini", "ollama"].index(s.llm_provider))
     fallback = b.selectbox("Fallback provider", ["ollama", "none"], index=["ollama", "none"].index(s.fallback_provider))
     gen = a.text_input("Generator model (Groq)", s.generator_model)
     agent = b.text_input("Agent model (Groq)", s.agent_model)

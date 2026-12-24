@@ -12,6 +12,7 @@ from anchorty.retrieval.index import KnowledgeIndex
 from anchorty.schemas.agent import RetrievalConfig
 
 RRF_K = 60
+EVIDENCE_CHARS = 1400  # per passage; the judge must see exactly what the agent saw, or it fails answers it cannot check
 
 
 @dataclass
@@ -38,7 +39,7 @@ class RetrievalResult:
                 seen.append(h.chunk.source)
         return seen
 
-    def context_block(self, max_chars_per_chunk: int = 1400) -> str:
+    def context_block(self, max_chars_per_chunk: int = EVIDENCE_CHARS) -> str:
         if not self.hits:
             return "(no relevant evidence was retrieved from the knowledge base)"
         parts = []

@@ -18,9 +18,9 @@ import re
 import time
 from dataclasses import asdict, dataclass
 
-from anchorty.llm import BudgetExceededError, LLMUnavailableError
+from anchorty.llm import BudgetExceededError, LLMRequestError, LLMUnavailableError, RunCancelledError
 
-HALT_ERRORS: tuple[type[Exception], ...] = (BudgetExceededError, LLMUnavailableError)
+HALT_ERRORS: tuple[type[Exception], ...] = (BudgetExceededError, LLMUnavailableError, LLMRequestError)
 
 _ORG = re.compile(r"org_[A-Za-z0-9]+")
 _TRY_AGAIN = re.compile(r"try again in ((?:\d+h)?(?:\d+m)?(?:[\d.]+s)?)", re.I)
@@ -29,7 +29,7 @@ _DAILY = re.compile(r"per day|\(TPD\)|\(RPD\)", re.I)
 
 @dataclass
 class Halt:
-    kind: str  # budget | daily_quota | providers_unavailable
+    kind: str  # cancelled | budget | daily_quota | providers_unavailable
     stage: str
     summary: str
     retry_hint: str
@@ -39,6 +39,8 @@ class Halt:
 
     @property
     def status(self) -> str:
+        if self.kind == "cancelled":
+            return "stopped_user"
         return "stopped_budget" if self.kind == "budget" else "stopped_quota"
 
     def to_dict(self) -> dict:
@@ -50,6 +52,8 @@ def describe(exc: BaseException, stage: str) -> Halt:
     detail = _ORG.sub("org_…", str(exc))[:1500]
     wait = _TRY_AGAIN.search(detail)
     retry_after = wait.group(1) if wait else None
+    if isinstance(exc, RunCancelledError):
+        return Halt("cancelled", stage, "You stopped this build.", "Resume it whenever you like.", None, detail, time.time())
     if isinstance(exc, BudgetExceededError):
         return Halt("budget", stage, "The run's token budget was spent.",
                     "Raise ANCHORTY_RUN_TOKEN_BUDGET or disable the tournament/red-team stages, then rerun.",

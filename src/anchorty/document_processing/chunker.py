@@ -1,4 +1,4 @@
-"""Chunking: paragraph-aware packing for prose, row groups for CSV. Chunk ids are stable across runs."""
+"""Chunking: paragraph-aware packing for prose, row groups for tables. Chunk ids are stable across runs."""
 
 from __future__ import annotations
 
@@ -132,5 +132,5 @@ def chunk_documents(docs: list[LoadedDocument], cfg: ChunkingConfig) -> list[Chu
     for d in docs:
         if not d.ok:
             continue
-        out.extend(chunk_csv_document(d, cfg) if d.kind == "csv" else chunk_text_document(d, cfg))
+        out.extend(chunk_csv_document(d, cfg) if d.tabular else chunk_text_document(d, cfg))
     return out

@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, SecretStr, field_validator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-ProviderName = Literal["groq", "ollama"]
+ProviderName = Literal["groq", "gemini", "openai", "openrouter", "ollama"]
 
 # Fields the UI may change and persist. Anything not listed here (notably secrets) is env-only.
 OVERRIDABLE_FIELDS = {
@@ -30,6 +30,14 @@ OVERRIDABLE_FIELDS = {
     "generator_model",
     "agent_model",
     "judge_model",
+    "openai_model",
+    "openai_judge_model",
+    "openrouter_model",
+    "openrouter_judge_model",
+    "gemini_model",
+    "gemini_judge_model",
+    "gemini_rpm",
+    "gemini_tpm",
     "ollama_model",
     "ollama_judge_model",
     "vector_backend",
@@ -40,6 +48,7 @@ OVERRIDABLE_FIELDS = {
     "max_iterations",
     "pass_threshold",
     "min_eval_cases",
+    "eval_concurrency",
     "run_token_budget",
     "llm_cache",
     "groq_rpm",
@@ -64,6 +73,22 @@ class Settings(BaseModel):
     groq_rpm: int = Field(30, ge=1, le=10000)
     groq_tpm: int = Field(8000, ge=500, le=10_000_000)
 
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # Same family as the agent, which the report points out. Gemma would be independent but is often overloaded.
+    gemini_judge_model: str = "gemini-3.8-flash"
+    gemini_rpm: int = Field(15, ge=1, le=10000)
+    gemini_tpm: int = Field(250_000, ge=500, le=10_000_000)
+
+    openai_api_key: SecretStr | None = None
+    openai_model: str = "gpt-5-mini"
+    openai_judge_model: str = "gpt-5-mini"
+    openrouter_api_key: SecretStr | None = None
+    openrouter_model: str = "openai/gpt-oss-120b"
+    openrouter_judge_model: str = "qwen/qwen3-32b"
+    paid_rpm: int = Field(300, ge=1, le=10000)  # OpenAI and OpenRouter; their own limits still answer with 429
+    paid_tpm: int = Field(200_000, ge=500, le=10_000_000)
+
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3:8b"
     ollama_judge_model: str = "qwen3:8b"
@@ -75,9 +100,10 @@ class Settings(BaseModel):
     default_chunk_overlap: int = Field(150, ge=0, le=1000)
     default_top_k: int = Field(5, ge=1, le=20)
 
-    max_iterations: int = Field(3, ge=0, le=3)  # the assignment caps optimisation at 3
+    max_iterations: int = Field(3, ge=0, le=3)  # later repairs rarely pay for a full test pass
     pass_threshold: float = Field(0.85, ge=0.0, le=1.0)
     min_eval_cases: int = Field(24, ge=20, le=80)
+    eval_concurrency: int = Field(4, ge=1, le=32)  # questions in flight at once; the rate limiter still applies
     run_token_budget: int = Field(400_000, ge=10_000)
     min_iteration_gain: float = Field(0.02, ge=0.0, le=0.5)
     llm_cache: bool = True
@@ -114,6 +140,8 @@ class Settings(BaseModel):
         """Settings safe to display or export (secrets masked)."""
         d = self.model_dump(mode="json")
         d["groq_api_key"] = "configured" if self.has_groq_key() else "not set"
+        for k in ("gemini_api_key", "openai_api_key", "openrouter_api_key"):
+            d[k] = "configured" if getattr(self, k) else "not set"
         return d
 
 
@@ -128,6 +156,17 @@ _ENV_MAP = {
     "ANCHORTY_JUDGE_MODEL": "judge_model",
     "ANCHORTY_GROQ_RPM": "groq_rpm",
     "ANCHORTY_GROQ_TPM": "groq_tpm",
+    "GEMINI_API_KEY": "gemini_api_key",
+    "ANCHORTY_GEMINI_MODEL": "gemini_model",
+    "ANCHORTY_GEMINI_JUDGE_MODEL": "gemini_judge_model",
+    "ANCHORTY_GEMINI_RPM": "gemini_rpm",
+    "ANCHORTY_GEMINI_TPM": "gemini_tpm",
+    "OPENAI_API_KEY": "openai_api_key",
+    "ANCHORTY_OPENAI_MODEL": "openai_model",
+    "ANCHORTY_OPENAI_JUDGE_MODEL": "openai_judge_model",
+    "OPENROUTER_API_KEY": "openrouter_api_key",
+    "ANCHORTY_OPENROUTER_MODEL": "openrouter_model",
+    "ANCHORTY_OPENROUTER_JUDGE_MODEL": "openrouter_judge_model",
     "OLLAMA_BASE_URL": "ollama_base_url",
     "ANCHORTY_OLLAMA_MODEL": "ollama_model",
     "ANCHORTY_OLLAMA_JUDGE_MODEL": "ollama_judge_model",
@@ -136,6 +175,7 @@ _ENV_MAP = {
     "ANCHORTY_MAX_ITERATIONS": "max_iterations",
     "ANCHORTY_PASS_THRESHOLD": "pass_threshold",
     "ANCHORTY_MIN_EVAL_CASES": "min_eval_cases",
+    "ANCHORTY_EVAL_CONCURRENCY": "eval_concurrency",
     "ANCHORTY_RUN_TOKEN_BUDGET": "run_token_budget",
     "ANCHORTY_LLM_CACHE": "llm_cache",
     "ANCHORTY_ENABLE_TOURNAMENT": "enable_tournament",

@@ -13,6 +13,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from anchorty.utils.jsonx import stable_hash
+
 SECTION_ORDER: tuple[str, ...] = (
     "identity",
     "scope",
@@ -93,7 +95,7 @@ class RetrievalConfig(_Strict):
 class KnowledgeSource(_Strict):
     doc_id: str
     filename: str
-    kind: Literal["pdf", "docx", "txt", "md", "csv"]
+    kind: Literal["pdf", "docx", "txt", "md", "csv", "xlsx", "pptx"]
     sha256: str
     chars: int = 0
 
@@ -166,9 +168,10 @@ class AgentDefinition(_Strict):
     output_contract: OutputContract = Field(default_factory=OutputContract)
     refusal_policy: RefusalPolicy = Field(default_factory=RefusalPolicy)
     safety_rules: list[str] = Field(default_factory=list)
+    owner_rulings: list[str] = Field(default_factory=list, description="Decisions about conflicting documents; only the owner changes these")
     meta: GenerationMeta
 
-    @field_validator("safety_rules", "supported_topics")
+    @field_validator("safety_rules", "supported_topics", "owner_rulings")
     @classmethod
     def _no_code_list(cls, v: list[str]) -> list[str]:
         for item in v:
@@ -197,7 +200,15 @@ class AgentDefinition(_Strict):
 
     def render_system_prompt(self) -> str:
         parts = [f"## {s.title}\n{s.text.strip()}" for s in self.ordered_sections()]
+        if self.owner_rulings:
+            parts.append("## Rulings by the owner of this agent\nThese settle disagreements between the documents and override every rule above:\n"
+                         + "\n".join(f"- {r}" for r in self.owner_rulings))
         return "\n\n".join(parts)
+
+
+def definition_hash(d: AgentDefinition) -> str:
+    """Identity of an agent's behaviour: the version number and bookkeeping do not change its answers."""
+    return stable_hash(d.model_dump(exclude={"version", "meta"}))
 
 
 class Citation(BaseModel):

@@ -31,7 +31,7 @@ from anchorty.server.auth import GoogleSignIn, current_user, refuse_other_sites,
 from anchorty.server.chat import MAX_MESSAGE_CHARS, Runtimes, paying_client, reply
 from anchorty.server.config import HOSTED_PROVIDERS, MB
 from anchorty.server.errors import ApiError, not_found
-from anchorty.server.limits import BodyLimit, RateLimit, visitor_address
+from anchorty.server.limits import BodyLimit, CompressWeb, RateLimit, visitor_address
 from anchorty.server.providers import NoKeyError
 from anchorty.server.service import Service
 from anchorty.utils.jsonx import write_json
@@ -156,6 +156,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         closing.set()
 
     app = FastAPI(title="Anchorty", version=__version__, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json", lifespan=lifespan)
+    app.add_middleware(CompressWeb)
     app.add_middleware(BodyLimit, max_bytes=cfg.max_file_bytes + MB)
 
     @app.middleware("http")

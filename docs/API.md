@@ -33,10 +33,12 @@ any working stage ─► paused (continues by itself at reason.retry_at, or wait
 `reason.code` for paused, stopped and failed agents: `allowance_used_up`, `provider_unavailable`, `key_refused`, `key_missing`,
 `stopped_by_user`, `token_budget_spent`, `too_little_material`, `no_readable_files`, `model_answer_unusable`, `worker_lost`, `internal_error`.
 
-`verdict` is always one of `untested`, `testing`, `ready`, `ready_with_caveats`, `not_ready`, `not_built`.
+`verdict` and `score` describe a finished version. Until there is one, `score` is null, also when a build was interrupted after its first
+round. `verdict` is always one of `untested`, `testing`, `ready`, `ready_with_caveats`, `not_ready`, `not_built`.
 
 ## Following a build
-1. `GET /agents/{id}` returns the current state, including `progress` (phase, every question answered so far, scores) and `progress.last_event_id`.
+1. `GET /agents/{id}` returns the current state, including `progress` (phase, every question answered so far, scores; after a repair
+   that was thrown away, the answers of the version that was kept) and `progress.last_event_id`.
 2. Open `GET /agents/{id}/events?after=LAST_EVENT_ID` as an `EventSource`. It reconnects by itself and misses nothing.
 
 | `type` | Fields | Meaning |

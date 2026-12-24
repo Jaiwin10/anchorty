@@ -206,7 +206,7 @@ class ServerDB:
 
     @staticmethod
     def _agent_row(row: dict | None) -> dict | None:
-        return {**row, "reason": json.loads(row.pop("reason_json"))} if row else None
+        return {**{k: v for k, v in row.items() if k != "reason_json"}, "reason": json.loads(row["reason_json"])} if row else None
 
     def agent(self, agent_id: str, user_id: str) -> dict | None:
         return self._agent_row(self._one(f"{self._AGENT} WHERE h.agent_id=? AND h.user_id=?", agent_id, user_id))

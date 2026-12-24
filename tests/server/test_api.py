@@ -372,3 +372,34 @@ def test_description_can_be_edited_until_the_agent_is_started(browser, hr_docs, 
     drain(worker)
     assert c.get(url).json()["stage"] == "ready"  # unattended: no questions, no review
     assert any(edited["brief"] in call["prompt"] for call in service.clients.fake.calls)
+
+
+def test_strange_replies_from_google_end_in_a_message_not_a_crash(service):
+    for reply in ([], "text", 7, None, {"no": "sub"}):
+        def odd(req: httpx.Request, reply=reply) -> httpx.Response:
+            return httpx.Response(200, json={"access_token": "x"} if req.url.host == "oauth2.googleapis.com" else reply)
+
+        c = TestClient(create_app(service, google_transport=httpx.MockTransport(odd)), base_url="http://localhost:8000", follow_redirects=False)
+        assert sign_in(c, "ada").headers["location"] == "/agents?sign_in=failed"
+        assert c.get("/api/v1/me").json()["user"] is None
+
+
+def test_an_edit_cannot_slip_into_a_build_that_was_just_approved(browser, worker, hr_docs, service):
+    import threading
+
+    c = browser()
+    aid = _new(c, hr_docs)
+    url = f"/api/v1/agents/{aid}"
+    c.post(f"{url}/start")
+    drain(worker)
+    c.post(f"{url}/questions", json={"answers": {}})
+    drain(worker)
+    codes = []
+    calls = [lambda: codes.append(("build", c.post(f"{url}/build").status_code))] * 2 + [lambda: codes.append(("edit", c.put(f"{url}/review", json={"name": "Too Late"}).status_code))] * 4
+    threads = [threading.Thread(target=f) for f in calls]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert sorted(code for kind, code in codes if kind == "build") == [200, 409]
+    name = c.get(f"{url}/review").json()["name"]
+    assert (name == "Too Late") == any(code == 200 for kind, code in codes if kind == "edit")
+    assert "reason_json" not in service.db.owner(aid)

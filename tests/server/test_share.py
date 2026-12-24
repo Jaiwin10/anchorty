@@ -152,3 +152,16 @@ def test_only_shared_agents_that_allow_it_can_be_embedded(owner, service, tmp_pa
 def test_embed_sites_cannot_smuggle_anything_into_the_header(bad):
     with pytest.raises(ValueError):
         site_origin(bad)
+
+
+def test_requests_that_make_no_sense_do_not_use_up_the_allowance(owner, browser):  # noqa: F811
+    c, url = owner
+    slug = c.put(f"{url}/share", json={**ON, "daily_messages": 1}).json()["slug"]
+    s = browser()
+    for _ in range(3):
+        assert _code(s.post(f"/api/v1/public/{slug}/chat", json={**ASK, "chat_id": "c_made_up"})) == (404, "not_found")
+    assert s.post(f"/api/v1/public/{slug}/chat", json=ASK).status_code == 200
+    key = c.post(f"{url}/api-keys", json={"name": "k", "daily_messages": 1}).json()["key"]
+    auth = {"authorization": f"Bearer {key}"}
+    assert s.post("/api/v1/ask", json={**ASK, "chat_id": "c_made_up"}, headers=auth).status_code == 404
+    assert s.post("/api/v1/ask", json=ASK, headers=auth).status_code == 200

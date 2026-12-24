@@ -103,7 +103,7 @@ class GoogleSignIn:
             who.raise_for_status()
             person = who.json()
             sub = str(person["sub"])
-        except (httpx.HTTPError, KeyError, ValueError):
+        except (httpx.HTTPError, KeyError, TypeError, ValueError):
             return self._back(flow["next"], "failed")
         before = current_user(request, self.s)
         user = self.s.db.sign_in(sub, str(person.get("email", "")), str(person.get("name", "")), before["id"] if before else None)

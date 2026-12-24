@@ -98,3 +98,20 @@ def test_token_limit_stops_reading_and_says_so(sim_client):
     with run_scope(RunContext()):
         g = build_graph(idx, sim_client, token_limit=1)
     assert 0 < g.stats["passages_analysed"] < g.stats["passages_total"]
+
+
+def test_table_rows_are_named_by_their_id_not_by_a_note_with_a_number():
+    from anchorty.undertow.graph import _csv_claims, _names_an_id
+
+    assert all(_names_an_id(c) for c in ("Part No", "part_no", "PartNo", "partno", "item_id", "ID", "SKU", "partNumber", "Order Number", "code"))
+    assert not any(_names_an_id(c) for c in ("Notes", "Normal price", "Width", "Paid", "Department", "Nominal size", "Decoded"))
+    docs = [load_bytes("parts.csv", b"Notes,Part No,Price\nships in 3 days,PN-77,12\n")]
+    idx = KnowledgeIndex.build(docs, ChunkingConfig(), EmbeddingConfig(embedder="hashing", backend="numpy"), None)
+    assert {c.subject for c in _csv_claims(idx)} == {"PN-77"}
+
+
+def test_a_long_rule_keeps_the_word_that_turns_it_around(sim_client):
+    rule = "Remote work from another country " + "during school holidays or family visits " * 10 + "is not allowed."
+    idx = KnowledgeIndex.build([load_bytes("a.md", rule.encode())], ChunkingConfig(chunk_size=900, chunk_overlap=0), EmbeddingConfig(embedder="hashing", backend="numpy"), None)
+    [claim] = build_graph(idx, sim_client).claims
+    assert len(rule) > 300 and modality(claim.quote) == "forbidden"

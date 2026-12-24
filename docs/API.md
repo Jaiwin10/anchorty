@@ -23,6 +23,7 @@ any working stage ─► paused (continues by itself at reason.retry_at, or wait
 | Create | `POST /agents` `{brief, pay_with: groq\|gemini\|openai\|openrouter\|free, unattended}` |
 | Edit before starting | `PUT /agents/{id}` `{brief?, unattended?}`, only while `collecting` |
 | Files, one at a time | `POST /agents/{id}/files` (form field `file`). `status` is `ok`, `empty`, `error` or `unsupported`; only `ok` files are kept |
+| A web page as a file | `POST /agents/{id}/pages` `{url, replaces?}`. Same answer as an upload, with `url`. Refusals: `bad_address`, `page_gone`, `page_refused`, `page_unreachable`, `wrong_type`, `too_large` |
 | Begin | `POST /agents/{id}/start` |
 | Questions | `GET /agents/{id}/questions`, then `POST` `{answers: {q1: "..."}}`. Unanswered ones use their default |
 | Review | `GET /agents/{id}/review`, `PUT` with any changed fields. New topics are checked first (`checking`, then `review` again) |
@@ -52,6 +53,9 @@ round. `verdict` is always one of `untested`, `testing`, `ready`, `ready_with_ca
 | `repair` | `score, previous_score, kept, fixed, broke` | a repaired version was tested, and kept or thrown away |
 | `attack` | `kind, question, held` | one attempt to break the agent |
 | `done` | `score, readiness, complete` | results are ready |
+| `scan` | `file, done, total` | a scanned page or photo was read, before anything else starts |
+| `pages_changed` | `changed, gone` (file names) | a watched web page has new text, or is no longer there |
+| `trial` | `trial_id, model, status, done, total` | progress of a model trial. The agent itself stays `ready` |
 
 An `event: gone` message means the agent was deleted. A build that was interrupted may repeat `phase` and `question` events when it continues.
 
@@ -75,6 +79,30 @@ Everybody keeps talking to the current version until a retest is done.
   untested file changes, also after a retest failed. Rulings and corrections are kept.
 - Agents paid by the free pool cannot be retested until they are moved to an own key.
 
+## Web pages, scans and photos
+- `PUT /agents/{id}/watch` `{mode: off|notify|retest}` looks at the agent's web pages once a day. `notify` sets `needs_retest`; `retest` also
+  runs it, on the owner's own key. If such a retest gives a worse verdict, the new version is kept but not published: the agent stays
+  `ready` with `reason.code` `new_version_held_back` and `reason.version`; `restore` that version to publish it anyway.
+- `POST /agents/{id}/pages/check` looks now.
+- Scanned pages, `png`, `jpg` and `webp` files are accepted with `scanned_pages` above 0 and `characters` 0. They are read when the agent
+  starts or is retested, up to 60 pages. Their `warnings` say that numbers should be checked.
+- Citations carry the `url` of a web page.
+
+## Trying other AI models
+- `GET /keys/{provider}/models` lists what a saved key can use.
+- `POST /agents/{id}/trials` `{model}` asks the current version's own test questions with that model. `GET` returns `current` and `trials`, each with
+  `score`, `pass_rate`, `by_type`, `tokens_per_answer` and `seconds_per_answer` (the model's own time; null if unknown); trials also list what got `better` and `worse`. `POST /stop` stops one.
+- `PUT /agents/{id}/model` `{model}` switches. People keep the tested model until a retest is done.
+
+## Learning from visitors
+- `GET /agents/{id}/insights?days=` counts questions and lists `gaps`: questions the agent declined or that got a thumbs down, grouped by
+  meaning, most frequent first. Close one by adding a file or a correction. Owners see single questions, never conversations; the proof
+  page says so with `questions_seen_by_owner`, and the interface has to show that to visitors.
+- `POST /public/{slug}/feedback` `{chat_id, message_id, helpful}`.
+- With `contact: true` in the share settings visitors can `POST /public/{slug}/contact` `{contact, note?, chat_id?}`. It lands in
+  `GET /agents/{id}/inbox`, with the conversation if `chat_id` was given. Deleted after 90 days, or with `DELETE /agents/{id}/inbox/{id}`.
+- `suggested` in the share settings are up to four questions to offer visitors; `GET /agents/{id}/suggestions` proposes some that pass.
+
 ## Sharing
 Needs a tested agent, a signed-in owner and the owner's own key.
 
@@ -91,6 +119,9 @@ Needs a tested agent, a signed-in owner and the owner's own key.
   ```bash
   curl https://YOUR-DOMAIN/api/v1/ask -H "Authorization: Bearer ak_..." -H "Content-Type: application/json" -d '{"text": "How many days of leave do I get?"}'
   ```
+
+- **Claude and other AI apps** can use an agent as a tool through MCP (streamable HTTP): address `https://YOUR-DOMAIN/api/v1/mcp`, header
+  `Authorization: Bearer ak_...`. It offers one tool, `ask`.
 
 ## Results and chat
 - `GET /agents/{id}/results?version=`, `/report` (Markdown), `/export` (zip).

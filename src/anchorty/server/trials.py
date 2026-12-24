@@ -54,8 +54,9 @@ def _summary(run: dict) -> dict:
         t["total"] += 1
         t["passed"] += int(r["passed"])
     n = max(1, len(results))
+    timed = [r["model_ms"] for r in results if r.get("model_ms")]  # not the time spent waiting for a rate limit, and not answers from the cache
     return {"score": run["score"], "pass_rate": run["pass_rate"], "by_type": by_type, "tokens_per_answer": round(sum(r["tokens"] for r in results) / n),
-            "seconds_per_answer": round(sum(r["latency_ms"] for r in results) / n / 1000, 2)}
+            "seconds_per_answer": round(sum(timed) / len(timed) / 1000, 2) if timed else None}
 
 
 def run_trial(service: Service, agent: dict, trial: dict, should_stop) -> None:  # noqa: ANN001

@@ -114,6 +114,7 @@ class CaseResult(BaseModel):
     failure_category: FailureCategory | None = None
     failure_reasons: list[str] = Field(default_factory=list)
     latency_ms: int = 0
+    model_ms: int = 0
     tokens: int = 0
 
 

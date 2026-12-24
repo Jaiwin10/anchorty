@@ -43,6 +43,7 @@ def test_a_trial_compares_without_touching_the_agent(owner, worker, models_diffe
     assert t["status"] == "done" and t["current_version"] is True
     assert t["result"]["score"] < got["current"]["score"] and t["result"]["worse"] and t["result"]["by_type"]["answers"]["passed"] == 0
     assert t["result"]["tokens_used"] > 0 and got["current"]["tokens_per_answer"] > 0
+    assert t["result"]["seconds_per_answer"] == 0.0  # the simulator says one millisecond per call, however long it really took
     after = c.get(url).json()
     assert {k: after[k] for k in ("stage", "version", "verdict", "score", "needs_retest")} == {k: before[k] for k in ("stage", "version", "verdict", "score", "needs_retest")}
     assert "24" in c.post(f"{url}/chat", json=ASK).json()["message"]["text"]

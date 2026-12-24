@@ -39,7 +39,7 @@ def tool(service: Service, agent: dict) -> dict:
             "chat_id": {"type": "string", "description": "From an earlier answer, to ask a follow-up"}}},
         "outputSchema": {"type": "object", "required": ["answer", "declined", "citations", "chat_id"], "properties": {
             "answer": {"type": "string"}, "declined": {"type": "boolean"}, "chat_id": {"type": "string"},
-            "citations": {"type": "array", "items": {"type": "object", "properties": {"source": {"type": ["string", "null"]}, "quote": {"type": "string"}}}}}},
+            "citations": {"type": "array", "items": {"type": "object", "properties": {"source": {"type": ["string", "null"]}, "quote": {"type": "string"}, "url": {"type": ["string", "null"]}}}}}},
         "annotations": {"readOnlyHint": True, "openWorldHint": False},
     }
 

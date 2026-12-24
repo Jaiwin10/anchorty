@@ -47,7 +47,7 @@ change, a prompt tournament and a comparison against a hand-written agent.
 ```mermaid
 flowchart LR
   B[Brief] --> I[Intake interviewer<br/>≤5 questions]
-  D[(Documents<br/>PDF · DOCX · PPTX · TXT · CSV · XLSX)] --> P[Ingest & chunk] --> X[(Knowledge index<br/>ChromaDB + BM25)]
+  D[(Documents<br/>PDF · DOCX · PPTX · TXT · CSV · XLSX<br/>web pages · scans · photos)] --> P[Ingest & chunk] --> X[(Knowledge index<br/>ChromaDB + BM25)]
   I --> R[Requirements] --> H{{Human checkpoint}}
   X --> G[Groundability guard<br/>verified quotes]
   R --> G --> H
@@ -315,7 +315,8 @@ Step-by-step instructions: [deployment/STREAMLIT_CLOUD.md](deployment/STREAMLIT_
   paraphrase errors can still be misjudged.
 - Undertow's predictor starts from documented prior weights; its learned weights improve only as observations accumulate.
 - Hosted storage is ephemeral: agents built on Streamlit Cloud disappear on restart unless exported as bundles.
-- Scanned (image-only) PDFs are reported as having no extractable text; OCR is not included.
+- Scans and photos are read with a small local model (`pip install rapidocr pillow`, included in the server image). It is good with print, not made
+  for handwriting, and its numbers should be checked.
 
 ## Licence
 

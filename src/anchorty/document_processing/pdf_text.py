@@ -184,3 +184,16 @@ def read_pdf(data: bytes) -> list[str]:
             return _mend(pages)
         finally:
             pdf.close()
+
+
+def render_page(data: bytes, number: int, long_side: int):  # noqa: ANN201
+    """Page `number` (from 1) as a picture, for pages that are only a picture anyway."""
+    with _LOCK:
+        pdf = pdfium.PdfDocument(data)
+        try:
+            page = pdf[number - 1]
+            width, height = page.get_size()
+            scale = min(200 / 72, long_side / max(width, height, 1))
+            return page.render(scale=scale).to_pil().convert("RGB")
+        finally:
+            pdf.close()

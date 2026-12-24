@@ -12,10 +12,10 @@ from anchorty.server.app import create_app
 BODIES = {
     "questions": {"answers": {}}, "review": {"name": "Stolen"}, "resume": {}, "chat": {"text": "hello there"}, "pay-with": {"pay_with": "groq"},
     "conflicts": {"choice": "both"}, "corrections": {"question": "Is this right at all?", "kind": "decline"}, "share": {"enabled": True, "understood_quotes": True},
-    "api-keys": {"name": "mine"},
+    "api-keys": {"name": "mine"}, "pages": {"url": "https://a.example/"}, "watch": {"mode": "notify"}, "trials": {"model": "big-model"}, "model": {"model": "big-model"},
 }
 
-OWNER_ONLY = ("/insights", "/inbox", "/export", "/corrections", "/share", "/api-keys", "/changes")  # reads that exist only for the owner, examples included
+OWNER_ONLY = ("/trials", "/insights", "/inbox", "/export", "/corrections", "/share", "/api-keys", "/changes")  # reads that exist only for the owner, examples included
 
 
 def _routes(app) -> list[tuple[str, str]]:  # noqa: ANN001

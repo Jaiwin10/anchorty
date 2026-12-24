@@ -83,7 +83,16 @@ CREATE TRIGGER IF NOT EXISTS votes_go_with_messages AFTER DELETE ON chat_message
     DELETE FROM message_votes WHERE message_id = OLD.id;
 END;
 """
-_ADDED = {"hosted_agents": {"release": "INTEGER", "files_changed": "INTEGER NOT NULL DEFAULT 0"},
+_SCHEMA += """
+CREATE TABLE IF NOT EXISTS trials (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT NOT NULL, release INTEGER NOT NULL, model TEXT NOT NULL,
+    status TEXT NOT NULL, result_json TEXT NOT NULL DEFAULT 'null', created_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_trials_agent ON trials(agent_id);
+"""
+_ADDED = {"hosted_agents": {"release": "INTEGER", "files_changed": "INTEGER NOT NULL DEFAULT 0", "watch": "TEXT NOT NULL DEFAULT 'off'",
+                           "next_check": "REAL NOT NULL DEFAULT 0", "model": "TEXT NOT NULL DEFAULT ''"},
+          "agent_releases": {"model": "TEXT NOT NULL DEFAULT ':'"},
           "shares": {"contact": "INTEGER NOT NULL DEFAULT 0", "suggested": "TEXT NOT NULL DEFAULT '[]'"}}  # columns newer than the table
 
 LEASE_S = 45.0
@@ -213,7 +222,7 @@ class ServerDB:
         self._run("INSERT INTO hosted_agents (agent_id, user_id, provider, funding, unattended, stage, created_at, updated_at) VALUES (?,?,?,?,?,'collecting',?,?)",
                   agent_id, user_id, provider, funding, int(unattended), now, now)
 
-    _AGENT = ("SELECT h.*, a.name, a.brief, a.root_dir, COALESCE(r.score, a.final_score) AS final_score, COALESCE(r.verdict, a.readiness) AS readiness "
+    _AGENT = ("SELECT h.*, a.name, a.brief, a.root_dir, COALESCE(r.score, a.final_score) AS final_score, COALESCE(r.verdict, a.readiness) AS readiness, r.model AS release_model "
               "FROM hosted_agents h JOIN agents a ON a.id = h.agent_id LEFT JOIN agent_releases r ON r.agent_id = h.agent_id AND r.n = h.release")
 
     @staticmethod
@@ -245,21 +254,33 @@ class ServerDB:
             return True
 
     def set_funding(self, agent_id: str, provider: str, funding: str) -> None:
-        self._run("UPDATE hosted_agents SET provider=?, funding=? WHERE agent_id=?", provider, funding, agent_id)
+        self._run("UPDATE hosted_agents SET model=CASE WHEN provider=? THEN model ELSE '' END, provider=?, funding=? WHERE agent_id=?", provider, provider, funding, agent_id)
 
     def forget_agent(self, agent_id: str) -> None:
         with self._conn() as c:
             c.execute("DELETE FROM chat_messages WHERE chat_id IN (SELECT id FROM chats WHERE agent_id=?)", (agent_id,))
-            for table in ("chats", "jobs", "agent_releases", "shares", "agent_keys", "contacts", "hosted_agents"):
+            for table in ("chats", "jobs", "agent_releases", "shares", "agent_keys", "contacts", "trials", "hosted_agents"):
                 c.execute(f"DELETE FROM {table} WHERE agent_id=?", (agent_id,))
 
     def mark_files_changed(self, agent_id: str) -> None:
         self._run("UPDATE hosted_agents SET files_changed=1 WHERE agent_id=? AND stage != 'collecting'", agent_id)
 
+    def set_watch(self, agent_id: str, mode: str, first_check: float) -> None:
+        self._run("UPDATE hosted_agents SET watch=?, next_check=? WHERE agent_id=?", mode, first_check, agent_id)
+
+    def claim_page_check(self, every_s: float) -> str | None:
+        """An agent whose web pages are due for a look. Moves its next look on at once, so two workers don't both go."""
+        now = time.time()
+        with self._conn() as c:
+            row = c.execute("""UPDATE hosted_agents SET next_check=? WHERE agent_id = (SELECT agent_id FROM hosted_agents
+                               WHERE watch != 'off' AND stage='ready' AND next_check < ? ORDER BY next_check LIMIT 1) RETURNING agent_id""", (now + every_s, now)).fetchone()
+        return row["agent_id"] if row else None
+
     # ----------------------------------------------------------- versions
-    def add_release(self, agent_id: str, n: int, card: dict, fingerprint: str, based_on: int | None) -> None:
-        self._run("INSERT INTO agent_releases (agent_id, n, created_at, tested_at, score, verdict, tests, fingerprint, based_on) VALUES (?,?,?,?,?,?,?,?,?)",
-                  agent_id, n, time.time(), card["generated_at"], card["final_score"], card["readiness"]["status"], card["eval_set_hash"], fingerprint, based_on)
+    def add_release(self, agent_id: str, n: int, card: dict, fingerprint: str, based_on: int | None, model: str) -> None:
+        """`model` is "provider:model" as chosen by the owner, or "provider:" for the usual one."""
+        self._run("INSERT INTO agent_releases (agent_id, n, created_at, tested_at, score, verdict, tests, fingerprint, based_on, model) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                  agent_id, n, time.time(), card["generated_at"], card["final_score"], card["readiness"]["status"], card["eval_set_hash"], fingerprint, based_on, model)
 
     def releases(self, agent_id: str) -> list[dict]:
         """Newest first."""
@@ -278,6 +299,33 @@ class ServerDB:
 
     def test_set_number(self, agent_id: str, n: int | None) -> int:
         return self.test_set_numbers(agent_id).get(n or 0, 1)
+
+    # ------------------------------------------------------- model trials
+    def set_model(self, agent_id: str, model: str) -> None:
+        self._run("UPDATE hosted_agents SET model=? WHERE agent_id=?", model, agent_id)
+
+    @staticmethod
+    def _trial_row(row: dict) -> dict:
+        return {**{k: v for k, v in row.items() if k not in ("result_json", "agent_id")}, "result": json.loads(row["result_json"])}
+
+    def add_trial(self, agent_id: str, release: int, model: str, keep: int) -> dict:
+        with self._conn() as c:
+            tid = c.execute("INSERT INTO trials (agent_id, release, model, status, created_at) VALUES (?,?,?,'waiting',?)", (agent_id, release, model, time.time())).lastrowid
+            c.execute("DELETE FROM trials WHERE agent_id=? AND id NOT IN (SELECT id FROM trials WHERE agent_id=? ORDER BY id DESC LIMIT ?)", (agent_id, agent_id, keep))
+        return self.trial(tid)  # type: ignore[arg-type, return-value]
+
+    def trial(self, trial_id: int) -> dict | None:
+        row = self._one("SELECT * FROM trials WHERE id=?", trial_id)
+        return self._trial_row(row) if row else None
+
+    def trials(self, agent_id: str) -> list[dict]:
+        return [self._trial_row(r) for r in self._all("SELECT * FROM trials WHERE agent_id=? ORDER BY id DESC", agent_id)]
+
+    def set_trial(self, trial_id: int, status: str, result: dict | None = None) -> None:
+        self._run("UPDATE trials SET status=?, result_json=? WHERE id=?", status, json.dumps(result), trial_id)
+
+    def drop_trial(self, trial_id: int) -> None:
+        self._run("DELETE FROM trials WHERE id=?", trial_id)
 
     # ------------------------------------------------------------ sharing
     @staticmethod

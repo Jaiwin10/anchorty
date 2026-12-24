@@ -77,7 +77,7 @@ def public_message(message: dict, share: dict | None) -> dict:
     """A reply as a stranger sees it: quotes stay, the names of the owner's files only if they chose to show them."""
     names = share is None or share["show_details"]
     return {"text": message["text"], "declined": message["declined"],
-            "citations": [{"source": c["source"] if names else None, "quote": c["quote"]} for c in message["citations"]]}
+            "citations": [{"source": c["source"] if names else None, "quote": c["quote"], "url": c.get("url") if names else None} for c in message["citations"]]}
 
 
 def hide_owner_problems(exc: ApiError) -> ApiError:

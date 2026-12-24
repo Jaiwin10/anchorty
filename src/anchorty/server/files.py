@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import re
 import threading
+import time
 import unicodedata
 from pathlib import Path
 
+from anchorty.document_processing import ocr
 from anchorty.document_processing.loaders import LoadedDocument, load_bytes, load_path
 from anchorty.server.config import ServerSettings
 from anchorty.server.errors import ApiError
+from anchorty.utils.jsonx import read_json, write_json
+from anchorty.utils.text import sha256_text
 
 _CODES = {"ok": None, "empty": "no_readable_text", "error": "unreadable", "unsupported": "wrong_type"}
 _lock = threading.Lock()
@@ -26,21 +30,49 @@ def clean_name(raw: str) -> str:
     return f"{stem or 'file'}.{ext[:10]}" if ext else stem or "file"
 
 
-def describe(doc: LoadedDocument, size: int) -> dict:
-    return {"name": doc.filename, "size": size, "status": doc.status, "problem": _CODES[doc.status], "pages": len(doc.pages) or None,
-            "rows": len(doc.rows) or None, "characters": doc.char_count, "warnings": doc.warnings[:5]}
+PAGES = ".pages.json"  # which files came from which web address; kept with the files so versions carry it along
 
 
-def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, replaces: str = "") -> dict:
+def visible(folder: Path) -> list[Path]:
+    return sorted(p for p in folder.iterdir() if p.is_file() and not p.name.startswith(".")) if folder.is_dir() else []
+
+
+def web_pages(folder: Path) -> dict[str, dict]:
+    path = folder / PAGES
+    return read_json(path) if path.exists() else {}
+
+
+def save_web_pages(folder: Path, pages: dict[str, dict]) -> None:
+    names = {p.name for p in visible(folder)}
+    write_json(folder / PAGES, {k: v for k, v in pages.items() if k in names})
+
+
+def text_hash(name: str, data: bytes) -> str:
+    """Of what can be read, so a page that only changes its advertising counts as unchanged."""
+    return sha256_text(load_bytes(name, data).text)
+
+
+def _to_read_later(doc: LoadedDocument) -> bool:
+    return bool(doc.unread_pages) and ocr.available()
+
+
+def describe(doc: LoadedDocument, size: int, url: str | None = None) -> dict:
+    later = _to_read_later(doc)
+    status = "ok" if later else doc.status
+    return {"name": doc.filename, "size": size, "status": status, "problem": _CODES[status], "pages": len(doc.pages) or None,
+            "rows": len(doc.rows) or None, "characters": doc.char_count, "warnings": doc.warnings[:5], "scanned_pages": len(doc.unread_pages) if later else 0, "url": url}
+
+
+def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, replaces: str = "", url: str | None = None) -> dict:
     """Keeps a readable file and says what was found in it. An unreadable one is reported and not kept."""
     if len(data) > cfg.max_file_bytes:
         raise ApiError(413, "too_large", "This file is too large.", max_bytes=cfg.max_file_bytes)
     name = clean_name(raw_name)
     doc = load_bytes(name, data)
-    if not doc.ok:
-        return describe(doc, len(data)) | {"kept": False}
+    if not doc.ok and not _to_read_later(doc):
+        return describe(doc, len(data), url) | {"kept": False}
     with _lock:
-        existing = [p for p in folder.iterdir() if p.is_file()]
+        existing = visible(folder)
         going = [p for p in existing if p.name == replaces]
         existing = [p for p in existing if p.name != replaces]
         if len(existing) >= cfg.max_files:
@@ -55,16 +87,25 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, repl
         for p in going:
             p.unlink()
         path.write_bytes(data)
+        pages = {k: v for k, v in web_pages(folder).items() if k != path.name}
+        if url:
+            pages[path.name] = {"url": url, "text": sha256_text(doc.text), "checked_at": time.time()}
+        if pages or (folder / PAGES).exists():
+            save_web_pages(folder, pages)
     doc.filename = path.name
-    return describe(doc, len(data)) | {"kept": True}
+    return describe(doc, len(data), url) | {"kept": True}
 
 
 def list_files(folder: Path) -> list[dict]:
-    return [describe(load_path(p), p.stat().st_size) | {"kept": True} for p in sorted(folder.iterdir()) if p.is_file()] if folder.is_dir() else []
+    pages = web_pages(folder)
+    return [describe(load_path(p), p.stat().st_size, pages.get(p.name, {}).get("url")) | {"kept": True} for p in visible(folder)]
 
 
 def remove_file(folder: Path, name: str) -> bool:
-    match = next((p for p in folder.iterdir() if p.is_file() and p.name == name), None)  # compared, never joined to a path
+    match = next((p for p in visible(folder) if p.name == name), None)  # compared, never joined to a path
     if match:
+        ocr.forget(folder, match.read_bytes())
         match.unlink()
+        if (folder / PAGES).exists():
+            save_web_pages(folder, web_pages(folder))
     return match is not None

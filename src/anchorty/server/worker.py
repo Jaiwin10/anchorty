@@ -4,6 +4,7 @@
   requirements  turn the answers into requirements, check what the files can support
   recheck       the owner edited the topics: check the files against them again
   retest        a finished agent was changed: work out what of it still holds, then build
+  trial         the tests of a finished agent, answered by another model
   build         everything else, resumable at any point
 
 Running out of AI allowance pauses an agent and tries again by itself. A refused key also pauses it, until the owner acts.
@@ -27,16 +28,20 @@ from anchorty.pipeline.factory import load_artifact
 from anchorty.pipeline.halt import HALT_ERRORS, Halt, describe
 from anchorty.pipeline.retest import prepare_retest
 from anchorty.schemas.requirements import GroundingReport, IntakeAnalysis, Requirements
+from anchorty.server import pages
 from anchorty.server import service as sv
 from anchorty.server.db import LEASE_S
 from anchorty.server.providers import NoKeyError
 from anchorty.server.releases import freeze
 from anchorty.server.service import Service
+from anchorty.server.trials import run_trial
 from anchorty.utils.logging import get_logger
 
 log = get_logger("server.worker")
 
+LONG = ("build", "trial")
 SHORT = ("prepare", "requirements", "recheck", "retest")
+_RANK = {"not_ready": 0, "ready_with_caveats": 1, "ready": 2}
 MAX_ATTEMPTS = 5  # a job that keeps killing its worker is given up
 RETRY_DELAYS_S = (120, 300, 900, 1800, 3600)
 MAX_PAUSES = 48
@@ -53,13 +58,14 @@ class Worker:
     # ------------------------------------------------------------- running
     def run(self) -> None:
         """Until `stop`. Short jobs have threads of their own, so long builds never keep someone waiting for their questions."""
-        slots = [("build",)] * self.s.config.build_slots + [SHORT] * self.s.config.short_slots
+        slots = [LONG] * self.s.config.build_slots + [SHORT] * self.s.config.short_slots
         threads = [threading.Thread(target=self._loop, args=(kinds, i), daemon=True, name=f"worker-{i}") for i, kinds in enumerate(slots)]
         for t in threads:
             t.start()
         while not self._stop.is_set():
             try:
                 self.s.tidy()
+                pages.check_due(self.s, self._stop)
             except Exception:
                 log.exception("Tidying up failed")
             self._stop.wait(300)
@@ -76,7 +82,7 @@ class Worker:
                 log.exception("Worker loop error")
                 self._stop.wait(5)
 
-    def step(self, kinds: tuple[str, ...] = (*SHORT, "build"), name: str | None = None) -> bool:
+    def step(self, kinds: tuple[str, ...] = (*SHORT, *LONG), name: str | None = None) -> bool:
         """Take one job and see it through. False if there was nothing to do."""
         name = name or self.name
         job = self.s.db.claim_job(name, kinds)
@@ -106,6 +112,9 @@ class Worker:
         if agent["stage"] != working:  # a paused agent trying again by itself
             self.s.db.set_stage(job["agent_id"], working)
             self.s.announce(job["agent_id"], working)
+        if job["kind"] == "trial":
+            self._trial(job, name, agent)
+            return
         run_id = None
         try:
             settings, client = self.s.clients.for_agent(agent)
@@ -144,6 +153,7 @@ class Worker:
     # ---------------------------------------------------------- job kinds
     def _prepare(self, job: dict, name: str, agent: dict, factory: Factory, run_id: str) -> None:
         ws = self.s.workspace(agent)
+        factory.read_scans(ws, run_id)
         analysis = factory.phase_intake(ws, agent["brief"], factory.documents(ws), run_id)
         if agent["unattended"] or not analysis.questions:
             self._end(job, name, sv.CHECKING, then="requirements", payload={"answers": {}}, files_tested=True)
@@ -167,8 +177,22 @@ class Worker:
 
     def _retest(self, job: dict, name: str, agent: dict, factory: Factory, run_id: str) -> None:
         ws = self.s.workspace(agent)
+        factory.read_scans(ws, run_id)
         prepare_retest(factory, ws, factory.documents(ws), run_id, self.s.store.start_run("build", ws.agent_id))
-        self._end(job, name, sv.BUILDING, then="build", files_tested=True)
+        self._end(job, name, sv.BUILDING, then="build", payload={k: v for k, v in job["payload"].items() if k == "auto"}, files_tested=True)
+
+    def _trial(self, job: dict, name: str, agent: dict) -> None:
+        """Whatever happens in a trial, the agent itself stays as it is."""
+        trial = self.s.db.trial(job["payload"]["trial_id"])
+        stopper = self._stopper(job, name)
+        try:
+            if trial:
+                run_trial(self.s, agent, trial, lambda: stopper(""))
+        except Exception as exc:
+            if not isinstance(exc, NoKeyError):
+                log.exception("Trial of agent %s failed", job["agent_id"])
+            self.s.db.set_trial(trial["id"], "failed", {"code": "key_missing" if isinstance(exc, NoKeyError) else "internal_error"})  # type: ignore[index]
+        self._end(job, name, sv.READY, job["payload"].get("reason"))
 
     def _build(self, job: dict, name: str, agent: dict, factory: Factory, run_id: str) -> None:
         ws = self.s.workspace(agent)
@@ -180,11 +204,20 @@ class Worker:
             result = factory.phase_build(ws, factory.documents(ws), req, grounding, run_id, BuildOptions(tournament=False))
         if result.status == "succeeded":
             if self.s.db.may_continue(job["id"], name):
-                self._end(job, name, sv.READY, release=freeze(self.s, agent))
+                n = freeze(self.s, agent)
+                if job["payload"].get("auto") and agent["release"] and _RANK[self._verdict(agent, n)] < _RANK[self._verdict(agent, agent["release"])]:
+                    # nobody looked at this change yet, so it must not make things worse for visitors
+                    self._end(job, name, sv.READY, {"code": "new_version_held_back", "version": n})
+                    self.s.db.mark_files_changed(job["agent_id"])
+                else:
+                    self._end(job, name, sv.READY, release=n)
             return
         skipped = (load_artifact(ws, "scorecard.json") or {}).get("skipped_stages") if result.final_score is not None else None
         raw = skipped[0] if skipped else load_artifact(ws, "run_halt.json")
         self._halted(job, name, agent, Halt(**{k: v for k, v in raw.items() if k in Halt.__dataclass_fields__}))  # type: ignore[union-attr]
+
+    def _verdict(self, agent: dict, n: int) -> str:
+        return next((r["verdict"] for r in self.s.db.releases(agent["agent_id"]) if r["n"] == n), "not_ready")
 
     # ------------------------------------------------------------ stopping
     def _halted(self, job: dict, name: str, agent: dict, halt: Halt) -> None:

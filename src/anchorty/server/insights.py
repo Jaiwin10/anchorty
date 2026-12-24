@@ -21,7 +21,7 @@ from anchorty.server.limits import RateLimit, visitor_address
 from anchorty.server.releases import serving
 from anchorty.server.service import Service
 
-SAME_MEANING = 0.72
+SAME_MEANING = 0.63  # measured: "vacation days" and "annual leave" 0.66, "annual leave" and "parental leave" 0.60
 MAX_QUESTIONS = 1000
 MAX_WAITING = 500
 

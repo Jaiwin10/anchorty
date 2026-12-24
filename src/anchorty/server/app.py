@@ -25,10 +25,10 @@ from anchorty.pipeline.factory import load_artifact
 from anchorty.pipeline.library import export_bundle_zip
 from anchorty.pipeline.retest import load_corrections, new_correction, save_corrections
 from anchorty.schemas.requirements import Requirements
-from anchorty.server import files, insights, mcp, releases, share, views
+from anchorty.server import files, insights, mcp, pages, releases, share, trials, views
 from anchorty.server import service as sv
 from anchorty.server.auth import GoogleSignIn, current_user, refuse_other_sites, session_cookie, set_session
-from anchorty.server.chat import MAX_MESSAGE_CHARS, Runtimes, paying_client, reply
+from anchorty.server.chat import MAX_MESSAGE_CHARS, Runtimes, as_tested, paying_client, reply
 from anchorty.server.config import HOSTED_PROVIDERS, MB
 from anchorty.server.errors import ApiError, not_found
 from anchorty.server.limits import BodyLimit, CompressWeb, RateLimit, visitor_address
@@ -83,6 +83,15 @@ class Review(BaseModel):
 class RulingIn(BaseModel):
     choice: Literal["source", "both", "skip"]
     claim_id: str = ""
+
+
+class PageIn(BaseModel):
+    url: str = Field(..., min_length=4, max_length=2000)
+    replaces: str = Field("", max_length=200)
+
+
+class WatchIn(BaseModel):
+    mode: Literal["off", "notify", "retest"]
 
 
 class CorrectionIn(BaseModel):
@@ -149,6 +158,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     cfg, db, store = service.config, service.db, service.store
     google, runtimes = GoogleSignIn(service, google_transport), Runtimes()
     guest_limit, chat_limit, key_limit = RateLimit(cfg.guests_per_hour, 3600), RateLimit(cfg.chats_per_minute, 60), RateLimit(10, 60)
+    page_limit = RateLimit(30, 600)
     public_limit, public_reads = RateLimit(PUBLIC_CHATS_PER_MINUTE, 60), RateLimit(120, 60)
     closing = asyncio.Event()
 
@@ -401,13 +411,42 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         if agent["stage"] not in EDITABLE:
             raise wrong_stage(agent)
         folder = service.workspace(agent).documents_dir
-        if replaces and not any(p.name == replaces for p in folder.iterdir()):
+        if replaces and not any(p.name == replaces for p in files.visible(folder)):
             raise not_found("file")
         data = file.file.read(cfg.max_file_bytes + 1)
         added = files.add_file(folder, file.filename or "file", data, cfg, replaces)
         if added["kept"]:
             db.mark_files_changed(agent["agent_id"])
         return added
+
+    @api.post("/agents/{agent_id}/pages", status_code=201)
+    def add_page(agent: Mine, body: PageIn) -> dict:
+        """Add one public web page as a file. The answer is the same as for an upload, with `url`."""
+        if agent["stage"] not in EDITABLE:
+            raise wrong_stage(agent)
+        page_limit.use(agent["user_id"])
+        if body.replaces and not any(p.name == body.replaces for p in files.visible(service.workspace(agent).documents_dir)):
+            raise not_found("file")
+        added = pages.add_page(service, agent, body.url, body.replaces)
+        if added["kept"]:
+            db.mark_files_changed(agent["agent_id"])
+        return added
+
+    @api.put("/agents/{agent_id}/watch")
+    def watch(agent: Mine, body: WatchIn) -> dict:
+        """Look at the agent's web pages once a day: `off`, `notify` (say that a retest is due) or `retest` (do it)."""
+        if body.mode == "retest" and agent["funding"] != "own":
+            raise ApiError(402, "key_needed", "Automatic retests run on your own AI key. Add one and switch this agent to it.")
+        db.set_watch(agent["agent_id"], body.mode, time.time() + pages.CHECK_EVERY_S)
+        return full(db.agent(agent["agent_id"], agent["user_id"]))  # type: ignore[arg-type]
+
+    @api.post("/agents/{agent_id}/pages/check")
+    def check_pages(agent: Mine) -> dict:
+        """Look now instead of waiting for tomorrow."""
+        if agent["stage"] not in EDITABLE:
+            raise wrong_stage(agent)
+        page_limit.use(agent["user_id"])
+        return pages.check(service, agent)
 
     @api.delete("/agents/{agent_id}/files/{name}", status_code=204)
     def remove_file(agent: Mine, name: str) -> Response:
@@ -419,7 +458,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         return Response(status_code=204)
 
     def has_files(agent: dict) -> None:
-        if not any(p.is_file() for p in service.workspace(agent).documents_dir.iterdir()):
+        if not files.visible(service.workspace(agent).documents_dir):
             raise ApiError(409, "no_files", "Add at least one readable file first.")
 
     def advance(agent: dict, expected: tuple[str, ...], stage: str, kind: str, payload: dict | None = None) -> dict:
@@ -501,10 +540,14 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     # ------------------------------------------------------ while building
     @api.post("/agents/{agent_id}/stop")
     def stop(agent: Mine) -> dict:
+        job = db.active_job(agent["agent_id"])
         outcome = db.cancel_job(agent["agent_id"])
-        if outcome is None:
+        if job is None or outcome is None:
             raise wrong_stage(agent)
-        if outcome == "cancelled":
+        if job["kind"] == "trial":
+            if outcome == "cancelled":
+                db.set_trial(json.loads(job["payload_json"])["trial_id"], "stopped")
+        elif outcome == "cancelled":
             db.set_stage(agent["agent_id"], sv.STOPPED, {"code": "stopped_by_user"})
             service.announce(agent["agent_id"], sv.STOPPED, {"code": "stopped_by_user"})
         return full(db.agent(agent["agent_id"], agent["user_id"]))  # type: ignore[arg-type]
@@ -771,7 +814,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         try:
             if agent["funding"] != "own":
                 raise ApiError(402, "key_needed", "")
-            runtime, tested = runtimes.get(ws, service.clients.for_agent(agent)[1])
+            runtime, tested = runtimes.get(ws, service.clients.for_agent(as_tested(agent))[1])
             answer = reply(ws, runtime, tested, body.text, history[-6:])
         except NoKeyError as exc:
             raise share.hide_owner_problems(ApiError(402, "key_needed", "")) from exc
@@ -830,6 +873,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         return Response(status_code=405, headers={"Allow": "POST"})  # allowed by the protocol: there is nothing to push and no session to end
 
     insights.add_routes(api, service, Mine, Readable)
+    trials.add_routes(api, service, Mine, Member, full, wrong_stage)
 
     app.include_router(api)
     _serve_web(app, web_dir or PROJECT_ROOT / "web" / "dist")

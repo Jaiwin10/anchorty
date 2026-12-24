@@ -15,6 +15,8 @@ from anchorty.runtime import AgentRuntime
 from anchorty.schemas.agent import AgentDefinition, definition_hash
 from anchorty.server.db import ServerDB
 from anchorty.server.errors import ApiError
+from anchorty.server.files import web_pages
+from anchorty.server.releases import tested_model
 from anchorty.server.worker import _KEY_TROUBLE
 from anchorty.undertow.graph import KnowledgeGraph
 from anchorty.undertow.rulings import load_rulings
@@ -89,13 +91,19 @@ def reply(ws: Workspace, runtime: AgentRuntime, tested: bool, message: str, hist
         raise ApiError(503, "provider_unavailable", "The AI provider is not answering. Try again in a moment.") from exc
     except LLMError as exc:
         raise ApiError(502, "model_answer_unusable", "The AI model gave an answer that could not be used. Try again.") from exc
+    web = web_pages(ws.documents_dir)
     cited = {c.chunk_id for c in turn.answer.citations}
     return {
         "text": turn.answer.answer, "declined": turn.answer.refused, "why_declined": turn.answer.refusal_reason, "confidence": turn.answer.confidence,
-        "citations": [{"source": c.source, "quote": c.quote} for c in turn.answer.citations], "tested": tested,
+        "citations": [{"source": c.source, "quote": c.quote, "url": web.get(c.source, {}).get("url")} for c in turn.answer.citations], "tested": tested,
         "conflicts": _open_conflicts(ws, [h.chunk.text for h in turn.retrieval.hits if h.chunk.chunk_id in cited]),
         "version": runtime.definition.version if tested else None,
     }
+
+
+def as_tested(agent: dict) -> dict:
+    """People talk to the model that passed the tests, not to one the owner has only just picked."""
+    return {**agent, "model": tested_model(agent)} if agent.get("release") else agent
 
 
 def paying_client(db: ServerDB, clients, agent: dict, user: dict, free_chats: int) -> LLMClient:  # noqa: ANN001
@@ -105,7 +113,7 @@ def paying_client(db: ServerDB, clients, agent: dict, user: dict, free_chats: in
         if usable:
             return clients.for_agent({**agent, "user_id": user["id"], "provider": usable[0], "funding": "own"})[1]
     elif agent["funding"] == "own":
-        return clients.for_agent(agent)[1]
+        return clients.for_agent(as_tested(agent))[1]
     if free_chats <= 0:
         raise ApiError(402, "key_needed", "Add an AI key to talk to this agent.")
     if not db.count_today(f"chat:{user.get('google_sub') or user['id']}", free_chats):

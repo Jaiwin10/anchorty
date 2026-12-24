@@ -95,7 +95,7 @@ class RetrievalConfig(_Strict):
 class KnowledgeSource(_Strict):
     doc_id: str
     filename: str
-    kind: Literal["pdf", "docx", "txt", "md", "csv", "xlsx", "pptx"]
+    kind: Literal["pdf", "docx", "txt", "md", "csv", "xlsx", "pptx", "html", "image"]
     sha256: str
     chars: int = 0
 

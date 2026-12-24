@@ -1,0 +1,192 @@
+"""Web pages as files: fetched safely, watched daily, and never allowed to make a shared agent worse on their own."""
+
+from __future__ import annotations
+
+import httpx
+import pytest
+from conftest import LEAVE
+from hosted import drain
+from test_api import _code, app, browser  # noqa: F401 - fixtures
+from test_share import ON, owner  # noqa: F401 - fixtures
+
+from anchorty.server import fetch as fetching
+from anchorty.server import pages
+from anchorty.server.errors import ApiError
+
+PUBLIC = ["93.184.216.34"]
+
+
+def _html(text: str, extra: str = "") -> bytes:
+    body = "".join(f"<p>{p}</p>" for p in text.split("\n\n"))
+    return f"<html><head><title>Rules</title></head><body><nav>Menu {extra}</nav><main>{body}</main></body></html>".encode()
+
+
+def _web(answers: dict) -> httpx.MockTransport:
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert req.url.host == PUBLIC[0], "must connect to the address that was checked"
+        return answers[(req.headers["host"], req.url.path)]
+
+    return httpx.MockTransport(handler)
+
+
+def _ok(data: bytes = b"<p>hi</p>", kind: str = "text/html; charset=utf-8") -> httpx.Response:
+    return httpx.Response(200, content=data, headers={"content-type": kind})
+
+
+@pytest.mark.parametrize("address", [
+    "127.0.0.1", "10.0.0.5", "172.16.3.4", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "224.0.0.1", "::1", "fe80::1", "fc00::1",
+    "::ffff:127.0.0.1", "::ffff:10.0.0.1", "64:ff9b::a9fe:a9fe", "2002:7f00:1::",
+])
+def test_private_addresses_are_never_contacted(address):
+    never = httpx.MockTransport(lambda _r: pytest.fail("contacted"))
+    for answers in ([address], [*PUBLIC, address]):
+        with pytest.raises(ApiError) as e:
+            fetching.fetch("https://looks-fine.example/", resolve=lambda _h, _p, a=answers: a, transport=never)
+        assert e.value.code == "bad_address"
+
+
+@pytest.mark.parametrize("url", ["file:///etc/passwd", "ftp://a.example/x", "http://a.example:22/", "http://user:pw@a.example/", "gopher://x", "https://", "http://a.example:99999/", "javascript:alert(1)"])
+def test_only_ordinary_web_addresses(url):
+    with pytest.raises(ApiError, match="not the address"):
+        fetching.fetch(url, resolve=lambda *_: PUBLIC, transport=_web({}))
+
+
+def test_redirects_are_followed_but_checked_again():
+    def resolve(host: str, _port: int) -> list[str]:
+        return ["169.254.169.254"] if host == "inside.example" else PUBLIC
+
+    web = _web({("a.example", "/old"): httpx.Response(301, headers={"location": "https://www.b.example/new.html"}), ("www.b.example", "/new.html"): _ok(),
+                ("a.example", "/trap"): httpx.Response(302, headers={"location": "http://inside.example/latest/meta-data"}),
+                ("a.example", "/loop"): httpx.Response(302, headers={"location": "/loop"})})
+    got = fetching.fetch("a.example/old", resolve, web)
+    assert (got.url, got.name) == ("https://www.b.example/new.html", "b.example-new.html")
+    for path, code in (("trap", "bad_address"), ("loop", "page_unreachable")):
+        with pytest.raises(ApiError) as e:
+            fetching.fetch(f"https://a.example/{path}", resolve, web)
+        assert e.value.code == code
+
+
+@pytest.mark.parametrize(("answer", "code"), [
+    (httpx.Response(404), "page_gone"), (httpx.Response(403), "page_refused"), (_ok(b"x", "application/zip"), "wrong_type"), (_ok(b"x" * (fetching.MAX_BYTES + 1)), "too_large")])
+def test_unusable_answers_have_a_reason(answer, code):
+    with pytest.raises(ApiError) as e:
+        fetching.fetch("https://a.example/", lambda *_: PUBLIC, _web({("a.example", "/"): answer}))
+    assert e.value.code == code
+
+
+@pytest.fixture
+def site(monkeypatch):  # noqa: ANN001, ANN201
+    """A website whose pages the test can change."""
+    now: dict[str, bytes | str] = {}
+
+    def fake(url: str) -> fetching.Fetched:
+        got = now.get(url)
+        if got is None or isinstance(got, str):
+            raise ApiError(422, got or "page_gone", "no")
+        return fetching.Fetched(url, "site.example-leave.html", got)
+
+    monkeypatch.setattr(pages, "fetch", fake)
+    return now
+
+
+URL = "https://site.example/leave"
+
+
+@pytest.fixture
+def web_agent(owner, site, worker):  # noqa: ANN001, ANN201, F811
+    """A tested agent whose leave policy is a web page."""
+    c, url = owner
+    site[URL] = _html(LEAVE)
+    added = c.post(f"{url}/pages", json={"url": URL, "replaces": "leave_policy.txt"}).json()
+    assert added["kept"] and added["url"] == URL and added["name"] == "site.example-leave.html"
+    c.post(f"{url}/resume")
+    drain(worker)
+    assert c.get(url).json()["version"] == 2
+    return c, url
+
+
+def _a_day_passes(service) -> int:  # noqa: ANN001
+    service.db._run("UPDATE hosted_agents SET next_check=0")
+    return pages.check_due(service)
+
+
+def test_a_page_is_a_file_with_an_address(web_agent):
+    c, url = web_agent
+    assert {f["name"]: f["url"] for f in c.get(f"{url}/files").json()}["site.example-leave.html"] == URL
+    said = c.post(f"{url}/chat", json={"text": "How many days of paid annual leave do shore staff receive per calendar year?"}).json()["message"]
+    assert {"source": "site.example-leave.html", "url": URL}.items() <= said["citations"][0].items()
+    assert _code(c.post(f"{url}/pages", json={"url": "https://site.example/missing"})) == (422, "page_gone")
+    c.delete(f"{url}/files/site.example-leave.html")
+    assert all(f["url"] is None for f in c.get(f"{url}/files").json())
+
+
+def test_watched_page_that_changed_is_retested_by_itself(web_agent, site, service, worker):
+    c, url = web_agent
+    assert c.put(f"{url}/watch", json={"mode": "retest"}).json()["watch"] == "retest"
+    assert pages.check_due(service) == 0  # tomorrow
+    site[URL] = _html(LEAVE, extra="new advert")
+    assert _a_day_passes(service) == 1 and c.get(url).json()["stage"] == "ready" and not c.get(url).json()["needs_retest"]
+    site[URL] = _html(LEAVE.replace("24 days", "27 days"))
+    _a_day_passes(service)
+    assert c.get(url).json()["stage"] == "building"
+    drain(worker)
+    agent = c.get(url).json()
+    assert (agent["stage"], agent["version"], agent["reason"]) == ("ready", 3, None)
+    assert "27" in c.post(f"{url}/chat", json={"text": "How many days of paid annual leave do shore staff receive per calendar year?"}).json()["message"]["text"]
+    assert "24 days" in (service.workspace(service.db.owner(url.rsplit("/", 1)[-1])).root / "releases" / "2" / "documents" / "site.example-leave.html").read_text()
+
+
+def test_an_automatic_retest_never_replaces_a_better_version(web_agent, site, service, worker):
+    c, url = web_agent
+    slug = c.put(f"{url}/share", json=ON).json()["slug"]
+    c.put(f"{url}/watch", json={"mode": "retest"})
+    before = c.get(f"/api/v1/public/{slug}").json()
+    service.db._run("UPDATE agent_releases SET verdict='ready'")
+    site[URL] = _html(LEAVE.replace("24 days", "27 days"))
+    _a_day_passes(service)
+    drain(worker)
+    agent = c.get(url).json()
+    assert agent["version"] == 2 and agent["reason"] == {"code": "new_version_held_back", "version": 3} and agent["stage"] == "ready"
+    assert c.get(f"/api/v1/public/{slug}").json()["version"] == before["version"]
+    assert c.post(f"{url}/versions/3/restore").json()["version"] == 3  # the owner may still want it
+
+
+def test_notify_only_says_so_and_a_vanished_page_changes_nothing(web_agent, site, service):
+    c, url = web_agent
+    c.put(f"{url}/watch", json={"mode": "notify"})
+    site[URL] = "page_refused"
+    _a_day_passes(service)
+    assert c.get(url).json()["needs_retest"] is False
+    del site[URL]
+    assert c.post(f"{url}/pages/check").json() == {"changed": [], "gone": ["site.example-leave.html"]}
+    assert c.get(url).json()["needs_retest"] is False
+    site[URL] = _html(LEAVE.replace("24 days", "27 days"))
+    _a_day_passes(service)
+    agent = c.get(url).json()
+    assert agent["needs_retest"] is True and agent["stage"] == "ready"
+
+
+def test_automatic_retests_need_the_owners_own_key(web_agent, service):
+    c, url = web_agent
+    service.db._run("UPDATE hosted_agents SET funding='pool'")
+    assert _code(c.put(f"{url}/watch", json={"mode": "retest"})) == (402, "key_needed")
+    assert c.put(f"{url}/watch", json={"mode": "notify"}).status_code == 200
+
+
+def test_a_photo_can_be_a_file(owner, service, worker):  # noqa: F811
+    from tests.unit.test_html_and_scans import RULE, _picture
+
+    from anchorty.document_processing import ocr
+
+    if not ocr.available():
+        pytest.skip("rapidocr is not installed")
+    c, url = owner
+    added = c.post(f"{url}/files", files={"file": ("notice.png", _picture(["Notice board", RULE.replace("24", "26")]))}).json()
+    assert added["status"] == "ok" and added["scanned_pages"] == 1 and added["kept"]
+    c.post(f"{url}/resume")
+    drain(worker)
+    [photo] = [f for f in c.get(f"{url}/files").json() if f["name"] == "notice.png"]
+    assert photo["scanned_pages"] == 0 and photo["characters"] > 40
+    assert c.get(url).json()["version"] == 2
+    root = service.workspace(service.db.owner(url.rsplit("/", 1)[-1])).root
+    assert list((root / "releases" / "2" / "documents" / ".ocr").iterdir())

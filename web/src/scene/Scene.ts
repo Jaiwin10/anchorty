@@ -1,11 +1,23 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, ColorManagement, DoubleSide, LinearSRGBColorSpace, Material, Mesh, Object3D, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Points, RepeatWrapping, Scene as Stage, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from 'three'
+import { BufferAttribute, BufferGeometry, CanvasTexture, ColorManagement, DoubleSide, LinearFilter, LinearSRGBColorSpace, Material, Mesh, Object3D, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Points, RepeatWrapping, Scene as Stage, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from 'three'
 import { fish, type BuildState, type FishState } from '../build/buildState'
 import { makeFeltTile } from '../look/felt'
 import { fileTexture, makeAnchor, makeOctopus, pointsOn, RING_Y, School, type Uniforms } from './felt3d'
 import { cameraFor, depthFor, failedSpot, fishSize } from './layout'
+import { radius, Trail } from './trail'
+import { drawWords } from './words'
 import { BACKDROP_FRAGMENT, BACKDROP_VERTEX, DOTS_FRAGMENT, DOTS_VERTEX, FILE_FRAGMENT, FILE_VERTEX } from './shaders'
 
-export interface SceneInput {
+export type SceneInput = BuildInput | OpeningInput
+export interface OpeningInput {
+  mode: 'opening'
+  /** Real text on the page, drawn as felt in the same place: the headline, then the rest. */
+  words: HTMLElement[]
+  /** The loader is out of the way, so the sea may rise. */
+  begun: boolean
+  still: boolean
+}
+export interface BuildInput {
+  mode: 'build'
   build: BuildState
   files: string[]
   /** No movement: draw the state as it is, and again only when it changes. */
@@ -28,6 +40,8 @@ export class Scene {
   onLost?: () => void
   /** Told when the view goes below or above the surface, so words can change colour with it. */
   onUnder?: (under: boolean) => void
+  /** Told when the headline is drawn in the scene, so the page can stop showing its own. */
+  onWords?: () => void
   private under?: boolean
   private renderer: WebGLRenderer
   private stage = new Stage()
@@ -44,7 +58,14 @@ export class Scene {
   private school?: School
   private swimmers: Swimmer[] = []
   private sheets: Mesh<PlaneGeometry, ShaderMaterial>[] = []
-  private input?: SceneInput
+  private input?: BuildInput
+  private opening?: OpeningInput
+  private trail = new Trail()
+  private trailMap = new CanvasTexture(this.trail.canvas)
+  private wordsMap = new CanvasTexture(document.createElement('canvas'))
+  private rise = 0
+  private resting = false
+  private tired = false // even with the fewest pixels it's too slow, so the liquid goes too
   private shown: FishState[] = []
 
   private frame = 0
@@ -58,6 +79,7 @@ export class Scene {
   private slow = { ms: 0, frames: 0 }
   private detail = Math.min(devicePixelRatio || 1, 1.6)
   private pointer = { x: -999, y: -999, seen: false }
+  private was = { x: 0, y: 0, speed: 0, any: false }
   private light = new Vector2(0.5, 0.5)
   private aim = new Vector2()
   private v = new Vector3()
@@ -72,9 +94,13 @@ export class Scene {
     this.felt.wrapS = this.felt.wrapT = RepeatWrapping
     this.felt.anisotropy = 4
 
-    const common = { uT: { value: 0 }, uFelt: { value: this.felt }, uRes: { value: new Vector2(1, 1) } }
-    this.shared = { uT: common.uT, uFelt: common.uFelt, uLight: { value: new Vector3() }, uLit: { value: 0 } }
-    this.back = { ...common, uCam: { value: 0 }, uGlow: { value: 0 }, uMouse: { value: this.light } }
+    const common = { uT: { value: 0 }, uFelt: { value: this.felt }, uRes: { value: new Vector2(1, 1) }, uTrail: { value: this.trailMap }, uOpen: { value: 0 } }
+    for (const map of [this.trailMap, this.wordsMap]) {
+      map.generateMipmaps = false
+      map.minFilter = LinearFilter
+    }
+    this.shared = { ...common, uLight: { value: new Vector3() }, uLit: { value: 0 } }
+    this.back = { ...common, uCam: { value: 0 }, uGlow: { value: 0 }, uMouse: { value: this.light }, uText: { value: this.wordsMap }, uWords: { value: 0 }, uRise: { value: 1 } }
     this.backdrop.add(new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: this.back, depthTest: false, depthWrite: false, vertexShader: BACKDROP_VERTEX, fragmentShader: BACKDROP_FRAGMENT })))
 
     this.anchor = makeAnchor(this.shared)
@@ -97,6 +123,7 @@ export class Scene {
   }
 
   set(input: SceneInput): void {
+    if (input.mode === 'opening') return this.setOpening(input)
     const first = !this.input, files = input.files.slice(0, MOST_FILES)
     if (first || files.join() !== this.input!.files.slice(0, MOST_FILES).join()) this.cutSheets(files)
     this.input = input
@@ -104,7 +131,39 @@ export class Scene {
     if ((this.school?.count ?? 0) !== this.shown.length) this.stock(this.shown.length)
     const over = input.build.stage === 'ready' && this.knit < 1 // the build outran the picture
     if (input.still || over) this.jump()
+    this.run(!input.still)
+  }
+
+  private setOpening(input: OpeningInput) {
+    const words = !this.opening || input.words !== this.opening.words
+    this.opening = input
+    this.shared.uOpen!.value = 1
+    this.octopus.body.visible = this.dots.visible = false
+    if (words) this.drawWords()
     if (input.still) {
+      this.rise = 1
+      this.stepOpening(0)
+      this.draw()
+    }
+    this.run(!input.still)
+  }
+  private drawWords() {
+    const canvas = this.wordsMap.image as HTMLCanvasElement
+    if (!this.opening?.words.length || !drawWords(canvas, this.opening.words, this.canvas.getBoundingClientRect())) return
+    this.wordsMap.dispose() // its size may have changed
+    this.wordsMap.needsUpdate = true
+    this.back.uWords!.value = 1
+    this.onWords?.()
+  }
+
+  /** Stop drawing while nobody can see it. */
+  rest(resting: boolean): void {
+    if (this.resting === resting) return
+    this.resting = resting
+    this.run(!(this.opening ?? this.input)?.still)
+  }
+  private run(moving: boolean) {
+    if (!moving || this.resting) {
       cancelAnimationFrame(this.frame)
       this.frame = 0
     } else if (!this.frame) {
@@ -155,7 +214,7 @@ export class Scene {
     this.canvas.removeEventListener('webglcontextlost', this.lost)
     this.cutSheets([])
     for (const root of [this.stage, this.backdrop]) discard(root)
-    this.felt.dispose()
+    for (const map of [this.felt, this.trailMap, this.wordsMap]) map.dispose()
     this.renderer.dispose()
   }
 
@@ -193,15 +252,27 @@ export class Scene {
   }
 
   // ---------------------------------------------------------------- the page
-  private get half() { return (innerWidth / innerHeight) * 2 }
-  private get narrow() { return innerWidth <= 760 }
+  private get width() { return this.canvas.clientWidth || innerWidth }
+  private get height() { return this.canvas.clientHeight || innerHeight }
+  private get half() { return (this.width / this.height) * 2 }
+  private get narrow() { return this.width <= 760 }
   private resize = () => {
     this.renderer.setPixelRatio(this.detail)
-    this.renderer.setSize(innerWidth, innerHeight, false)
+    this.renderer.setSize(this.width, this.height, false)
     this.renderer.getDrawingBufferSize(this.back.uRes!.value as Vector2)
-    this.camera.aspect = innerWidth / innerHeight
+    this.camera.aspect = this.width / this.height
+    this.report()
     this.camera.updateProjectionMatrix()
     if (this.input?.still) this.jump()
+    if (this.opening) {
+      this.drawWords()
+      if (this.opening.still) this.draw()
+    }
+  }
+  /** For ?fps, which lets anyone read how their own computer copes. */
+  private report() {
+    const gl = this.renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info')
+    dispatchEvent(new CustomEvent('anchorty-scene', { detail: { detail: this.detail / Math.min(2, devicePixelRatio || 1), card: String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) } }))
   }
   private move = (e: PointerEvent) => { this.pointer = { x: e.clientX, y: e.clientY, seen: true } }
   private lost = (e: Event) => {
@@ -215,7 +286,10 @@ export class Scene {
     this.last = now
     this.watchSpeed(ms)
     // Small steps keep the movement right, several of them keep a slow machine in time with the build.
-    for (let left = Math.min(0.6, ms / 1000); left > 0; left -= 0.1) this.step(Math.min(0.1, left))
+    for (let left = Math.min(0.6, ms / 1000); left > 0; left -= 0.1) {
+      if (this.opening) this.stepOpening(Math.min(0.1, left))
+      else this.step(Math.min(0.1, left))
+    }
     this.draw()
   }
   /** Fewer pixels when frames come too slowly. A long gap means the tab was hidden, which says nothing. */
@@ -228,7 +302,45 @@ export class Scene {
     if (each > 26 && this.detail > 0.55) {
       this.detail = Math.max(0.55, this.detail * (each > 60 ? 0.6 : 0.8))
       this.resize()
+    } else if (each > 60) this.tired = true
+  }
+
+  // ------------------------------------------------------------- the opening
+  private stepOpening(dt: number) {
+    const { begun, still } = this.opening!, narrow = this.narrow
+    this.time += dt
+    if (begun) this.rise = Math.min(1, this.rise + dt / 1.9)
+    const risen = 1 - (1 - this.rise) ** 3, sway = (speed: number, by: number) => (still ? 0 : Math.sin(this.time * speed) * by)
+    this.shared.uT!.value = still ? 4 : this.time
+    this.back.uRise!.value = risen
+
+    const box = this.canvas.getBoundingClientRect(), shape = box.width / box.height, seen = this.pointer.seen && !still
+    let x = (this.pointer.x - box.left) / box.width, y = (this.pointer.y - box.top) / box.height
+    const inside = seen && x >= 0 && x <= 1 && y >= 0 && y <= 1
+    if (!still) {
+      this.trail.fade(dt)
+      if (!seen) { // nobody is pointing, as on a phone: it wanders by itself
+        x = 0.6 + 0.27 * Math.sin(this.time * 0.72)
+        y = 0.36 + 0.17 * Math.sin(this.time * 1.16)
+      }
+      if (!this.tired && this.rise > 0.6 && (inside || !seen)) {
+        const from = this.was.any ? this.was : { x, y }, moved = Math.hypot((x - from.x) * box.width, (y - from.y) * box.height)
+        this.was.speed = mix(this.was.speed, moved, 0.5)
+        this.trail.stamp(from, { x, y }, seen ? radius(this.was.speed) : 17, shape)
+        Object.assign(this.was, { x, y, any: true })
+      } else this.was.any = false
+      this.trailMap.needsUpdate = true
     }
+    const mx = inside ? x : 0.5, my = inside ? y : 0.5
+    this.light.lerp(this.aim.set(mx, 1 - my), 0.14)
+    ;(this.shared.uLight!.value as Vector3).set((this.light.x - 0.5) * 2 * this.half, (this.light.y - 0.5) * 4, 0.75)
+    this.shared.uLit!.value = inside ? 0.25 : 0
+
+    // the anchor comes down on its rope as the sea rises
+    const down = (1 - risen) * 3
+    this.anchor.position.set(this.half * (narrow ? 0.78 : 0.5), (narrow ? 0.3 : 0.24) + down + sway(1.1, 0.035), 0)
+    this.anchor.scale.setScalar(narrow ? 0.38 : 1.1)
+    this.anchor.rotation.set((my - 0.5) * 0.22, (still ? -0.35 : Math.sin(this.time * 0.6) * 0.3 - 0.3) + (mx - 0.5) * 0.7, 0.1 + sway(0.9, 0.045))
   }
 
   // -------------------------------------------------------------- one moment
@@ -239,7 +351,7 @@ export class Scene {
     const { build, panel, still } = this.input!, state = this.shown[i]!.state, agent = this.agentAt, half = this.half, narrow = this.narrow, count = this.shown.length
     const ready = depthFor(build) === 1
     if (state === 'failed') {
-      const failed = this.shown.flatMap((f, j) => (f.state === 'failed' ? [j] : [])), size = fishSize(count, innerWidth)
+      const failed = this.shown.flatMap((f, j) => (f.state === 'failed' ? [j] : [])), size = fishSize(count, this.width)
       const room = panel && !narrow ? Math.min(half * 0.53 - 0.32, 1.7) : Math.min(half * 0.92, 2.6), spot = failedSpot(failed.indexOf(i), failed.length, room, size)
       const floor = narrow ? (panel ? -0.3 : -0.86) : panel ? (ready ? -1.55 : -1.3) : -1.02
       return out.set(agent.x + spot.x, floor - spot.y + (still ? 0 : Math.sin(this.time * 1.2 + i) * 0.03), 1.05)
@@ -266,7 +378,7 @@ export class Scene {
     this.shared.uT!.value = t
 
     // the pointer carries a light
-    const seen = this.pointer.seen && !still, mx = seen ? this.pointer.x / innerWidth : 0.5, my = seen ? this.pointer.y / innerHeight : 0.5
+    const seen = this.pointer.seen && !still, mx = seen ? this.pointer.x / this.width : 0.5, my = seen ? this.pointer.y / this.height : 0.5
     this.light.lerp(this.aim.set(mx, 1 - my), 0.14)
     ;(this.shared.uLight!.value as Vector3).set((this.light.x - 0.5) * 2 * half, (this.light.y - 0.5) * 4, 0.75)
 
@@ -326,7 +438,7 @@ export class Scene {
 
     // the questions
     if (!this.school) return
-    const big = fishSize(this.shown.length, innerWidth), blend = 1 - Math.pow(0.02, dt), want = new Vector3(), light = this.shared.uLight!.value as Vector3
+    const big = fishSize(this.shown.length, this.width), blend = 1 - Math.pow(0.02, dt), want = new Vector3(), light = this.shared.uLight!.value as Vector3
     this.swimmers.forEach((s, i) => {
       const f = this.shown[i]!, failed = f.state === 'failed'
       if (s.state !== f.state) {

@@ -8,13 +8,14 @@ import { Conflicts } from './agent/Conflicts'
 import { FilesPage } from './agent/FilesPage'
 import { ResultsPage } from './agent/ResultsPage'
 import { Versions } from './agent/Versions'
+import { Home } from './home/Home'
 import { Missing, Root } from './Root'
 
 export const routes: RouteObject[] = [
   {
     element: <Root />,
     children: [
-      { path: '/', element: <Navigate to="/new" replace /> },
+      { path: '/', element: <Home /> },
       { path: '/new', element: <Describe /> },
       { path: '/new/:id/questions', element: <Step /> },
       { path: '/new/:id/review', element: <Step /> },

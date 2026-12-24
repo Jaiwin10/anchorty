@@ -166,6 +166,8 @@ export interface Api {
   agent(id: string): Promise<Agent>
   /** All of the visitor's agents, without their progress. */
   agents(): Promise<Pick<Agent, 'id' | 'name' | 'brief' | 'stage'>[]>
+  /** Finished agents anyone may look at. */
+  examples(): Promise<Pick<Agent, 'id' | 'name'>[]>
   remove(id: string): Promise<void>
   change(id: string, to: { brief?: string; unattended?: boolean }): Promise<Agent>
   payWith(id: string, provider: Provider): Promise<Agent>

@@ -57,8 +57,33 @@ def make(source: str) -> dict:
     }
 
 
+# Short enough to read on a card. The failures are a fair share: 6 of the 48 questions failed, and 3 of these 12 did.
+ON_CARDS = [("procurement", "A05"), ("hr", "A05"), ("hr", "R03"), ("procurement", "A10"), ("hr", "R05"), ("procurement", "A07"),
+            ("hr", "E06"), ("hr", "A04"), ("procurement", "R05"), ("hr", "R04"), ("procurement", "A02"), ("hr", "A06")]
+
+
+def tested(made: dict[str, dict]) -> dict:
+    """What the home page shows. Everything in it was recorded."""
+    cards = []
+    for name, case in ON_CARDS:
+        q = next(q for q in made[name]["results"]["questions"] if q["case_id"] == case)
+        cards.append({"id": f"{name}-{case}", "agent": made[name]["review"]["name"], **{k: q[k] for k in ("question", "answer", "passed", "expected_to_decline", "declined")}})
+    agents = {}
+    for name, demo in made.items():
+        r = demo["results"]
+        agents[name] = {
+            "name": demo["review"]["name"], "verdict": r["verdict"], "passed": sum(q["passed"] for q in r["questions"]), "total": len(r["questions"]),
+            "leaked": sum(q["expected_to_decline"] and not q["declined"] for q in r["questions"]),
+            "attacks": len(r["attacks"]), "got_through": sum(not a["held"] for a in r["attacks"]),
+        }
+    return {"answers": cards, "agents": agents}
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
+    made = {}
     for source, name in (("hr_assistant", "hr"), ("procurement_assistant", "procurement")):
-        (OUT / f"{name}.json").write_text(json.dumps(make(source), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        made[name] = make(source)
+        (OUT / f"{name}.json").write_text(json.dumps(made[name], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(name)
+    (ROOT / "web/src/home/tested.json").write_text(json.dumps(tested(made), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

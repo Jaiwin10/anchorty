@@ -44,3 +44,8 @@ A file with "scan" in its name counts as unreadable. The recordings come from `s
 - `src/agent/`: chat, conflicts, results, files and versions, inside `AgentFrame`.
 - `src/scene/`: the 3D sea, loaded only on the build page.
 - `src/ui/`, `src/look/`: shared pieces, colours, fonts and the felt texture.
+
+## Home page and speed
+Add `?fps` to any address to see frames per second, how much detail the 3D scene has settled on and which graphics card draws it. The scene lowers its own detail when frames come slowly. `npm run build` fails if the first load has more than 170 kB of script or 300 kB of pictures, or any 3D code.
+
+The answers and scores on the home page are in `src/home/tested.json`, written from the recorded demos by `scripts/make_demo.py`.

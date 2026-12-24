@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type Ref, useImperativeHandle } from 'react'
-import type { Scene, SceneInput } from './Scene'
+import type { BuildInput, Scene } from './Scene'
 import { depthFor } from './layout'
 import s from './SceneView.module.css'
 
 export interface SceneHandle { jump(): void; fishAt(x: number, y: number): string | undefined }
 
 /** The live sea. Loads apart from the rest of the app, and gives way to a still picture where 3D isn't available. */
-export function SceneView({ ref, startAt = 'beginning', onUnder, ...input }: SceneInput & { ref?: Ref<SceneHandle>; startAt?: 'beginning' | 'now'; onUnder?(under: boolean): void }) {
+export function SceneView({ ref, startAt = 'beginning', onUnder, ...input }: Omit<BuildInput, 'mode'> & { ref?: Ref<SceneHandle>; startAt?: 'beginning' | 'now'; onUnder?(under: boolean): void }) {
   const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<Scene>(undefined), latest = useRef(input), jumpFirst = useRef(startAt === 'now')
   const [broken, setBroken] = useState(false), [ready, setReady] = useState(false)
   const told = useRef(onUnder)
@@ -21,7 +21,7 @@ export function SceneView({ ref, startAt = 'beginning', onUnder, ...input }: Sce
       made.onLost = () => setBroken(true)
       made.onUnder = (now) => told.current?.(now)
       scene.current = made
-      made.set(latest.current)
+      made.set({ mode: 'build', ...latest.current })
       if (jumpFirst.current) made.jump()
       setReady(true)
     }).catch(() => { if (!left) setBroken(true) })
@@ -31,7 +31,7 @@ export function SceneView({ ref, startAt = 'beginning', onUnder, ...input }: Sce
       scene.current = undefined
     }
   }, [])
-  useEffect(() => { scene.current?.set(latest.current) }, [input.build, input.files, input.still, input.panel, input.picked])
+  useEffect(() => { scene.current?.set({ mode: 'build', ...latest.current }) }, [input.build, input.files, input.still, input.panel, input.picked])
   useImperativeHandle(ref, () => ({
     jump() {
       jumpFirst.current = true

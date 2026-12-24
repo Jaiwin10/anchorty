@@ -1,3 +1,5 @@
+import { SEEN } from './trail'
+
 /** How many screen heights deep the sea is. */
 export const DEEP = 6.5
 
@@ -16,9 +18,9 @@ export const BACKDROP_FRAGMENT = `
 precision highp float;
 varying vec2 vUv;
 uniform vec2 uRes,uMouse;
-uniform float uT,uCam,uGlow;
-uniform sampler2D uFelt;
-const float DEEP=${DEEP.toFixed(1)};
+uniform float uT,uCam,uGlow,uOpen,uRise,uWords;
+uniform sampler2D uFelt,uTrail,uText;
+const float DEEP=${DEEP.toFixed(1)},SEEN=${SEEN};
 ${NOISE}
 // a colour, with fibres lit from the top left
 vec3 cloth(vec3 c,vec2 p){
@@ -70,18 +72,19 @@ vec3 above(vec2 v,float wy,float asp){
   vec2 p=vec2(v.x,wy),g;
   vec3 c=cloth(vec3(.985,.925,.785),p*.8);
   float px=1.6/uRes.y/.0145;
-  vec2 q=cell(p,.0145,g),sun=vec2(asp*(asp<.8?.72:.70),.60);
-  float cl=smoothstep(.50,.86,clouds(vec2(q.x*1.25-uT*.012,q.y*3.1)+2.)+q.y*.16)*.72;
+  float low=(1.-uRise)*(1.-uRise); // everything starts below the edge and rises into place
+  vec2 q=cell(p,.0145,g),sun=vec2(asp*(asp<.8?.72:.70),.60-low*.9);
+  float cl=smoothstep(.50,.86,clouds(vec2(q.x*1.25-uT*.012,q.y*3.1)+2.)+q.y*.16)*.72*uRise;
   c=mix(c,vec3(.56,.72,.97),dot_(g,cl,px)*.95);
-  c=mix(c,vec3(.80,.96,.22),dot_(g,smoothstep(.235+.23*min(asp,1.),.2,length(q-sun))*.95,px));
-  lay(c,.225-length(p-sun),p+1.7,vec3(.84,.99,.28),atan(p.y-sun.y,p.x-sun.x)*.4,.12);
+  c=mix(c,vec3(.80,.96,.22),dot_(g,smoothstep(.235+.23*min(asp,1.),.2,length(q-sun))*.95*uRise,px));
+  lay(c,.225-length(p-sun),p+1.7,vec3(.84,.99,.28),atan(p.y-sun.y,p.x-sun.x)*.4,.12*uRise);
   float x=v.x/max(asp,.8)*1.6,w=uT*.35;
-  lay(c,.50+.17*smoothstep(.75,1.6,x)*(.7+.5*noise(x*4.))+.02*sin(x*9.)-.10*smoothstep(.6,.1,x)-wy,p+vec2(.3,0),vec3(.66,.79,.98),v.x,.26);
-  lay(c,.36+.20*smoothstep(1.02,1.55,x)+.035*noise(x*7.)+.09*smoothstep(.45,.0,x)-wy,p+vec2(.7,.2),vec3(.40,.56,.94),v.x,.32);
-  lay(c,.395+.014*sin(v.x*7.+w)+.010*sin(v.x*13.-w*1.4)-wy,p+vec2(w*.010,0),vec3(.49,.66,.98),v.x+w*.01,.3);
-  lay(c,.315+.022*sin(v.x*5.-w*1.1+1.)+.010*sin(v.x*11.+w)-wy,p+vec2(-w*.014,.4),vec3(.30,.47,.92),v.x-w*.014,.42);
-  lay(c,.215+.030*sin(v.x*4.1+w*1.2+2.)+.010*sin(v.x*9.-w)-wy,p+vec2(w*.02,.7),vec3(.19,.34,.80),v.x+w*.02,.46);
-  lay(c,.10+.034*sin(v.x*3.3-w*1.3)+.012*sin(v.x*8.+w)-wy,p+vec2(-w*.026,.1),vec3(.115,.225,.62),v.x-w*.026,.5);
+  lay(c,.50+.17*smoothstep(.75,1.6,x)*(.7+.5*noise(x*4.))+.02*sin(x*9.)-.10*smoothstep(.6,.1,x)-low*1.-wy,p+vec2(.3,0),vec3(.66,.79,.98),v.x,.26);
+  lay(c,.36+.20*smoothstep(1.02,1.55,x)+.035*noise(x*7.)+.09*smoothstep(.45,.0,x)-low*1.1-wy,p+vec2(.7,.2),vec3(.40,.56,.94),v.x,.32);
+  lay(c,.395+.014*sin(v.x*7.+w)+.010*sin(v.x*13.-w*1.4)-low*1.2-wy,p+vec2(w*.010,0),vec3(.49,.66,.98),v.x+w*.01,.3);
+  lay(c,.315+.022*sin(v.x*5.-w*1.1+1.)+.010*sin(v.x*11.+w)-low*1.3-wy,p+vec2(-w*.014,.4),vec3(.30,.47,.92),v.x-w*.014,.42);
+  lay(c,.215+.030*sin(v.x*4.1+w*1.2+2.)+.010*sin(v.x*9.-w)-low*1.4-wy,p+vec2(w*.02,.7),vec3(.19,.34,.80),v.x+w*.02,.46);
+  lay(c,.10+.034*sin(v.x*3.3-w*1.3)+.012*sin(v.x*8.+w)-low*1.5-wy,p+vec2(-w*.026,.1),vec3(.115,.225,.62),v.x-w*.026,.5);
   return c;
 }
 void main(){
@@ -90,6 +93,28 @@ void main(){
   float wy=v.y-uCam*DEEP,m=smoothstep(.02,-.22,wy);
   vec3 c=m<1.?above(v,wy,asp):vec3(0.);
   if(m>0.)c=mix(c,below(v,wy,asp),m);
+  if(uOpen>.5){
+    // the headline, cut from navy felt and casting a shadow
+    float head=0.,shade=0.,keep=0.;
+    if(uWords>.001){
+      vec4 t=texture2D(uText,vUv);head=t.r*uWords;keep=t.g*uWords;
+      for(int i=1;i<6;i++)shade+=texture2D(uText,vUv+vec2(-1.2,2.)*float(i)*uRes.y/620./uRes).r;
+      shade*=uWords/5.;
+    }
+    c*=1.-shade*.42*(1.-head);
+    c=mix(c,cloth(vec3(.10,.17,.47),v+4.),head);
+    // where the pointer went, the surface melts and the world below shows
+    float tr=texture2D(uTrail,vUv).r+(felt(v*1.3)-.5)*.10+(clouds(v*7.+uT*.25)-.5)*.16-keep*.9,open=smoothstep(SEEN,SEEN+.025,tr);
+    c*=1.-.21*smoothstep(SEEN-.1,SEEN,tr)*(1.-open);
+    if(open>.001){
+      vec3 r=below(v+vec2(.02,0.),wy-2.4,asp);
+      vec2 g,q=cell(v+vec2(uT*.02,0.),.026,g);
+      r=mix(r,vec3(.84,1.,.25),dot_(g,smoothstep(.62,.82,clouds(q*2.6+vec2(0.,uT*.03)))*.55,1.6/uRes.y/.026));
+      r=mix(r,cloth(vec3(.86,1.,.32),v+4.),head);
+      r*=1.-smoothstep(SEEN+.15,SEEN+.01,tr)*.45;
+      c=mix(c,r,open);
+    }
+  }
   gl_FragColor=vec4(c,1.);
 }`
 
@@ -100,7 +125,7 @@ uniform float uT,uLen,uSway;`
 const FUR_FRAGMENT = `
 precision highp float;
 varying vec3 vN,vC,vO,vP;varying float vS;
-uniform sampler2D uFelt;uniform vec3 uLight;uniform float uLit,uCut,uScale,uAmb;
+uniform sampler2D uFelt,uTrail;uniform vec3 uLight;uniform vec2 uRes;uniform float uLit,uCut,uScale,uAmb,uOpen;
 float tri(vec3 p,vec3 n){n=abs(n);n/=n.x+n.y+n.z;return texture2D(uFelt,p.yz).r*n.x+texture2D(uFelt,p.xz).r*n.y+texture2D(uFelt,p.xy).r*n.z;}`
 /** One shell of fibres: thinner the further out, lit from the top left and by the pointer's light. */
 const FUR = `
@@ -131,6 +156,7 @@ void main(){
   if(edge<0.)discard;
   ${FUR}
   c=mix(c,vec3(.92,1.,.28),smoothstep(.07,.0,edge)*step(uCut,3.));
+  if(uOpen>.5)c=mix(c,mix(vec3(.06,.12,.36),vec3(.84,1.,.25),smoothstep(.12,.52,dot(c,vec3(.33)))),smoothstep(${SEEN},${SEEN + 0.04},texture2D(uTrail,gl_FragCoord.xy/uRes).r));
   gl_FragColor=vec4(c,1.);
 }`
 

@@ -13,6 +13,7 @@ b { font-weight: 600; }
 a { color: inherit; }
 ::selection { background: var(--lime); color: var(--navy); }
 :focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; box-shadow: 0 0 0 6px var(--navy); }
+h1:focus { outline: none; box-shadow: none; } /* it takes focus after a page change, but isn't something to press */
 html { scrollbar-color: var(--blue) transparent; }
 
 .felt { background-image: var(--felt); background-blend-mode: soft-light; }

@@ -6,13 +6,15 @@ import { ApiProvider, chooseApi } from './api/context'
 import { installFelt } from './look/felt'
 import './look/index.css'
 import { routes } from './routes'
+import { withWaterline } from './ui/passage'
 
 installFelt()
+const router = withWaterline(createBrowserRouter(routes))
 const api = await chooseApi()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ApiProvider api={api}>
-      <RouterProvider router={createBrowserRouter(routes)} />
+      <RouterProvider router={router} />
     </ApiProvider>
   </StrictMode>,
 )

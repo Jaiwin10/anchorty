@@ -32,6 +32,7 @@ export class HttpApi implements Api {
   saveKey = async (provider: Provider, key: string) => { await call('PUT', `/keys/${provider}`, { key }) }
   create = (brief: string, payWith: PayWith, unattended: boolean) => call<Agent>('POST', '/agents', { brief, pay_with: payWith, unattended })
   agent = (id: string) => call<Agent>('GET', `/agents/${enc(id)}`)
+  examples = () => call<Agent[]>('GET', '/examples')
   agents = () => call<Agent[]>('GET', '/agents')
   remove = (id: string) => call<void>('DELETE', `/agents/${enc(id)}`)
   change = (id: string, to: { brief?: string; unattended?: boolean }) => call<Agent>('PUT', `/agents/${enc(id)}`, to)

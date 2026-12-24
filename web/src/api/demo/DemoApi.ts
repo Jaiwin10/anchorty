@@ -172,6 +172,7 @@ export class DemoApi implements Api {
       waiting_behind: waiting && s.log.some((e) => e.at > Date.now()) ? 2 : null, progress,
     }
   }
+  examples = async () => [] as Agent[]
   agents = async () => Promise.all(Object.keys(sessionStorage).filter((k) => k.startsWith('demo:')).map((k) => this.agent(k.slice(5))))
   remove = async (id: string) => { sessionStorage.removeItem(this.key(id)) }
   change = async (id: string, to: { brief?: string; unattended?: boolean }) => {

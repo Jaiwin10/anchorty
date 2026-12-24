@@ -316,11 +316,13 @@ class ServerDB:
     def _trial_row(row: dict) -> dict:
         return {**{k: v for k, v in row.items() if k not in ("result_json", "agent_id")}, "result": json.loads(row["result_json"])}
 
-    def add_trial(self, agent_id: str, release: int, model: str, keep: int) -> dict:
+    def add_trial(self, agent_id: str, release: int, model: str) -> dict:
         with self._conn() as c:
             tid = c.execute("INSERT INTO trials (agent_id, release, model, status, created_at) VALUES (?,?,?,'waiting',?)", (agent_id, release, model, time.time())).lastrowid
-            c.execute("DELETE FROM trials WHERE agent_id=? AND id NOT IN (SELECT id FROM trials WHERE agent_id=? ORDER BY id DESC LIMIT ?)", (agent_id, agent_id, keep))
         return self.trial(tid)  # type: ignore[arg-type, return-value]
+
+    def forget_old_trials(self, agent_id: str, keep: int) -> None:
+        self._run("DELETE FROM trials WHERE agent_id=? AND id NOT IN (SELECT id FROM trials WHERE agent_id=? ORDER BY id DESC LIMIT ?)", agent_id, agent_id, keep)
 
     def trial(self, trial_id: int) -> dict | None:
         row = self._one("SELECT * FROM trials WHERE id=?", trial_id)

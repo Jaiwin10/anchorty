@@ -2,6 +2,7 @@
 
 # No postponed annotations here: FastAPI must be able to see the dependencies defined inside `create_app`.
 import asyncio
+import hashlib
 import json
 import threading
 import time
@@ -736,14 +737,16 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         """Sending the same message again, because the reply got lost, neither asks nor bills twice."""
         if body.client_id is None:
             return answer()
-        earlier = db.claim_message(agent["agent_id"], sender, body.client_id)
+        # The question belongs to the key: visitors of a public link share `sender`, and an app that makes poor ids must not hand one the chat of another.
+        key = hashlib.sha256(json.dumps([body.client_id, body.chat_id, body.text]).encode()).hexdigest()
+        earlier = db.claim_message(agent["agent_id"], sender, key)
         if earlier is None:
             done: dict | None = None
             try:
                 done = answer()
                 return done
             finally:
-                db.settle_message(agent["agent_id"], sender, body.client_id, done and done["chat_id"], done and done["message"]["id"])
+                db.settle_message(agent["agent_id"], sender, key, done and done["chat_id"], done and done["message"]["id"])
         if earlier["message_id"] is None:
             raise ApiError(409, "still_answering", "This message is being answered. Ask again in a moment.")
         stored = db.message(earlier["message_id"])

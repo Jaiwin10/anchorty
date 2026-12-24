@@ -70,6 +70,8 @@ class _Reader:
         if got.boxes is None or not len(got.boxes):
             return ""
         boxes = [(box, str(t).strip()) for box, t in zip(got.boxes, got.txts, strict=True) if str(t).strip()]
+        if not boxes:
+            return ""
         size = statistics.median(float(b[3][1] - b[0][1]) for b, _ in boxes)
         lines = []
         for b, t in boxes:
@@ -112,8 +114,12 @@ def read_scans(folder: Path, on_page: Callable[[str, int, int], None] | None = N
                 if done >= max_pages:
                     left[path.name] = left.get(path.name, 0) + 1
                     continue
-                img = open_image(data) if path.suffix.lower() in IMAGE_KINDS else pdf_text.render_page(data, n, LONG_SIDE)
-                found[n] = reader.text(img)
+                try:
+                    img = open_image(data) if path.suffix.lower() in IMAGE_KINDS else pdf_text.render_page(data, n, LONG_SIDE)
+                    found[n] = reader.text(img)
+                except Exception:  # one strange page must not cost the others; it counts as a page without text
+                    log.exception("Page %d of %s could not be read", n, path.name)
+                    found[n] = ""
                 done += 1
                 _save(_cache(folder, sha), found)  # page by page: a restart does not begin again
                 if on_page:

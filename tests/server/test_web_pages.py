@@ -190,3 +190,49 @@ def test_a_photo_can_be_a_file(owner, service, worker):  # noqa: F811
     assert c.get(url).json()["version"] == 2
     root = service.workspace(service.db.owner(url.rsplit("/", 1)[-1])).root
     assert list((root / "releases" / "2" / "documents" / ".ocr").iterdir())
+
+
+def test_a_failed_update_keeps_the_old_page(web_agent, site, service, monkeypatch):
+    from anchorty.server import files
+
+    c, url = web_agent
+    folder = service.workspace(service.db.owner(url.rsplit("/", 1)[-1])).documents_dir
+    before = (folder / "site.example-leave.html").read_bytes()
+    site[URL] = _html(LEAVE.replace("24 days", "27 days"))
+
+    def full(*_a) -> None:  # noqa: ANN002
+        raise OSError("disk full")
+
+    monkeypatch.setattr(files.os, "replace", full)
+    with pytest.raises(OSError):
+        pages.check(service, service.db.owner(url.rsplit("/", 1)[-1]))
+    monkeypatch.undo()
+    assert (folder / "site.example-leave.html").read_bytes() == before and files.web_pages(folder)["site.example-leave.html"]["url"] == URL
+
+
+def test_a_page_removed_during_the_check_stays_removed(web_agent, service, monkeypatch):
+    c, url = web_agent
+    agent = service.db.owner(url.rsplit("/", 1)[-1])
+
+    def owner_removes_it_meanwhile(u: str) -> fetching.Fetched:
+        assert c.delete(f"{url}/files/site.example-leave.html").status_code == 204
+        return fetching.Fetched(u, "site.example-leave.html", _html(LEAVE.replace("24 days", "27 days")))
+
+    monkeypatch.setattr(pages, "fetch", owner_removes_it_meanwhile)
+    assert pages.check(service, agent) == {"changed": [], "gone": []}
+    assert "site.example-leave.html" not in [f["name"] for f in c.get(f"{url}/files").json()]
+
+
+def test_adding_and_removing_at_once_loses_no_address(owner, site, service):  # noqa: F811
+    import threading
+
+    c, url = owner
+    for i in range(6):
+        site[f"https://site.example/{i}"] = _html(f"Page number {i} has some words of its own to read.")
+    site["https://site.example/keep"] = _html("This page stays and must keep its address in the list.")
+    names = [c.post(f"{url}/pages", json={"url": f"https://site.example/{i}"}).json()["name"] for i in range(6)]
+    jobs = [threading.Thread(target=lambda n=n: c.delete(f"{url}/files/{n}")) for n in names]
+    jobs.append(threading.Thread(target=lambda: c.post(f"{url}/pages", json={"url": "https://site.example/keep"})))
+    [j.start() for j in jobs]
+    [j.join() for j in jobs]
+    assert [f["url"] for f in c.get(f"{url}/files").json() if f["url"]] == ["https://site.example/keep"]

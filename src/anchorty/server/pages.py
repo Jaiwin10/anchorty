@@ -7,7 +7,6 @@ sees that a retest is due, or the retest starts by itself. A retest nobody asked
 from __future__ import annotations
 
 import threading
-import time
 from pathlib import Path
 
 from anchorty.server import files
@@ -40,15 +39,8 @@ def check(service: Service, agent: dict) -> dict:
                 gone.append(name)
             continue  # a website that is down for a day is not a change
         digest = files.text_hash(name, now.data)
-        page["checked_at"] = time.time()
-        if digest == page["text"] or not files.load_bytes(name, now.data).ok:
-            continue
-        path = folder / name
-        path.unlink(missing_ok=True)  # versions share the old file on disk, so it is replaced, not written over
-        path.write_bytes(now.data)
-        page["text"] = digest
-        changed.append(name)
-    files.save_web_pages(folder, known)
+        if digest != page["text"] and files.load_bytes(name, now.data).ok and files.renew_page(folder, name, page["url"], now.data, digest):
+            changed.append(name)
     if changed:
         service.db.mark_files_changed(agent["agent_id"])
     if changed or gone:

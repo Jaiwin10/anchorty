@@ -49,6 +49,8 @@ def _link_tree(src: Path, dst: Path) -> None:
     """Uploaded files are never edited in place, so versions can share them on disk."""
     dst.mkdir(parents=True)
     for p in src.iterdir():
+        if p.name in (".lock", ".fresh"):
+            continue
         if p.is_file():
             try:
                 os.link(p, dst / p.name)

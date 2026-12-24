@@ -192,6 +192,8 @@ class Worker:
             if not isinstance(exc, NoKeyError):
                 log.exception("Trial of agent %s failed", job["agent_id"])
             self.s.db.set_trial(trial["id"], "failed", {"code": "key_missing" if isinstance(exc, NoKeyError) else "internal_error"})  # type: ignore[index]
+            self.s.store.add_event(None, "trial", f"{trial['model']} failed", agent_id=job["agent_id"],  # type: ignore[index]
+                                   data={"type": "trial", "trial_id": trial["id"], "model": trial["model"], "status": "failed", "done": 0, "total": 0})  # type: ignore[index]
         self._end(job, name, sv.READY, job["payload"].get("reason"))
 
     def _build(self, job: dict, name: str, agent: dict, factory: Factory, run_id: str) -> None:

@@ -110,3 +110,49 @@ def test_without_the_reader_scans_are_simply_unreadable(tmp_path, monkeypatch):
     monkeypatch.setattr(ocr, "available", lambda: False)
     shutil.copy(os.path.join(os.path.dirname(__file__), "..", "..", "docs", "screenshots", "01-overview.png"), tmp_path / "a.png")
     assert ocr.read_scans(tmp_path) == {} and load_path(tmp_path / "a.png").status == "empty"
+
+
+def test_tables_inside_tables_lose_nothing():
+    text = read_html(b"<table><tr><td>Grade</td><td><table><tr><td>G1</td><td>24</td></tr></table></td><td>since 2026</td></tr></table>")
+    assert "G1 | 24" in text and "Grade | since 2026" in text
+
+
+def test_page_titles():
+    def first(html: str) -> str:
+        return read_html(html.encode()).split("\n\n")[0]
+
+    assert first("<title>Home Improvement Guide</title><h2>Home</h2><p>Paint first.</p>") == "## Home Improvement Guide"
+    assert first("<title>Leave rules | Acme</title><h1>Leave Rules</h1><p>x</p>") == "## Leave Rules"
+    assert first("<body><svg><title>Logo</title></svg><h1>Rules</h1><p>Text of the rules.</p>") == "## Rules"
+    assert "hidden" not in read_html(b'<p style="DISPLAY: None">hidden words</p><p>shown</p>')
+
+
+@needs_ocr
+def test_one_unreadable_page_does_not_cost_the_others(tmp_path, monkeypatch):
+    for name in ("a.png", "b.png"):
+        (tmp_path / name).write_bytes(_picture([name]))
+    texts = iter([RuntimeError("strange page"), "The second one is fine and long enough."])
+
+    class Reader:
+        def text(self, _img) -> str:  # noqa: ANN001
+            got = next(texts)
+            if isinstance(got, Exception):
+                raise got
+            return got
+
+    monkeypatch.setattr(ocr, "_Reader", Reader)
+    ocr.read_scans(tmp_path)
+    a, b = load_folder(tmp_path)
+    assert a.status == "empty" and a.unread_pages == [] and b.ok
+
+
+@needs_ocr
+def test_boxes_without_letters_are_an_empty_page():
+    from types import SimpleNamespace
+
+    import numpy as np
+    from PIL import Image
+
+    reader = ocr._Reader.__new__(ocr._Reader)
+    reader._ocr = lambda _img: SimpleNamespace(boxes=np.zeros((1, 4, 2)), txts=(" ",))
+    assert reader.text(Image.new("RGB", (9, 9))) == ""

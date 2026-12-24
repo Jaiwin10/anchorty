@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import fcntl
+import os
 import re
 import threading
 import time
 import unicodedata
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from anchorty.document_processing import ocr
@@ -17,6 +21,14 @@ from anchorty.utils.text import sha256_text
 
 _CODES = {"ok": None, "empty": "no_readable_text", "error": "unreadable", "unsupported": "wrong_type"}
 _lock = threading.Lock()
+
+
+@contextmanager
+def changing(folder: Path) -> Iterator[None]:
+    """One change to an agent's files at a time, also between the web process and a worker that looks at web pages."""
+    with _lock, (folder / ".lock").open("w") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        yield
 
 
 def clean_name(raw: str) -> str:
@@ -71,7 +83,7 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, repl
     doc = load_bytes(name, data)
     if not doc.ok and not _to_read_later(doc):
         return describe(doc, len(data), url) | {"kept": False}
-    with _lock:
+    with changing(folder):
         existing = visible(folder)
         going = [p for p in existing if p.name == replaces]
         existing = [p for p in existing if p.name != replaces]
@@ -102,10 +114,25 @@ def list_files(folder: Path) -> list[dict]:
 
 
 def remove_file(folder: Path, name: str) -> bool:
-    match = next((p for p in visible(folder) if p.name == name), None)  # compared, never joined to a path
-    if match:
-        ocr.forget(folder, match.read_bytes())
-        match.unlink()
-        if (folder / PAGES).exists():
-            save_web_pages(folder, web_pages(folder))
-    return match is not None
+    with changing(folder):
+        match = next((p for p in visible(folder) if p.name == name), None)  # compared, never joined to a path
+        if match:
+            ocr.forget(folder, match.read_bytes())
+            match.unlink()
+            if (folder / PAGES).exists():
+                save_web_pages(folder, web_pages(folder))
+        return match is not None
+
+
+def renew_page(folder: Path, name: str, url: str, data: bytes, digest: str) -> bool:
+    """Put the new text of a web page in place of the old. False if the owner removed or changed that file meanwhile."""
+    with changing(folder):
+        pages = web_pages(folder)
+        if pages.get(name, {}).get("url") != url or not (folder / name).is_file():
+            return False
+        fresh = folder / ".fresh"
+        fresh.write_bytes(data)
+        os.replace(fresh, folder / name)  # all or nothing, and versions that share the old file on disk keep it
+        pages[name] |= {"text": digest, "checked_at": time.time()}
+        save_web_pages(folder, pages)
+        return True

@@ -125,7 +125,7 @@ Needs a tested agent, a signed-in owner and the owner's own key.
 
 ## Results and chat
 - `GET /agents/{id}/results?version=`, `/report` (Markdown), `/export` (zip).
-- `client_id` (a UUID made by the sender) can go with every chat message, also public ones and `/ask`. Sending it again within a day returns
+- `client_id` (a UUID made by the sender) can go with every chat message, also public ones and `/ask`. Sending the same message with it again within a day returns
   the stored answer without asking or counting twice; while it is being answered that is `409 still_answering`.
 - `POST /agents/{id}/chat` `{text, chat_id?, client_id?}`. The reply has `text, declined, citations, tested, conflicts` (undecided conflicts behind this answer).
 - `GET /agents/{id}/chats` and `/chats/{chat_id}` for earlier conversations.

@@ -136,10 +136,11 @@ def add_routes(api: APIRouter, service: Service, Mine: object, Member: object, f
             raise wrong_stage(agent)
         own_key(agent)
         known_model(agent, body.model)
-        trial = db.add_trial(agent["agent_id"], agent["release"], body.model, MAX_KEPT)
+        trial = db.add_trial(agent["agent_id"], agent["release"], body.model)
         if not db.begin(agent["agent_id"], (sv.READY,), sv.READY, "trial", {"trial_id": trial["id"], "reason": agent["reason"]}):
             db.drop_trial(trial["id"])
             raise ApiError(409, "busy", "This agent is busy with something else. Try again when it is done.")
+        db.forget_old_trials(agent["agent_id"], MAX_KEPT)  # only now: a refused trial must not cost an old result
         return trial
 
     @api.put("/agents/{agent_id}/model")

@@ -10,6 +10,7 @@ from test_api import _code, app, browser  # noqa: F401 - fixtures
 from test_share import ASK, owner  # noqa: F401 - fixtures
 
 from anchorty.llm.base import LLMUnavailableError
+from anchorty.server import trials
 
 
 @pytest.fixture
@@ -101,3 +102,32 @@ def test_another_provider_forgets_the_model(owner):  # noqa: F811
     c.put(f"{url}/model", json={"model": "big-model"})
     c.put("/api/v1/keys/gemini", json={"key": "gemini_secret_value"})
     assert c.put(f"{url}/pay-with", json={"pay_with": "gemini"}).json()["model"] is None
+
+
+def test_a_refused_trial_costs_no_old_result(owner, worker, service, models_differ):  # noqa: F811
+    c, url = owner
+    aid = url.rsplit("/", 1)[-1]
+    old = [service.db.add_trial(aid, 1, "small-model")["id"] for _ in range(trials.MAX_KEPT - 1)]
+    assert c.post(f"{url}/trials", json={"model": "small-model"}).status_code == 201
+    assert _code(c.post(f"{url}/trials", json={"model": "big-model"})) == (409, "busy")
+    kept = [t["id"] for t in service.db.trials(aid)]
+    assert len(kept) == trials.MAX_KEPT and set(old) <= set(kept)
+    drain(worker)
+    assert c.post(f"{url}/trials", json={"model": "big-model"}).status_code == 201
+    assert min(old) not in [t["id"] for t in service.db.trials(aid)]
+
+
+def test_an_unexpected_error_ends_the_trial(owner, worker, service, models_differ, monkeypatch):  # noqa: F811
+    c, url = owner
+    aid = url.rsplit("/", 1)[-1]
+
+    def broken(*_a) -> None:  # noqa: ANN002
+        raise KeyError("strange")
+
+    monkeypatch.setattr(trials, "_summary", broken)
+    trial = c.post(f"{url}/trials", json={"model": "big-model"}).json()
+    drain(worker)
+    saved = service.db.trial(trial["id"])
+    assert (saved["status"], saved["result"]) == ("failed", {"code": "internal_error"})
+    last = [e["data"] for e in service.store.next_events(aid, 0, 10_000) if (e.get("data") or {}).get("type") == "trial"][-1]
+    assert last["status"] == "failed" and c.get(url).json()["stage"] == "ready"

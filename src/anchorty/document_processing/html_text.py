@@ -19,7 +19,7 @@ class _Reader(HTMLParser):
         self._text: list[str] = []
         self._skipping: list[str] = []
         self._main = 0
-        self._cells: list[str] | None = None
+        self._rows: list[list[str]] = []  # the table rows we are inside of; tables can sit inside cells
         self._in_title = False
 
     def _flush(self, prefix: str = "") -> None:
@@ -27,16 +27,16 @@ class _Reader(HTMLParser):
         self._text = []
         if not text:
             return
-        if self._cells is not None:
-            self._cells.append(text)
+        if self._rows:
+            self._rows[-1].append(text)
         else:
             self.blocks.append((self._main > 0, prefix + text))
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag == "title" and not self.title:
+        if tag == "title" and not self.title and "svg" not in self._skipping:
             self._in_title = True
         a = dict(attrs)
-        hidden = "hidden" in a or a.get("aria-hidden") == "true" or a.get("role") in ("navigation", "banner", "contentinfo") or "display:none" in (a.get("style") or "").replace(" ", "")
+        hidden = "hidden" in a or a.get("aria-hidden") == "true" or a.get("role") in ("navigation", "banner", "contentinfo") or "display:none" in (a.get("style") or "").replace(" ", "").lower()
         if self._skipping:
             if tag not in _VOID:
                 self._skipping.append(tag)
@@ -50,8 +50,8 @@ class _Reader(HTMLParser):
             self._main += 1
         elif tag == "tr":
             self._flush()
-            self._cells = []
-        elif tag in _BLOCK and self._cells is None:
+            self._rows.append([])
+        elif tag in _BLOCK and not self._rows:
             self._flush()
         elif tag in _BLOCK:
             self._text.append(" ")
@@ -68,14 +68,14 @@ class _Reader(HTMLParser):
             self._flush()
         elif tag == "tr":
             self._flush()
-            cells, self._cells = self._cells or [], None
+            cells = self._rows.pop() if self._rows else []
             if cells:
                 self.blocks.append((self._main > 0, " | ".join(cells)))
         elif re.fullmatch(r"h[1-6]", tag):
             self._flush("## ")
         elif tag == "li":
             self._flush("- ")
-        elif tag in _BLOCK and self._cells is None:
+        elif tag in _BLOCK and not self._rows:
             self._flush()
         if tag in ("main", "article") and self._main:
             self._main -= 1
@@ -97,6 +97,12 @@ def _decode(data: bytes) -> str:
     return data.decode("utf-8", errors="replace")
 
 
+def _says_the_same(heading: str, title: str) -> bool:
+    """"Leave rules" and "Leave rules | Acme", but not "Home" and "Home Improvement Guide"."""
+    parts = [title, *re.split(r"\s+[|·•–—:-]+\s+", title)]
+    return heading.lower() in [p.strip().lower() for p in parts]
+
+
 def read_html(data: bytes) -> str:
     r = _Reader()
     r.feed(_decode(data))
@@ -105,7 +111,7 @@ def read_html(data: bytes) -> str:
     main = [t for inside, t in r.blocks if inside]
     blocks = main if sum(map(len, main)) >= 200 else [t for _, t in r.blocks]
     title = " ".join(r.title.split())
-    if title and not any(b.startswith("## ") and b[3:] in title for b in blocks[:3]):
+    if title and not any(b.startswith("## ") and _says_the_same(b[3:], title) for b in blocks[:3]):
         blocks.insert(0, f"## {title}")
     out: list[str] = []
     for b in blocks:  # rows and list items stay together, everything else is a paragraph of its own

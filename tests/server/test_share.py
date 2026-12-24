@@ -202,3 +202,12 @@ def test_a_message_sent_twice_is_answered_and_counted_once(owner, browser, servi
     fake.routes.pop(0)
     assert codes == [503]
     assert c.post(f"{url}/chat", json=body).status_code == 200  # the failed attempt does not block the next
+
+
+def test_a_reused_id_never_shows_a_visitor_the_chat_of_another(owner, browser):  # noqa: F811
+    c, url = owner
+    path = f"/api/v1/public/{c.put(f'{url}/share', json=ON).json()['slug']}/chat"
+    weak = "0" * 20
+    first = browser().post(path, json={**ASK, "client_id": weak}).json()
+    other = browser().post(path, json={"text": "Who approves a business trip?", "client_id": weak}).json()
+    assert other["chat_id"] != first["chat_id"] and other["message"]["id"] != first["message"]["id"]

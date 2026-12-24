@@ -6,7 +6,7 @@ import { captionFor } from './captions'
 import type { BuildState } from './buildState'
 import s from './ResultPanel.module.css'
 
-const TYPES: Record<TestedQuestion['type'], string> = { answers: 'Answers found in the files', tricky: 'Tricky or misleading questions', declines: 'Questions it should decline' }
+export const TYPES: Record<TestedQuestion['type'], string> = { answers: 'Answers found in the files', tricky: 'Tricky or misleading questions', declines: 'Questions it should decline' }
 const count = (n: number, one: string, many: string) => (n === 1 ? one : many.replace('#', String(n)))
 
 /** What a person should know first, built only from the numbers in the results. */
@@ -21,7 +21,7 @@ export function summary(r: Results): string {
   return parts.join(' ')
 }
 
-export function ResultPanel({ id, state, results, onOpen }: { id: string; state: BuildState; results: Results; onOpen(key: string): void }) {
+export function ResultPanel({ id, state, results, retested = false, onOpen }: { id: string; retested?: boolean; state: BuildState; results: Results; onOpen(key: string): void }) {
   return (
     <Sheet as="section" aria-label="Result" className={s.panel}>
       <h1>{captionFor(state).title}</h1>
@@ -39,7 +39,7 @@ export function ResultPanel({ id, state, results, onOpen }: { id: string; state:
           )
         })}
       </div>
-      <div className={s.row}><ButtonLink to={`/agents/${id}/chat`}>Chat with it</ButtonLink><ButtonLink kind="quiet" to={`/agents/${id}/results`}>See everything</ButtonLink><ButtonLink kind="quiet" to="/new">Build another</ButtonLink></div>
+      <div className={s.row}><ButtonLink to={`/agents/${id}/chat`}>Chat with it</ButtonLink><ButtonLink kind="quiet" to={`/agents/${id}/results`}>See everything</ButtonLink>{retested ? <ButtonLink kind="quiet" to={`/agents/${id}/files`}>See what changed</ButtonLink> : <ButtonLink kind="quiet" to="/new">Build another</ButtonLink>}</div>
       <GuestNote className={s.note} />
       <h2>Every question, failures first</h2>
       <ul aria-label="Test questions" className={s.list}>

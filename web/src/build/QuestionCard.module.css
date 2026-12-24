@@ -1,10 +1,6 @@
 .card { position: fixed !important; z-index: 6; right: var(--gutter); top: 50%; translate: 0 -50%; width: min(420px, calc(100vw - 32px)); max-height: min(620px, calc(100dvh - 40px)); display: flex; padding: 26px 20px 26px 28px !important; animation: pop 0.4s var(--spring); }
 .scroll { overflow-y: auto; display: grid; gap: 12px; align-content: start; padding-right: 10px; overflow-wrap: anywhere; font-size: 15px; }
 .scroll h2 { font: 600 18px/1.35 var(--text); letter-spacing: 0; padding-right: 38px; }
-.scroll blockquote { background-color: var(--blue); color: #fff; border-radius: 14px; padding: 12px 18px; }
-.scroll cite { display: block; font-style: normal; font-size: 14px; color: var(--mist); margin-top: 4px; }
-.scroll li { padding-left: 16px; position: relative; }
-.scroll li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 8px; height: 3px; border-radius: 2px; background: currentColor; }
 .close { position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; display: grid; place-items: center; z-index: 1; }
 @keyframes pop { from { scale: 0.88; opacity: 0; } }
 @media (max-width: 760px) { .card { right: 16px; left: 16px; width: auto; top: auto; bottom: 16px; translate: 0; max-height: 70dvh; } }

@@ -19,6 +19,8 @@ const WORDS: Record<string, string> = {
   no_draft_yet: 'There’s no draft to talk to yet.',
   not_tested_yet: 'It hasn’t finished a test yet.',
   too_many_corrections: 'That’s as many corrections as one agent can hold. Remove one first.',
+  too_large: 'This file is too large.',
+  too_many_files: 'That’s as many files as one agent can have.',
   no_files: 'Add at least one file with text in it.',
   not_found: 'This agent doesn’t exist any more, or it isn’t yours.',
   wrong_stage: 'This agent has moved on, so that can’t be changed now.',

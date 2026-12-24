@@ -77,7 +77,7 @@ export function BuildPage() {
       {loaded && (
         <main className={s.main}>
           <p className="sr-only" role="status" aria-label="Build news">{stuck ? why.title : caption.title}</p>
-          {finished ? results ? <ResultPanel id={id} state={state} results={results} onOpen={setPicked} /> : (
+          {finished ? results ? <ResultPanel id={id} retested={(agent?.version ?? 0) > 1} state={state} results={results} onOpen={setPicked} /> : (
             <Sheet as="section" aria-label="Result" className={s.pending}>
               <h1>{caption.title}</h1>
               {resultsError ? <Notice tone="warn" action={<Button kind="quiet" onClick={retryResults}>Try again</Button>}>{sentence(resultsError)}</Notice> : <p>Fetching the details…</p>}

@@ -1,5 +1,5 @@
 .page { min-height: 100%; display: flex; flex-direction: column; position: relative; isolation: isolate; }
-.dark { color: var(--cream); }
+.dark { color: var(--cream); background: var(--deep); }
 .sea { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; background: var(--cream); animation: rise 1s var(--glide); }
 .dark .sea { background: var(--deep); }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px var(--gutter); min-height: 72px; }

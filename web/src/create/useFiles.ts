@@ -13,7 +13,7 @@ export interface Item {
   problem?: string
   file?: File
 }
-const PROBLEMS: Record<Exclude<SourceFile['status'], 'ok'>, string> = {
+export const PROBLEMS: Record<Exclude<SourceFile['status'], 'ok'>, string> = {
   empty: 'No text in it, only pictures. Skipped.', error: 'This file is damaged or locked. Skipped.', unsupported: 'This kind of file can’t be used',
 }
 const mb = (bytes: number) => `${Math.round(bytes / 2 ** 20)} MB`
@@ -32,6 +32,11 @@ export function useFiles(limits: Me['limits'] | undefined, ready: boolean, agent
 
   const restore = useCallback((files: SourceFile[]) => {
     update((all) => [...files.map((f): Item => ({ key: `f${next++}`, name: f.name, size: f.size, state: 'ready', characters: f.characters })), ...all])
+  }, [update])
+
+  /** Take the server's list as it is now, keeping what is still on its way. */
+  const reset = useCallback((files: SourceFile[]) => {
+    update((all) => [...files.map((f) => all.find((i) => i.state === 'ready' && i.name === f.name) ?? { key: `f${next++}`, name: f.name, size: f.size, state: 'ready' as const, characters: f.characters }), ...all.filter((i) => i.state !== 'ready')])
   }, [update])
 
   const add = useCallback((files: Iterable<File>) => {
@@ -87,5 +92,5 @@ export function useFiles(limits: Me['limits'] | undefined, ready: boolean, agent
     update((all) => all.map((i) => (i.state !== 'ready' ? i : i.file ? { ...i, state: 'waiting' } : { ...i, state: 'refused', problem: 'Add this file again' })))
   }, [update])
 
-  return { items, add, remove, restore, resend, retry: (item: Item) => patch(item.key, { state: 'waiting' }) }
+  return { items, add, remove, restore, reset, resend, retry: (item: Item) => patch(item.key, { state: 'waiting' }) }
 }

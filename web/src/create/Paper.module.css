@@ -11,3 +11,9 @@
 .remove { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center; z-index: 1; }
 @keyframes land { from { translate: 0 -40px; opacity: 0; } }
 @keyframes drift { to { background-position: 384px 0; } }
+.add { width: 164px; min-height: 200px; display: grid; }
+.add label { display: grid; place-content: center; text-align: center; padding: 16px; border: 3px dashed var(--navy); border-radius: 16px; font-weight: 600; font-size: 15px; background: rgb(247 233 198 / 0.7); transition: transform 0.4s var(--spring), background 0.2s; cursor: pointer; }
+.add label:hover { transform: scale(1.05) rotate(1deg); background: var(--lime); }
+.add label:focus-within { outline: 3px solid var(--lime); outline-offset: 2px; box-shadow: 0 0 0 6px var(--navy); }
+.add span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.over label { transform: scale(1.05) rotate(1deg); background: var(--lime) !important; }

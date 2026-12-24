@@ -2,15 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A working web app in `web/` where someone describes an agent, adds files, answers questions, reviews topics and watches a build reach its result, running on a stand-in API fed by the recorded demos.
+**Goal:** A working web app in `web/` where someone describes an agent, adds files, answers questions, reviews topics and watches a build reach its result, connected to the real API, with a stand-in fed by the recorded demos for tests and trying things out.
 
-**Architecture:** Screens talk only to an `Api` interface. `DemoApi` implements it from recorded data now; an HTTP version replaces it when the backend exists. Build events go through one pure reducer, and both the page text and the 3D scene draw from the resulting state, so nothing can show progress that wasn't reported. The 3D scene is a separately loaded module.
+**Architecture:** Screens talk only to an `Api` interface. `HttpApi` implements it against `/api/v1` (`docs/API.md`); `DemoApi` implements it from recorded data for tests and offline use. Build events go through one pure reducer, and both the page text and the 3D scene draw from the resulting state, so nothing can show progress that wasn't reported. The 3D scene is a separately loaded module.
 
 **Tech Stack:** React 19.3, TypeScript 7.1, Vite 8.4, React Router 8.5, Three.js 0.188, Vitest 5.1 with Testing Library, Playwright (the preinstalled version). Plain CSS modules.
 
 **Spec:** docs/superpowers/specs/2026-12-24-interface-design.md. Visual references: `docs/design/prototype.html`, `docs/design/screens.html`.
 
-**Later plans:** Part 2, the agent's own screens. Part 3, sharing and accounts. Part 4, home, opening, page transitions and device speed. Part 5, the real API.
+**Later plans:** Part 2, the agent's own screens. Part 3, sharing and accounts. Part 4, home, opening, page transitions and device speed. Each connects to the API as its parts land there.
 
 ## Global Constraints
 - Work on `claude/frontend`, in `web/` only. Never edit `src/anchorty/`, `app.py` or `frontend/`.
@@ -40,7 +40,7 @@ web/
   src/main.tsx  src/routes.tsx
   src/look/       tokens.css  base.css  felt.ts
   src/ui/         Button  Sheet  Field  Rope  Verdict  Page  Notice  Cursor
-  src/api/        types.ts  context.tsx  demo/DemoApi.ts  demo/scenarios.ts
+  src/api/        types.ts  context.tsx  http/HttpApi.ts  demo/DemoApi.ts  demo/scenarios.ts
   src/create/     Describe  Questions  Review  draftStore.ts
   src/build/      buildState.ts  useBuild.ts  captions.ts  BuildPage  QuestionCard
   src/scene/      Scene.ts  shaders.ts  felt3d.ts  SceneView.tsx  layout.ts
@@ -59,53 +59,59 @@ web/
 - [ ] Port the fibre generator from `feltTile()` in the prototype into `felt.ts`; write `tokens.css` and `base.css` (selection, focus ring, reduced motion, scrollbars)
 - [ ] `npm test && npm run typecheck && npm run build` pass; commit
 
-### Task 2: API contract and stand-in
-**Files:** Create `src/api/types.ts`, `src/api/context.tsx`, `src/api/demo/*`, `scripts/make-demo.mjs`. Test: `src/api/demo/DemoApi.test.ts`
+### Task 2: API types, real client and stand-in
+**Files:** Create `src/api/types.ts`, `src/api/context.tsx`, `src/api/http/HttpApi.ts`, `src/api/demo/*`, `scripts/make-demo.mjs`. Test: beside each client
 
-**Produces:** the contract every screen uses, and the proposal for the backend session:
+**Consumes:** `docs/API.md`; exact shapes in `src/anchorty/server/views.py` and `files.py`. Field names stay as the API sends them.
+
+**Produces:**
 ```ts
-type FileStatus = 'uploading'|'ready'|'no_text'|'too_large'|'wrong_type'|'failed'
-interface SourceFile { id:string; name:string; kind:string; status:FileStatus; characters?:number }
-interface Question { id:string; question:string; why:string; assumption:string }
-interface Topic { id:string; name:string; status:'supported'|'partial'|'unsupported'; quote?:string; source?:string; missing?:string }
-interface Review { agentName:string; answer:Topic[]; decline:string[] }
-type Stage = 'read'|'check'|'draft'|'test'|'repair'|'attack'|'report'
+type Stage = 'collecting'|'reading'|'questions'|'checking'|'review'|'building'|'ready'|'paused'|'stopped'|'failed'
+type Phase = 'reading'|'checking'|'drafting'|'comparing_files'|'writing_tests'|'testing'|'repairing'|'attacking'|'finishing'
 type Verdict = 'untested'|'testing'|'ready'|'ready_with_caveats'|'not_ready'|'not_built'
-interface TestQuestion { id:string; type:'answerable'|'edge'|'out_of_scope'; question:string }
-interface Outcome { id:string; version:number; passed:boolean; answer:string; quote?:string; source?:string; reason?:string }
-interface Halt { kind:'allowance'|'budget'|'providers'; retryAt?:string }
-interface Result { verdict:Verdict; version:number; score:number; passed:number; total:number; blocking:string[]; caveats:string[] }
-type BuildEvent = { seq:number } & (
-  | { type:'stage'; stage:Stage }
-  | { type:'draft_ready' }
-  | { type:'conflict'; key:string; subject:string; sides:{ value:string; source:string }[] }
-  | { type:'questions'; questions:TestQuestion[] }
-  | { type:'outcome'; outcome:Outcome }
-  | { type:'version'; version:number; kept:boolean; score:number; passed:number }
-  | { type:'attack'; id:string; question:string; held:boolean }
-  | { type:'paused'; halt:Halt } | { type:'resumed' }
-  | { type:'done'; result:Result } | { type:'failed'; code:string })
-interface BuildSnapshot { agentId:string; agentName:string; queuedAhead?:number; events:BuildEvent[] }
+type Provider = 'groq'|'gemini'|'openai'|'openrouter'
+interface Reason { code:string; retry_at?:string|null }
+interface SourceFile { name:string; size:number; status:'ok'|'empty'|'error'|'unsupported'; characters:number; kept:boolean }
+interface Question { id:string; question:string; why:string; default:string }
+interface Topic { topic:string; status:'can_answer'|'partly'|'cannot_answer'|'unchecked'; missing:string; quotes:{source:string;quote:string}[] }
+interface Review { name:string; purpose:string; audience:string; tone:string; answers:Topic[]; declines:string[]; assumptions:string[] }
+interface Asked { case_id:string; question:string; passed:boolean }
+interface Progress { phase:Phase|null; draft_ready:boolean; questions:{done:number;total:number;results:Asked[]}|null; scores:number[]; last_event_id:number }
+interface Agent { id:string; name:string|null; brief:string; stage:Stage; reason:Reason|null; verdict:Verdict; score:number|null; progress:Progress }
+type BuildEvent = { id:number } & (
+  | { type:'status'; stage:Stage; reason:Reason|null } | { type:'phase'; phase:Phase } | { type:'draft_ready' }
+  | { type:'conflicts_found'; conflicts:string[] }
+  | ({ type:'question'; done:number; total:number } & Asked) | { type:'score'; score:number; pass_rate:number }
+  | { type:'repair'; score:number; previous_score:number; kept:boolean; fixed:unknown; broke:unknown }
+  | { type:'attack'; kind:string; question:string; held:boolean } | { type:'done'; score:number; readiness:Verdict; complete:boolean })
 interface Api {
-  createDraft(description:string): Promise<{ id:string }>
-  addFile(draftId:string, file:File): Promise<SourceFile>
-  removeFile(draftId:string, fileId:string): Promise<void>
-  questions(draftId:string): Promise<Question[]>
-  answer(draftId:string, answers:Record<string,string|null>): Promise<void>   // null means skipped
-  review(draftId:string): Promise<Review>
-  approve(draftId:string, review:Review): Promise<{ agentId:string }>
-  buildUnattended(draftId:string): Promise<{ agentId:string }>
-  snapshot(agentId:string): Promise<BuildSnapshot>
-  follow(agentId:string, afterSeq:number, on:{ event(e:BuildEvent):void; lost():void }): () => void
-  resume(agentId:string): Promise<void>
+  me(): Promise<Me>                              // shape from GET /me
+  saveKey(provider:Provider, key:string): Promise<void>
+  create(brief:string, pay_with:Provider|'free', unattended:boolean): Promise<Agent>
+  agent(id:string): Promise<Agent>
+  addFile(id:string, file:File): Promise<SourceFile>
+  files(id:string): Promise<SourceFile[]>
+  removeFile(id:string, name:string): Promise<void>
+  start(id:string): Promise<void>
+  questions(id:string): Promise<Question[]>
+  answer(id:string, answers:Record<string,string>): Promise<void>   // skipped questions are left out
+  review(id:string): Promise<Review>
+  saveReview(id:string, change:Partial<Omit<Review,'answers'>> & { answers?:string[] }): Promise<void>
+  build(id:string): Promise<void>
+  resume(id:string): Promise<void>
+  results(id:string): Promise<Results>           // shape from views.results
+  conflicts(id:string): Promise<Conflict[]>      // shape from GET /conflicts
+  follow(id:string, after:number, on:{ event(e:BuildEvent):void; online(yes:boolean):void; gone():void }): () => void
 }
-class ApiError extends Error { code:string }
+class ApiError extends Error { code:string; details:Record<string,unknown> }
 ```
-`DemoApi(scenario: Scenario, speed?: number)`; `Scenario = 'hr'|'procurement'|'queued'|'paused'|'budget'|'failed'|'offline'`; `useApi(): Api`. In development `?scenario=` and `?speed=` choose them.
+`DemoApi(scenario: Scenario, speed?: number)`; `Scenario = 'hr'|'procurement'|'paused'|'budget'|'failed'|'offline'`; `useApi(): Api`. The app uses `HttpApi` unless `?scenario=` is given in development.
 
-- [ ] Failing tests: the `hr` stream has 24 questions; version 1 passes 18, version 2 passes 19 and is kept, version 3 passes 18 and has `kept:false`; 6 attacks arrive and 4 held; `done.result` is `{verdict:'not_ready', version:2, score:0.825, passed:19, total:24}`; `seq` rises by one each time; `follow(id, 10, …)` starts at 11; the `paused` scenario stops after 13 outcomes and continues after `resume`; `offline` calls `lost()` once and then resumes
-- [ ] Write `make-demo.mjs`, which turns both demos' artifacts into `BuildEvent[]`, questions and reviews. The HR intake asked no questions, so the `hr` scenario returns `[]`
-- [ ] Implement `DemoApi`; tests pass; commit
+- [ ] Check the assumed request body of `PUT /review` and the shapes of `Me`, `Results` and `Conflict` against `app.py`, and correct the types above where they differ
+- [ ] Failing `HttpApi` tests with a fake `fetch`: an error body becomes `ApiError` with its `code`; a network failure becomes code `offline`; file names are URL-encoded; `follow` opens `events?after=N`, reports `online(false)` on error and `online(true)` on reopening, and calls `gone()` for the `gone` message
+- [ ] Failing `DemoApi` tests: the `hr` run has 24 questions, passing 18, 19, then 18; the first repair is kept and the second isn't; it ends `not_ready` at 0.825; 6 attacks arrive and 4 held; ids always rise; `follow(id, n)` sends only ids above `n`; `paused` stops after 13 questions and continues after `resume`; `offline` drops and returns
+- [ ] Write `make-demo.mjs` from the demos' artifacts. The HR intake asked no questions, so `hr` skips that stage
+- [ ] Implement both; add a Vite proxy for `/api` to port 8000; tests pass; commit
 
 ### Task 3: Interface pieces
 **Files:** Create `src/ui/*`. Test: one file beside each component
@@ -119,19 +125,19 @@ class ApiError extends Error { code:string }
 ### Task 4: Describe and add files
 **Files:** Create `src/create/Describe.tsx`, `src/create/draftStore.ts`. Test: `src/create/Describe.test.tsx`
 
-**Consumes:** `Api.createDraft/addFile/removeFile/buildUnattended`. **Produces:** `loadDraft()`, `saveDraft(patch)` holding `{ id?, description, files, answers }` in session storage; route `/new`
+**Consumes:** `Api.me/saveKey/create/addFile/removeFile/start`. **Produces:** `loadDraft()`, `saveDraft(patch)` holding `{ id?, description, answers }` in session storage (never a key); route `/new`. The agent is created when the first file is added or the page is submitted
 
-- [ ] Failing tests: "Read my files" is available only with a description and one ready file; a `no_text` file shows "No text in it, only pictures. Skipped."; with only unreadable files the page says "None of these files can be read. Add one with text in it."; a 26 MB file shows "Over 25 MB" without being uploaded; a 21st file is refused with "20 files is the most"; more than 100 MB in total is refused with "100 MB in total is the most"; after a remount the description and files are still there; if one upload fails, its sheet offers "Try again" and the others are unaffected
-- [ ] Implement with drag and drop plus a normal file button. Accept `.pdf .docx .xlsx .pptx .csv .txt .md`
+- [ ] Failing tests: "Read my files" is available only with a description and one ready file; an `empty` file shows "No text in it, only pictures. Skipped."; with only unreadable files the page says "None of these files can be read. Add one with text in it."; a 26 MB file shows "Over 25 MB" without being uploaded; a 21st file is refused with "20 files is the most"; more than 100 MB in total is refused with "100 MB in total is the most"; after a remount the description and files are still there; with no saved key, the page asks for one before starting and clears the field after saving; the free build is offered only when `me()` says it's available; if one upload fails, its sheet offers "Try again" and the others are unaffected
+- [ ] Implement with drag and drop plus a normal file button. File sizes, counts and types come from `me().limits`, never from constants; the numbers in the tests above are its defaults. A description needs 10 to 4000 characters
 - [ ] Tests pass; commit
 
 ### Task 5: Questions and review
 **Files:** Create `src/create/Questions.tsx`, `src/create/Review.tsx`. Tests beside each
 
-**Produces:** routes `/new/:id/questions`, `/new/:id/review`; approving goes to `/agents/:agentId/build`
+**Produces:** routes `/new/:id/questions`, `/new/:id/review`; approving goes to `/agents/:id/build`
 
-- [ ] Failing tests for Questions: shows "Question 2 of 3"; skipping sends `null` and the assumption is visible beforehand; going back keeps the earlier answer; an empty list goes straight to review
-- [ ] Failing tests for Review: topics land in "It can answer", "Only partly" and "It will decline"; a supported topic shows its quote and source; topics can be renamed, removed and moved to decline; removing the last answerable topic disables "Build this agent" with "Keep at least one thing it can answer"; the approved `Review` holds the edits
+- [ ] Failing tests for Questions: shows "Question 2 of 3"; a skipped question is left out of the answers and its `default` is visible beforehand; going back keeps the earlier answer; while `stage` is `reading` or `checking` a plain waiting screen shows; the page follows the agent's stage, so opening the wrong address goes to the right one
+- [ ] Failing tests for Review: topics land in "It can answer", "Only partly" and "It will decline"; a `can_answer` topic shows its quote and source; after adding a topic the page waits for `checking` to finish and shows its new status; topics can be renamed, removed and moved to decline; removing the last answerable topic disables "Build this agent" with "Keep at least one thing it can answer"; edits are saved before `build` is called
 - [ ] Implement; tests pass; commit
 
 ### Task 6: Build state
@@ -139,15 +145,17 @@ class ApiError extends Error { code:string }
 
 **Produces:**
 ```ts
-interface FishState { id:string; question:string; type:TestQuestion['type']; state:'waiting'|'passed'|'failed'; outcome?:Outcome; changed?:boolean }
-interface BuildState { seq:number; stage:Stage; progress:number; draftReady:boolean; conflicts:{key:string;subject:string;sides:{value:string;source:string}[]}[];
-  fish:FishState[]; version:number; keptVersion:number; status:'queued'|'running'|'paused'|'failed'|'done'; halt?:Halt; result?:Result; failure?:string }
-const emptyBuild: BuildState
+interface FishState { key:string; question?:string; state:'waiting'|'passed'|'failed' }   // key is the case_id once asked
+interface BuildState { lastId:number; stage:Stage; reason:Reason|null; phase:Phase|null; progress:number; draftReady:boolean; conflicts:string[];
+  round:number; asked:Asked[]; total:number; kept:Asked[]; keptScore:number|null; lastRepair?:{kept:boolean;score:number}; attacks:{question:string;held:boolean}[];
+  verdict:Verdict; score:number|null }
+function fromAgent(a:Agent): BuildState
 function reduceBuild(s:BuildState, e:BuildEvent): BuildState
-function useBuild(agentId:string): { state:BuildState; agentName:string; online:boolean; arrived:'live'|'midway'|'finished'; resume():void }
+function fish(s:BuildState): FishState[]        // always `total` long
+function useBuild(id:string): { state:BuildState; name:string|null; online:boolean; gone:boolean; arrived:'live'|'midway'|'finished'; results?:Results; resume():void }
 ```
-- [ ] Failing tests: replaying the `hr` events gives 19 passed and `keptVersion` 2; after a version with `kept:false` the fish return to the kept version's outcomes; an event with `seq <= s.seq` returns the same object; `progress` never falls and reaches 1 only on `done`; pausing keeps progress and fish; `useBuild` applies the snapshot at once, then follows from its last `seq`, and stops following on unmount
-- [ ] Implement. Progress: read 0 to .1, check to .2, draft to .35, test to .7 by share of questions answered, repair to .85, attack to .95, report below 1
+- [ ] Failing tests: the `hr` events end with 19 of 24 in `kept`; a `question` whose `done` doesn't increase starts a new round; a repair that isn't kept restores the earlier round's fish; an event with `id <= s.lastId` returns the same object; repeated `phase` and `question` events after an interruption change no totals; `progress` never falls and reaches 1 only on `done`; pausing keeps progress and fish; `useBuild` starts from `GET /agents/{id}`, follows from `last_event_id`, fetches results after `done`, and stops following on unmount
+- [ ] Implement. Progress: reading to .1, checking to .2, drafting to .35, comparing and writing tests to .45, testing to .7 by share answered, repairing to .85, attacking to .95, finishing below 1
 - [ ] Tests pass; commit
 
 ### Task 7: The 3D scene
@@ -169,20 +177,21 @@ function fishSize(count:number, width:number): number
 ### Task 8: Live build page
 **Files:** Create `src/build/BuildPage.tsx`, `captions.ts`, `QuestionCard.tsx`. Tests beside each
 
-**Produces:** route `/agents/:agentId/build`; `captionFor(s:BuildState): { title:string; body:string }`
+**Produces:** route `/agents/:id/build`; `captionFor(s:BuildState): { title:string; body:string }`
 
 - [ ] Failing caption tests: conflict gives "Two files disagree"; testing gives "Now it gets tested"; a discarded version gives "That repair made it worse"; `not_ready` gives "Not ready yet"
-- [ ] Failing page tests, one per state: queued says "2 builds ahead of yours"; an allowance pause says the finished answers are saved, shows the time only if `retryAt` exists, and offers "Try again now"; a budget stop says which steps didn't run; failed offers "Build it again"; `online:false` shows "Connection lost. Your build is still running." while keeping the last state; "Chat with the draft" appears only once `draftReady`
+- [ ] Failing page tests, one per state: building with no phase yet says it's waiting to start; `allowance_used_up` says the finished answers are saved, shows the time only if `retry_at` exists, and offers "Try again now"; `token_budget_spent`, `key_refused`, `key_missing`, `too_little_material`, `no_readable_files`, `stopped_by_user` and an unknown code each give a sentence and one next step; `online:false` shows "Connection lost. Your build is still running." while keeping the last state; "Chat with the draft" appears only once `draftReady`
 - [ ] Failing tests: arriving midway calls `scene.jump()` and shows the current totals on first render; totals read "19 of 24" from data, never a constant; "Skip the animation" calls `jump()` and never changes the reported progress
-- [ ] Failing tests: a plain list of all questions is reachable by keyboard and opens the same `QuestionCard` as a fish; the card closes with Escape and returns focus; a 400-character question and an 80-character agent name wrap without sideways scrolling at 360px
+- [ ] Failing tests: while the build runs a card shows the question and whether it passed, and the answer, quote and reason once results exist; a plain list of all questions is reachable by keyboard and opens the same `QuestionCard` as a fish; the card closes with Escape and returns focus; a 400-character question and an 80-character agent name wrap without sideways scrolling at 360px
 - [ ] Implement. New captions are announced politely to screen readers, and single outcomes are not. Chat and results links lead to a plain "Coming next" page until Part 2
 - [ ] Tests pass; commit
 
 ### Task 9: The whole journey
-**Files:** Create `e2e/journey.spec.ts`, `web/README.md`; modify `src/routes.tsx` (`/` goes to `/new` until Part 4)
+**Files:** Create `e2e/journey.spec.ts`, `e2e/server.spec.ts`, `web/README.md`; modify `src/routes.tsx` (`/` goes to `/new` until Part 4)
 
 - [ ] Playwright, at 1280×800 and 390×800, on the `procurement` scenario: describe, upload, answer one question, skip one, review, build, result "Ready, with caveats", 23 of 24
 - [ ] The same journey by keyboard only, and again with reduced motion
+- [ ] One run against the real server with its offline simulator (`tests/simulator.py`, started the way `tests/server/` does): describe, upload the HR files, build, reach a result, then reload halfway through a second build
 - [ ] The build output for `/new` contains no Three.js: check that the entry chunk's import graph excludes the scene chunk
 - [ ] Look at every scenario at both sizes beside `screens.html` and fix what differs. Run the accessibility checks from axe with no serious findings
-- [ ] `web/README.md`: how to run it, the scenarios, and how to swap in the real API. Commit
+- [ ] `web/README.md`: how to run it with the real server, and the scenarios. Commit

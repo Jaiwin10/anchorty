@@ -82,6 +82,7 @@ type BuildEvent = { seq:number } & (
   | { type:'questions'; questions:TestQuestion[] }
   | { type:'outcome'; outcome:Outcome }
   | { type:'version'; version:number; kept:boolean; score:number; passed:number }
+  | { type:'attack'; id:string; question:string; held:boolean }
   | { type:'paused'; halt:Halt } | { type:'resumed' }
   | { type:'done'; result:Result } | { type:'failed'; code:string })
 interface BuildSnapshot { agentId:string; agentName:string; queuedAhead?:number; events:BuildEvent[] }
@@ -102,7 +103,7 @@ class ApiError extends Error { code:string }
 ```
 `DemoApi(scenario: Scenario, speed?: number)`; `Scenario = 'hr'|'procurement'|'queued'|'paused'|'budget'|'failed'|'offline'`; `useApi(): Api`. In development `?scenario=` and `?speed=` choose them.
 
-- [ ] Failing tests: the `hr` stream has 24 questions; version 1 passes 18, version 2 passes 19 and is kept, version 3 passes 18 and has `kept:false`; `done.result` is `{verdict:'not_ready', version:2, score:0.825, passed:19, total:24}`; `seq` rises by one each time; `follow(id, 10, …)` starts at 11; the `paused` scenario stops after 13 outcomes and continues after `resume`; `offline` calls `lost()` once and then resumes
+- [ ] Failing tests: the `hr` stream has 24 questions; version 1 passes 18, version 2 passes 19 and is kept, version 3 passes 18 and has `kept:false`; 6 attacks arrive and 4 held; `done.result` is `{verdict:'not_ready', version:2, score:0.825, passed:19, total:24}`; `seq` rises by one each time; `follow(id, 10, …)` starts at 11; the `paused` scenario stops after 13 outcomes and continues after `resume`; `offline` calls `lost()` once and then resumes
 - [ ] Write `make-demo.mjs`, which turns both demos' artifacts into `BuildEvent[]`, questions and reviews. The HR intake asked no questions, so the `hr` scenario returns `[]`
 - [ ] Implement `DemoApi`; tests pass; commit
 

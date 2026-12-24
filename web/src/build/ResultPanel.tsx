@@ -1,12 +1,12 @@
-import type { Results, TestedQuestion } from '../api/types'
+import type { Results } from '../api/types'
 import { GuestNote } from '../ui/GuestNote'
 import { ButtonLink } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
 import { captionFor } from './captions'
 import type { BuildState } from './buildState'
 import s from './ResultPanel.module.css'
+import { TypeBars } from './TypeBars'
 
-export const TYPES: Record<TestedQuestion['type'], string> = { answers: 'Answers found in the files', tricky: 'Tricky or misleading questions', declines: 'Questions it should decline' }
 const count = (n: number, one: string, many: string) => (n === 1 ? one : many.replace('#', String(n)))
 
 /** What a person should know first, built only from the numbers in the results. */
@@ -27,18 +27,7 @@ export function ResultPanel({ id, state, results, retested = false, onOpen }: { 
       <h1>{captionFor(state).title}</h1>
       <p>{summary(results)}</p>
       {!results.independent_judge && <p className={s.note}>It was judged by an AI from its own family, which can be lenient.</p>}
-      <div className={s.types}>
-        {(Object.keys(TYPES) as TestedQuestion['type'][]).map((type) => {
-          const t = results.by_type[type]
-          if (!t) return null
-          return (
-            <div key={type}>
-              <span>{TYPES[type]}</span><b>{t.passed} of {t.total}</b>
-              <i aria-hidden="true">{Array.from({ length: t.total }, (_, i) => <u key={i} className={i < t.passed ? '' : s.miss} />)}</i>
-            </div>
-          )
-        })}
-      </div>
+      <TypeBars types={results.by_type} />
       <div className={s.row}><ButtonLink to={`/agents/${id}/chat`}>Chat with it</ButtonLink><ButtonLink kind="quiet" to={`/agents/${id}/results`}>See everything</ButtonLink>{retested ? <ButtonLink kind="quiet" to={`/agents/${id}/files`}>See what changed</ButtonLink> : <ButtonLink kind="quiet" to="/new">Build another</ButtonLink>}</div>
       <GuestNote className={s.note} />
       <h2>Every question, failures first</h2>

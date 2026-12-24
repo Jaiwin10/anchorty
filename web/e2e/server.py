@@ -10,10 +10,12 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from urllib.parse import parse_qs
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 
+import httpx  # noqa: E402
 import uvicorn  # noqa: E402
 from cryptography.fernet import Fernet  # noqa: E402
 from hosted import SimClients  # noqa: E402
@@ -44,13 +46,21 @@ class SlowClients(SimClients):
         self.fake.chat = slowly
 
 
+def google(req: httpx.Request) -> httpx.Response:
+    """Google's side of signing in. The code says who it is; the browser test plays the page where a person picks an account."""
+    if req.url.host == "oauth2.googleapis.com":
+        return httpx.Response(200, json={"access_token": parse_qs(req.content.decode())["code"][0]})
+    who = req.headers["authorization"].removeprefix("Bearer ")
+    return httpx.Response(200, json={"sub": f"sub-{who}", "email": f"{who}@example.com", "name": who.title()})
+
+
 if __name__ == "__main__":
     data = Path(tempfile.mkdtemp(prefix="anchorty-e2e-"))
     settings = Settings(data_dir=data, embedder="hashing", vector_backend="numpy", min_eval_cases=20, run_token_budget=5_000_000, llm_cache=False,
                         default_chunk_size=400, default_chunk_overlap=60)
     store = Store(settings.db_path)
-    config = ServerSettings(secret_key=SecretStr(Fernet.generate_key().decode()))
+    config = ServerSettings(public_url=f"http://localhost:{PORT}", secret_key=SecretStr(Fernet.generate_key().decode()), google_client_id="test", google_client_secret=SecretStr("test"))
     db = ServerDB(store, config.secret_key.get_secret_value())
     service = Service(config, settings, store, db, SlowClients(settings, db))
     threading.Thread(target=Worker(service, poll_s=0.1).run, daemon=True).start()
-    uvicorn.run(create_app(service), host="127.0.0.1", port=PORT, log_level="warning")
+    uvicorn.run(create_app(service, google_transport=httpx.MockTransport(google)), host="127.0.0.1", port=PORT, log_level="warning")

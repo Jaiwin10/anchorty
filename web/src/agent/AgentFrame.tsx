@@ -6,6 +6,7 @@ import type { Agent, Me, Provider } from '../api/types'
 import { useAgent } from '../api/useAgent'
 import { KeyForm, PROVIDERS, usableKey } from '../create/PayWith'
 import { addressOf } from '../create/Step'
+import { octopusOf } from '../helpers/octopus'
 import { Button, ButtonLink } from '../ui/Button'
 import { Confirm } from '../ui/Confirm'
 import { GuestNote } from '../ui/GuestNote'
@@ -17,7 +18,7 @@ import s from './AgentFrame.module.css'
 import type { AgentScreen } from './useAgentScreen'
 
 const SCREENS: Record<string, { label: string; water: Water }> = {
-  chat: { label: 'Chat', water: 'deep' }, results: { label: 'Results', water: 'deeper' }, files: { label: 'Files', water: 'deeper' }, versions: { label: 'Versions', water: 'deeper' }, conflicts: { label: 'Conflicts', water: 'deep' },
+  chat: { label: 'Chat', water: 'deep' }, results: { label: 'Results', water: 'deeper' }, files: { label: 'Files', water: 'deeper' }, versions: { label: 'Versions', water: 'deeper' }, share: { label: 'Share', water: 'deeper' }, conflicts: { label: 'Conflicts', water: 'deep' },
 }
 
 /** Everything around an agent's screens: where you are, who it is, how far it can be trusted. */
@@ -45,10 +46,10 @@ export function AgentFrame() {
   return (
     <Page water={at.label === 'Results' && ready ? 'floor' : at.water} title={`${name}: ${at.label.toLowerCase()}`} framed>
       <div className={s.frame}>
-        <RopeNav label="This agent" knots={[{ to: 'chat', label: 'Chat' }, { to: 'results', label: 'Results', later }, { to: 'files', label: 'Files' }, ...(agent.example ? [] : [{ to: 'versions', label: 'Versions', later }])]} />
+        <RopeNav label="This agent" knots={[{ to: 'chat', label: 'Chat' }, { to: 'results', label: 'Results', later }, { to: 'files', label: 'Files' }, ...(agent.example ? [] : [{ to: 'versions', label: 'Versions', later }, { to: 'share', label: 'Share', later }])]} />
         <main className={s.main}>
           <div className={s.who}>
-            <img src="/art/octo-cream.webp" alt="" width="62" />
+            <img src={octopusOf(id)} alt="" width="62" />
             <p className={s.name}>{name}</p>
             <VerdictTag verdict={agent.verdict} />
           </div>

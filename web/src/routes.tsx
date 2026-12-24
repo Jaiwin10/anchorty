@@ -7,8 +7,13 @@ import { Chat } from './agent/Chat'
 import { Conflicts } from './agent/Conflicts'
 import { FilesPage } from './agent/FilesPage'
 import { ResultsPage } from './agent/ResultsPage'
+import { SharePage } from './agent/Share'
 import { Versions } from './agent/Versions'
+import { Account } from './account/Account'
+import { Helpers } from './helpers/Helpers'
 import { Home } from './home/Home'
+import { ProofPage } from './public/ProofPage'
+import { PublicChat } from './public/PublicChat'
 import { Missing, Root } from './Root'
 
 export const routes: RouteObject[] = [
@@ -16,6 +21,8 @@ export const routes: RouteObject[] = [
     element: <Root />,
     children: [
       { path: '/', element: <Home /> },
+      { path: '/agents', element: <Helpers /> },
+      { path: '/account', element: <Account /> },
       { path: '/new', element: <Describe /> },
       { path: '/new/:id/questions', element: <Step /> },
       { path: '/new/:id/review', element: <Step /> },
@@ -29,9 +36,12 @@ export const routes: RouteObject[] = [
           { path: 'results', element: <ResultsPage /> },
           { path: 'files', element: <FilesPage /> },
           { path: 'versions', element: <Versions /> },
+          { path: 'share', element: <SharePage /> },
           { path: 'conflicts/:key', element: <Conflicts /> },
         ],
       },
+      { path: '/p/:slug', element: <ProofPage /> },
+      { path: '/a/:slug', element: <PublicChat /> },
       { path: '*', element: <Missing /> },
     ],
   },

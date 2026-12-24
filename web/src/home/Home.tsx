@@ -3,6 +3,7 @@ import { clearDraft, loadDraft, saveDraft } from '../create/draftStore'
 import { useKept } from '../create/useKept'
 import { ButtonLink } from '../ui/Button'
 import { useTitle } from '../ui/Page'
+import { Who } from '../ui/Who'
 import { Carousel } from './Carousel'
 import { Examples } from './Examples'
 import s from './Home.module.css'
@@ -29,7 +30,7 @@ export function Home() {
     <div className={s.home}>
       <header className={s.top}>
         <span ref={brand} className={s.brand}>anchorty</span>
-        <span ref={link}><ButtonLink kind="quiet" to="/new" onClick={begin}>Build an agent</ButtonLink></span>
+        <span ref={link} className={s.links}><span className={s.build}><ButtonLink kind="quiet" to="/new" onClick={begin}>Build an agent</ButtonLink></span><Who /></span>
       </header>
       <main>
         <Opening idea={idea} onIdea={setIdea} onBegin={begin} keepClear={[brand, link]} />

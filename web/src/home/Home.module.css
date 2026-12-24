@@ -1,6 +1,8 @@
 .home { position: relative; overflow: clip; background: var(--deep); }
 .top { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 14px var(--gutter); min-height: 72px; color: var(--navy); }
 .brand { font: 400 26px/1.1 var(--display); }
+.links { display: flex; gap: 22px; align-items: center; }
+@media (max-width: 660px) { .build { display: none; } } /* the form is right below */
 .water { position: relative; isolation: isolate; margin-top: -60px; padding: 150px var(--gutter) 170px; color: var(--cream); }
 .water > h2, .words h2 { font: 400 clamp(40px, 6.2vw, 92px)/0.98 var(--display); max-width: 10.5em; margin-bottom: clamp(36px, 5vw, 64px); text-wrap: balance; }
 .words h2 { margin-bottom: 18px; }

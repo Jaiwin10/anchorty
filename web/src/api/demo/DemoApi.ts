@@ -1,4 +1,4 @@
-import { ApiError, type Agent, type Api, type Asked, type BuildEvent, type Changes, type ChatMessage, type Conflict, type Correction, type Follower, type Me, type NewCorrection, type PayWith, type Provider, type Question, type Reason, type Reply, type Results, type Review, type ReviewChange, type Ruling, type SourceFile, type Stage, type Verdict, type Version } from '../types'
+import { ApiError, type Agent, type AgentCard, type Api, type Asked, type BuildEvent, type Changes, type ChatMessage, type Conflict, type Correction, type Follower, type Me, type NewCorrection, type PayWith, type ProgramKey, type Proof, type Provider, type PublicReply, type Question, type Reason, type Reply, type Results, type Review, type ReviewChange, type Ruling, type Share, type ShareChange, type SourceFile, type Stage, type Verdict, type Version } from '../types'
 
 /** What happens in the build. All but `procurement` use the HR demo. */
 export const SCENARIOS = ['hr', 'procurement', 'nokey', 'queued', 'paused', 'budget', 'failed', 'offline'] as const
@@ -30,6 +30,8 @@ interface Saved {
   rulings: Record<string, { at: number; ruling: Conflict['ruling'] }>
   corrections: (Omit<Correction, 'status'> & { at: number })[]
   filesChangedAt: number
+  share?: Share
+  programKeys?: ProgramKey[]
   /** The version chosen by going back, valid until another build finishes. */
   picked?: { finished: number; version: number }
 }
@@ -136,9 +138,17 @@ export class DemoApi implements Api {
     return raw ? (JSON.parse(raw) as Me['keys']) : this.scenario === 'nokey' ? [] : [{ provider: 'groq', last4: '4f2a', status: 'working' }]
   }
   me = async (): Promise<Me> => ({
-    user: { kind: 'guest', name: null, email: null, work_deleted_at: Date.now() / 1000 + 86400 },
-    keys: this.keys(), free_build: 'off', providers: ['groq', 'gemini', 'openai', 'openrouter'], sign_in: { google: false }, limits: LIMITS,
+    user: sessionStorage.getItem('demo-user') ? { kind: 'google', name: 'Demo', email: 'you@example.com', work_deleted_at: null } : { kind: 'guest', name: null, email: null, work_deleted_at: Date.now() / 1000 + 86400 },
+    keys: this.keys(), free_build: 'off', providers: ['groq', 'gemini', 'openai', 'openrouter'], sign_in: { google: true }, limits: LIMITS,
   })
+  signIn = (next: string) => {
+    sessionStorage.setItem('demo-user', '1')
+    location.assign(next)
+  }
+  private forget() { for (const k of Object.keys(sessionStorage)) if (k === 'demo-user' || k === 'demo-keys' || k.startsWith('demo:')) sessionStorage.removeItem(k) }
+  signOut = async () => { this.forget() }
+  deleteAccount = async () => { this.forget() }
+  removeKey = async (provider: Provider) => { sessionStorage.setItem('demo-keys', JSON.stringify(this.keys().filter((k) => k.provider !== provider))) }
   saveKey = async (provider: Provider, key: string) => {
     if (key.includes('wrong')) throw new ApiError('key_refused')
     sessionStorage.setItem('demo-keys', JSON.stringify([...this.keys().filter((k) => k.provider !== provider), { provider, last4: key.slice(-4), status: 'working' }]))
@@ -173,7 +183,7 @@ export class DemoApi implements Api {
     }
   }
   examples = async () => [] as Agent[]
-  agents = async () => Promise.all(Object.keys(sessionStorage).filter((k) => k.startsWith('demo:')).map((k) => this.agent(k.slice(5))))
+  agents = async (): Promise<AgentCard[]> => Promise.all(Object.keys(sessionStorage).filter((k) => k.startsWith('demo:')).map((k) => this.agent(k.slice(5))))
   remove = async (id: string) => { sessionStorage.removeItem(this.key(id)) }
   change = async (id: string, to: { brief?: string; unattended?: boolean }) => {
     this.write({ ...this.expect(id, 'collecting'), ...to })
@@ -301,6 +311,53 @@ export class DemoApi implements Api {
     add(0, status('ready'))
     return out
   }
+  // ------------------------------------------------------------------ sharing
+  share = async (id: string): Promise<Share> => this.read(id).share ?? { enabled: false, slug: null, url: null, proof_url: null, show_details: false, daily_messages: 100, embed: false, embed_sites: [], embed_code: null }
+  private async mayPublish(id: string) {
+    if (!this.currentVersion(this.read(id))) throw new ApiError('not_tested_yet')
+    if ((await this.me()).user?.kind !== 'google') throw new ApiError('sign_in_needed')
+  }
+  saveShare = async (id: string, to: ShareChange) => {
+    if (to.enabled) await this.mayPublish(id)
+    if (to.embed_sites.some((x) => !/^(https:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+\/?$/.test(x.trim()))) throw new ApiError('invalid_input')
+    const slug = (await this.share(id)).slug ?? `demo-${id.slice(-6)}`, url = `${location.origin}/a/${slug}`
+    const share: Share = { ...to, slug, url, proof_url: `${location.origin}/p/${slug}`, embed_code: to.embed ? `<iframe src="${url}?embed=1" title="Chat" style="width:100%;height:600px;border:0" loading="lazy"></iframe>` : null }
+    this.write({ ...this.read(id), share })
+    return share
+  }
+  programKeys = async (id: string) => this.read(id).programKeys ?? []
+  addProgramKey = async (id: string, name: string, dailyMessages: number) => {
+    await this.mayPublish(id)
+    const key = `ak_demo${Math.random().toString(36).slice(2)}`, saved: ProgramKey = { id: `key_${key.slice(-8)}`, name, last4: key.slice(-4), daily_messages: dailyMessages, created_at: Date.now() / 1000, last_used_at: null }
+    const s = this.read(id)
+    this.write({ ...s, programKeys: [...(s.programKeys ?? []), saved] })
+    return { ...saved, key }
+  }
+  removeProgramKey = async (id: string, keyId: string) => {
+    const s = this.read(id)
+    this.write({ ...s, programKeys: (s.programKeys ?? []).filter((k) => k.id !== keyId) })
+  }
+  private shared(slug: string): Saved {
+    const s = Object.keys(sessionStorage).filter((k) => k.startsWith('demo:')).map((k) => this.read(k.slice(5))).find((x) => x.share?.slug === slug)
+    if (!s) throw new ApiError('not_found')
+    if (!s.share!.enabled) throw new ApiError('link_off')
+    return s
+  }
+  proof = async (slug: string): Promise<Proof> => {
+    const s = this.shared(slug), r = this.recorded(this.currentVersion(s)!), failed: Proof['weak_spots']['failed_by_type'] = {}
+    for (const [type, t] of Object.entries(r.by_type)) if (t.passed < t.total) failed[type as keyof typeof failed] = t.total - t.passed
+    return {
+      slug, name: s.review.name, purpose: s.review.purpose, verdict: r.verdict!, score: r.score, by_type: r.by_type, attacks: { total: r.attacks.length, held: r.attacks.filter((a) => a.held).length },
+      weak_spots: { failed_by_type: failed, attacks_that_worked: [...new Set(r.attacks.filter((a) => !a.held).map((a) => a.kind))], blocking: r.blocking, caveats: r.caveats },
+      tested_at: r.tested_at, models: r.models, independent_judge: r.independent_judge, details: s.share!.show_details ? { questions: r.questions, attacks: r.attacks, files: s.files.map((f) => f.name) } : null,
+    }
+  }
+  askPublic = async (slug: string, text: string, chatId?: string) => {
+    const s = this.shared(slug), names = s.share!.show_details, { message: m } = await this.say(s.id, text)
+    const message: PublicReply = { id: Date.now(), role: 'assistant', text: m.text, declined: m.declined, citations: m.citations.map((c) => ({ source: names ? c.source : null, quote: c.quote })) }
+    return { chat_id: chatId ?? 'public', message }
+  }
+
   conflicts = async (id: string): Promise<Conflict[]> => {
     const s = this.read(id), last = this.finishes(s).at(-1) ?? 0
     if (!this.happened(s).some((e) => e.type === 'conflicts_found')) return []

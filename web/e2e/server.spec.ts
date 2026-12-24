@@ -123,3 +123,84 @@ test('an agent is talked to, put right, given a new file, tested again and taken
   console.log(`conflicts found: ${conflicts.length}`)
   expect(errors).toEqual([])
 })
+
+test('a guest signs in and keeps the work, shares it, and a stranger chats with it', async ({ page, browser }) => {
+  test.setTimeout(110_000)
+  // Google's own page: the person picks an account, or changes their mind.
+  let answer = 'error=access_denied'
+  const ada = `ada${Date.now()}` // the server may still know the last one
+  await page.route('**/api/v1/auth/google/start*', async (route) => {
+    const sent = await route.fetch({ maxRedirects: 0 }), there = new URL(sent.headers().location!)
+    expect(there.origin).toBe('https://accounts.google.com')
+    const asked = there.searchParams
+    await route.fulfill({ response: sent, headers: { ...sent.headers(), location: `${asked.get('redirect_uri')}?${answer}&state=${asked.get('state')}` } })
+  })
+  const signIn = async (who: string) => {
+    answer = who
+    await page.getByRole('button', { name: 'Sign in with Google' }).click()
+  }
+  await page.goto('/new')
+  await page.getByLabel('In a sentence or two').fill('I need an assistant that answers HR questions.')
+  await page.getByLabel('Your key').fill('gsk_test_key_12345678')
+  await page.getByRole('button', { name: 'Save key' }).click()
+  await page.locator('input[type=file]').setInputFiles(FILES)
+  await expect(page.getByRole('button', { name: 'Read my files' })).toBeEnabled()
+
+  // half-way through describing it: changes their mind, then does sign in
+  await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click()
+  await signIn('error=access_denied')
+  await expect(page.getByText('You didn’t sign in, so nothing has changed.')).toBeVisible()
+  await page.getByRole('button', { name: 'Close this message' }).click()
+  await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click()
+  await signIn(`code=${ada}`)
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Account' })).toBeVisible()
+  await expect(page.getByText('allowances.csv')).toBeVisible()
+  await expect(page.getByText(/You’re not signed in/)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Build it without asking me anything' }).click()
+
+  await page.waitForURL(/\/agents\/.+\/build/)
+  const id = page.url().split('/')[4]
+  await page.goto('/agents')
+  await expect(page.getByText(/^(Reading your files|Checking what it can answer|Being built and tested)$/)).toBeVisible()
+  await expect(page.getByText(/Scored \d+ out of 100/)).toBeVisible({ timeout: 60_000 }) // it's followed without reloading
+
+  await page.goto(`/agents/${id}/share`)
+  await page.getByRole('switch', { name: 'Public link' }).click()
+  await page.getByRole('button', { name: 'Turn on the link' }).click()
+  const url = await page.getByLabel('Link to chat with it').inputValue()
+  expect(url).toMatch(/^http:\/\/localhost:8123\/a\//)
+  await page.getByRole('switch', { name: 'On your website' }).click()
+  await expect(page.getByLabel('Code for your website')).toHaveValue(/embed=1/)
+  await page.getByLabel('What is it for?').fill('Intranet')
+  await page.getByRole('button', { name: 'Make a key' }).click()
+  const key = await page.getByLabel('Your new key').inputValue()
+  const told = await page.request.post('/api/v1/ask', { headers: { Authorization: `Bearer ${key}` }, data: { text: 'How many days of annual leave do shore staff receive?' } })
+  expect(told.ok()).toBe(true)
+
+  const stranger = await (await browser.newContext({ viewport: { width: 390, height: 800 }, reducedMotion: 'reduce' })).newPage()
+  await stranger.goto(url)
+  await stranger.getByLabel('Your question').fill('How many days of annual leave do shore staff receive?')
+  await stranger.keyboard.press('Enter')
+  await expect(stranger.getByRole('log').locator('li').nth(1)).toContainText(/\w/)
+  await expect(stranger.getByText('leave_policy.txt')).toHaveCount(0)
+  await stranger.getByRole('link', { name: /^Tested: \d+ of \d+ passed/ }).click()
+  await expect(stranger.getByText('Known weak spots.')).toBeVisible()
+  // inside another website
+  await stranger.setContent(`<iframe src="${url}?embed=1" style="width:360px;height:600px"></iframe>`)
+  await expect(stranger.frameLocator('iframe').getByLabel('Your question')).toBeVisible()
+
+  await page.getByRole('switch', { name: 'Public link' }).click()
+  await expect(page.getByText(/Only you can use it/)).toBeVisible()
+  await stranger.goto(url)
+  await expect(stranger.getByRole('heading', { name: 'This link is switched off' })).toBeVisible()
+
+  // someone else on this computer finds nothing, and the first person finds everything again
+  await page.goto('/account')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/8123\/$/)
+  await page.goto('/agents')
+  await expect(page.getByRole('heading', { name: 'No helpers yet' })).toBeVisible()
+  await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click()
+  await signIn(`code=${ada}`)
+  await expect(page.getByRole('list', { name: 'Your helpers' }).getByRole('listitem')).toHaveCount(1)
+})

@@ -1,0 +1,16 @@
+.page { display: grid; gap: 24px; max-width: 1040px; }
+.lead { font-size: 18px; max-width: 36em; }
+.part { display: grid; gap: 16px; align-content: start; }
+.part h2 { font-size: 26px; }
+.part a { min-height: 44px; padding: 10px 2px; font-weight: 600; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 24px; align-items: start; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+.warning { display: grid; gap: 16px; padding: 20px 22px; border-radius: 18px; background: var(--sky); }
+.google { justify-self: start; }
+.save { display: grid; gap: 12px; justify-items: start; }
+.save > div { width: 100%; }
+.sites textarea { min-height: 84px; font-size: 16px; padding: 12px 18px; border-radius: 14px; }
+.make { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; gap: 14px; align-items: end; }
+.keys li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 2px dashed rgb(16 31 92 / 0.2); overflow-wrap: anywhere; }
+.keys small { display: block; font-size: 15px; color: var(--soft); }
+@media (max-width: 660px) { .make { grid-template-columns: minmax(0, 1fr); justify-items: start; } .make > div { width: 100%; } }

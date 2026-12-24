@@ -1,0 +1,21 @@
+.two { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 80px); align-items: center; }
+.art { display: grid; justify-items: center; }
+.art img:last-child { width: min(380px, 90%); margin-top: -70px; position: relative; }
+.landed { align-self: end; }
+.proof { display: grid; gap: 14px; justify-items: start; padding: 38px 42px !important; }
+.proof > div { width: 100%; }
+.proof h1 { font-size: clamp(34px, 4vw, 56px); }
+.score { display: flex; align-items: baseline; gap: 14px; font-size: 18px; }
+.score b { font: 900 72px/1 var(--digits); }
+.about { font-size: 15px; color: var(--soft); overflow-wrap: anywhere; }
+.details { margin-top: 40px; max-width: 900px; }
+.details h2 { font-size: 26px; margin: 8px 0; }
+.details h2:not(:first-child) { margin-top: 28px; }
+.details li { border-bottom: 2px dashed rgb(16 31 92 / 0.2); overflow-wrap: anywhere; }
+.details summary { min-height: 48px; padding: 12px 0; cursor: pointer; font-weight: 600; }
+.details details[open] { padding-bottom: 18px; }
+.passed, .failed { display: inline-block; border-radius: 9px; padding: 1px 10px; margin-right: 8px; font-size: 14px; }
+.passed { background: var(--navy); color: var(--lime); }
+.failed { background: var(--rose); color: var(--wine); }
+.files li { padding: 10px 0; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } .art { display: none; } .proof { padding: 28px !important; } }

@@ -2,7 +2,7 @@ import type { createBrowserRouter, To } from 'react-router'
 
 type Router = ReturnType<typeof createBrowserRouter>
 /** How deep each address lies. Everything about a built agent is on the same level. */
-const DEPTHS: [RegExp, number][] = [[/^\/$/, 0], [/^\/new\/?$/, 1], [/^\/new\/[^/]+\/questions/, 2], [/^\/new\/[^/]+\/review/, 3], [/^\/agents\/[^/]+\/build/, 4], [/^\/agents\//, 5]]
+const DEPTHS: [RegExp, number][] = [[/^\/$/, 0], [/^\/(agents|account)\/?$/, 0.5], [/^\/new\/?$/, 1], [/^\/new\/[^/]+\/questions/, 2], [/^\/new\/[^/]+\/review/, 3], [/^\/agents\/[^/]+\/build/, 4], [/^\/agents\//, 5], [/^\/p\//, 6], [/^\/a\//, 7]]
 const depth = (path: string) => DEPTHS.find(([shape]) => shape.test(path))?.[1]
 
 export function way(from: string, to: string): 'down' | 'up' | undefined {

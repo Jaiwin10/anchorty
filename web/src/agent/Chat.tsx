@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
 import { ApiError, type ChatMessage, type ChatSummary, type Me, type Provider } from '../api/types'
 import { KeyForm } from '../create/PayWith'
+import { octopusOf } from '../helpers/octopus'
 import { useKept } from '../create/useKept'
+import { AskBox } from '../ui/AskBox'
 import { Button } from '../ui/Button'
 import { still } from '../ui/motion'
 import { Notice } from '../ui/Notice'
@@ -11,7 +13,6 @@ import s from './Chat.module.css'
 import { Answer } from './Message'
 import { useAgentScreen } from './useAgentScreen'
 
-const LONGEST = 4000
 const KEY_TROUBLE = ['key_refused', 'key_needed', 'free_chats_used_up']
 /** After these, the message may have arrived all the same. */
 const UNSURE = ['offline', 'server_unreachable', 'interrupted']
@@ -163,18 +164,7 @@ export function Chat() {
     void show()
     box.current?.focus()
   }
-  const waiting = !!pending && pending.error === undefined, over = text.length - LONGEST, can = !!text.trim() && over <= 0 && !pending
-  function ask(e?: FormEvent) {
-    e?.preventDefault()
-    if (!can) return
-    void send(text.trim())
-    setText('')
-  }
-  const enter = (e: KeyboardEvent) => {
-    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
-    e.preventDefault()
-    ask()
-  }
+  const waiting = !!pending && pending.error === undefined
   const others = earlier.filter((c) => c.id !== chat), empty = !messages.length && !pending
 
   return (
@@ -197,7 +187,7 @@ export function Chat() {
           {messages.map((m, i) => (m.role === 'user' ? <li key={m.id} className={`${s.mine} felt`}>{m.text}</li>
             : <Answer key={m.id} reply={m} question={messages[i - 1]?.text ?? ''} agentId={id} canCorrect={agent.stage === 'ready' && !agent.example} readOnly={!!agent.example} />))}
           {pending && <li className={`${s.mine} felt`}>{pending.text}</li>}
-          {waiting && <li className={s.wait}><img src="/art/octo-cream.webp" alt="" width="64" /> Looking through its files…</li>}
+          {waiting && <li className={s.wait}><img src={octopusOf(id)} alt="" width="64" /> Looking through its files…</li>}
         </ul>
       </div>
       {pending?.error !== undefined && (
@@ -221,12 +211,7 @@ export function Chat() {
         </div>
       )}
       <div ref={end} />
-      <form className={s.ask} onSubmit={ask}>
-        <label className="sr-only" htmlFor="question">Your question</label>
-        <textarea ref={box} id="question" rows={1} placeholder="Ask a question about its files" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={enter} aria-describedby={over > 0 ? 'too-long' : undefined} />
-        <Button type="submit" kind="light" disabled={!can}>Ask</Button>
-        {over > 0 && <p id="too-long" className={s.over}>{over === 1 ? '1 character too many' : `${over.toLocaleString('en')} characters too many`}</p>}
-      </form>
+      <AskBox ref={box} text={text} onText={setText} waiting={!!pending} onAsk={(words) => { void send(words); setText('') }} placeholder="Ask a question about its files" />
     </div>
   )
 }

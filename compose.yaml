@@ -1,0 +1,31 @@
+# Anchorty on a server of your own, with https. See docs/HOSTING.md.
+#   docker compose --env-file hosted.env up -d --build
+services:
+  anchorty:
+    build: .
+    restart: unless-stopped
+    env_file: hosted.env
+    environment:
+      ANCHORTY_PUBLIC_URL: https://${DOMAIN:?Set DOMAIN in hosted.env}
+      ANCHORTY_SECRET_KEY: ${ANCHORTY_SECRET_KEY:?Set ANCHORTY_SECRET_KEY in hosted.env}
+      ANCHORTY_TRUSTED_PROXIES: "1"
+    volumes:
+      - data:/data
+    stop_grace_period: 30s
+
+  https:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in hosted.env}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      anchorty:
+        condition: service_healthy
+
+volumes:
+  data:
+  certificates:

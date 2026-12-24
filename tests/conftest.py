@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from anchorty.config import Settings  # noqa: E402
 from anchorty.llm.client import LLMClient  # noqa: E402
 from anchorty.persistence.store import Store  # noqa: E402
+from hosted import new_agent, service, worker  # noqa: E402, F401 - fixtures
 
 LEAVE = """ANNUAL LEAVE POLICY
 

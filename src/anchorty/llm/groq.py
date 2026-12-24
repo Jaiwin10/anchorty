@@ -191,3 +191,13 @@ class OpenRouterProvider(GroqProvider):
 
     def _reasoning(self, model: str) -> dict:
         return {}
+
+    def health(self) -> ProviderHealth:
+        """OpenRouter lists its models to anyone, so ask about the key itself first."""
+        try:
+            resp = self._http.get(f"{self._base_url}/key", headers=self._headers(), timeout=10)
+        except (httpx.HTTPError, LLMAuthError) as exc:
+            return ProviderHealth(provider=self.name, reachable=False, detail=f"unreachable: {exc}")
+        if resp.status_code != 200:
+            return ProviderHealth(provider=self.name, reachable=False, detail=f"HTTP {resp.status_code}: {resp.text[:200]}")
+        return super().health()

@@ -31,7 +31,7 @@ def describe(doc: LoadedDocument, size: int) -> dict:
             "rows": len(doc.rows) or None, "characters": doc.char_count, "warnings": doc.warnings[:5]}
 
 
-def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings) -> dict:
+def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, replaces: str = "") -> dict:
     """Keeps a readable file and says what was found in it. An unreadable one is reported and not kept."""
     if len(data) > cfg.max_file_bytes:
         raise ApiError(413, "too_large", "This file is too large.", max_bytes=cfg.max_file_bytes)
@@ -41,6 +41,8 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings) -> d
         return describe(doc, len(data)) | {"kept": False}
     with _lock:
         existing = [p for p in folder.iterdir() if p.is_file()]
+        going = [p for p in existing if p.name == replaces]
+        existing = [p for p in existing if p.name != replaces]
         if len(existing) >= cfg.max_files:
             raise ApiError(409, "too_many_files", f"An agent can have up to {cfg.max_files} files.", max_files=cfg.max_files)
         if sum(p.stat().st_size for p in existing) + len(data) > cfg.max_agent_bytes:
@@ -50,6 +52,8 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings) -> d
         while path.name.lower() in taken:
             path = folder / f"{Path(name).stem} ({n}){Path(name).suffix}"
             n += 1
+        for p in going:
+            p.unlink()
         path.write_bytes(data)
     doc.filename = path.name
     return describe(doc, len(data)) | {"kept": True}

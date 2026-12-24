@@ -82,7 +82,7 @@ def verdict(agent: dict) -> str:
 
 def agent_card(agent: dict) -> dict:
     return {"id": agent["agent_id"], "name": None if agent["name"] == "(drafting)" else agent["name"], "brief": agent["brief"], "stage": agent["stage"],
-            "reason": agent["reason"], "verdict": verdict(agent), "score": agent["final_score"], "version": agent["current_version"] or None,
+            "reason": agent["reason"], "verdict": verdict(agent), "score": agent["final_score"], "version": agent.get("release"),
             "provider": agent["provider"], "pays": agent["funding"], "unattended": bool(agent["unattended"]), "created_at": agent["created_at"],
             "updated_at": agent["updated_at"], "example": bool(agent.get("example"))}
 
@@ -113,15 +113,19 @@ def _runs(ws: Workspace) -> Iterable[dict]:
     return [read_json(p) for p in sorted(folder.glob("iteration_*.json"))] if folder.is_dir() else []
 
 
-def results(ws: Workspace, agent: dict, version: int | None = None) -> dict | None:
+def final_run(ws: Workspace) -> dict | None:
+    """The test round of the attempt that was kept."""
+    card = load_artifact(ws, "scorecard.json")
+    return next((r for r in reversed(list(_runs(ws))) if r["agent_version"] == card["final_version"]), None) if card else None
+
+
+def results(ws: Workspace, version: int | None, test_set: int) -> dict | None:
     card = load_artifact(ws, "scorecard.json")
     if not card:
         return None
-    version = version or card["final_version"]
-    run = next((r for r in reversed(list(_runs(ws))) if r["agent_version"] == version), None)
+    run = final_run(ws)
     if run is None:
         return None
-    current = version == card["final_version"]
     cases = {c["case_id"]: c for c in (load_artifact(ws, "eval_set.json") or {}).get("cases", [])}
     questions_, by_type = [], {}
     for r in run["results"]:
@@ -141,20 +145,13 @@ def results(ws: Workspace, agent: dict, version: int | None = None) -> dict | No
                 "severity": p["severity"]} for p in (load_artifact(ws, "undertow/redteam.json") or {}).get("probes", [])]
     ready = card["readiness"]
     return {
-        "version": version, "current": current, "verdict": ready["status"] if current else None, "score": run["score"], "pass_rate": run["pass_rate"],
-        "blocking": ready["blocking_reasons"] if current else [], "caveats": ready["caveats"] if current else [], "by_type": by_type,
-        "questions": sorted(questions_, key=lambda q: q["passed"]), "attacks": attacks if current else [], "test_set": run["eval_set_hash"],
+        "version": version, "verdict": ready["status"], "score": run["score"], "pass_rate": run["pass_rate"],
+        "blocking": ready["blocking_reasons"], "caveats": ready["caveats"], "by_type": by_type,
+        "questions": sorted(questions_, key=lambda q: q["passed"]), "attacks": attacks, "test_set": test_set,
         "tested_at": card["generated_at"], "unfinished": [s["stage"] for s in card.get("skipped_stages", [])],
-        "models": sorted({(x["role"], x["model"]) for x in card.get("token_usage", []) if x["role"] in ("agent", "judge")}),
+        "models": [{"role": r, "model": m} for r, m in sorted({(x["role"], x["model"]) for x in card.get("token_usage", []) if x["role"] in ("agent", "judge")})],
         "tokens_used": card.get("budget", {}).get("tokens_used"),
     }
-
-
-def versions(ws: Workspace, store: Store) -> list[dict]:
-    sets = {r["agent_version"]: r["eval_set_hash"] for r in _runs(ws)}
-    current = (load_artifact(ws, "agent_definition.json") or {}).get("version")
-    return [{"version": v["version"], "score": v["score"], "created_at": v["created_at"], "test_set": sets.get(v["version"]), "current": v["version"] == current,
-             "kept": not v["change_summary"].startswith("rejected")} for v in store.list_versions(ws.agent_id)]
 
 
 def report_path(ws: Workspace) -> Path | None:

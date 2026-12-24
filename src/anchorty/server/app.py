@@ -22,8 +22,9 @@ from anchorty.config.settings import PROJECT_ROOT
 from anchorty.pipeline import Factory, FactoryError, Workspace
 from anchorty.pipeline.factory import load_artifact
 from anchorty.pipeline.library import export_bundle_zip
+from anchorty.pipeline.retest import load_corrections, new_correction, save_corrections
 from anchorty.schemas.requirements import Requirements
-from anchorty.server import files, views
+from anchorty.server import files, releases, share, views
 from anchorty.server import service as sv
 from anchorty.server.auth import GoogleSignIn, current_user, refuse_other_sites, session_cookie, set_session
 from anchorty.server.chat import MAX_MESSAGE_CHARS, Runtimes, paying_client, reply
@@ -37,6 +38,9 @@ from anchorty.utils.logging import get_logger
 
 log = get_logger("server.app")
 STREAM_S = 600  # browsers reconnect by themselves and continue from the last event
+EDITABLE = (sv.COLLECTING, sv.READY, sv.STOPPED, sv.FAILED)  # stages in which files may change
+PUBLIC_CHATS_PER_MINUTE = 8  # for one visitor
+MAX_CORRECTIONS = 50
 Provider = Literal["groq", "gemini", "openai", "openrouter"]
 
 
@@ -73,6 +77,31 @@ class Review(BaseModel):
 class RulingIn(BaseModel):
     choice: Literal["source", "both", "skip"]
     claim_id: str = ""
+
+
+class CorrectionIn(BaseModel):
+    question: str = Field(..., min_length=8, max_length=500)
+    kind: Literal["answer", "decline"]
+    right_answer: str = Field("", max_length=600)
+
+
+class ShareIn(BaseModel):
+    enabled: bool
+    understood_quotes: bool = Field(False, description="The owner has confirmed that answers quote the files. Needed to switch the link on.")
+    show_details: bool = False
+    daily_messages: int = Field(100, ge=1, le=10_000)
+    embed: bool = False
+    embed_sites: list[str] = Field(default_factory=list, max_length=20, description="Websites that may embed it. Empty: any.")
+
+    @field_validator("embed_sites")
+    @classmethod
+    def _origins(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(share.site_origin(x) for x in v))
+
+
+class AgentKeyIn(BaseModel):
+    name: str = Field(..., min_length=1, max_length=60)
+    daily_messages: int = Field(200, ge=1, le=100_000)
 
 
 class Resume(BaseModel):
@@ -112,6 +141,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     cfg, db, store = service.config, service.db, service.store
     google, runtimes = GoogleSignIn(service, google_transport), Runtimes()
     guest_limit, chat_limit, key_limit = RateLimit(cfg.guests_per_hour, 3600), RateLimit(cfg.chats_per_minute, 60), RateLimit(10, 60)
+    public_limit, public_reads = RateLimit(PUBLIC_CHATS_PER_MINUTE, 60), RateLimit(120, 60)
     closing = asyncio.Event()
 
     @asynccontextmanager
@@ -131,7 +161,11 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "same-origin")
-        response.headers.setdefault("X-Frame-Options", "DENY")
+        frames = await run_in_threadpool(share.frame_policy, service, request.url.path)
+        if frames:
+            response.headers["Content-Security-Policy"] = frames
+        else:
+            response.headers.setdefault("X-Frame-Options", "DENY")
         if request.url.path.startswith("/api/"):
             response.headers.setdefault("Cache-Control", "no-store")
         return response
@@ -185,7 +219,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         row = store.get_agent(agent_id)
         if row is None or row["origin"] != "demo":
             return None
-        return {**row, "agent_id": agent_id, "example": True, "stage": sv.READY, "reason": None, "provider": None, "funding": None, "unattended": 0}
+        return {**row, "agent_id": agent_id, "example": True, "stage": sv.READY, "reason": None, "provider": None, "funding": None, "unattended": 0, "release": None}
 
     def readable(agent_id: str, user: Annotated[dict | None, Depends(visitor)]) -> dict:
         """The one way a route gets hold of an agent it only shows: the visitor's own, or a public example."""
@@ -303,14 +337,14 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
             raise ApiError(402, f"free_build_{status}", "You have used your free build." if status == "used" else "Today's free builds are all taken.")
 
     def full(agent: dict) -> dict:
-        ws = service.workspace(agent)
+        ws = releases.serving(service, agent)
         job = None if agent.get("example") else db.active_job(agent["agent_id"])
         out = {**views.agent_card(agent), "progress": views.progress(store, agent["agent_id"]), "can_chat": can_chat(ws),
                "waiting_behind": db.jobs_ahead(job) if job and job["status"] == "queued" and agent["stage"] != sv.PAUSED else None,
                "stopping": bool(job and job["cancel"])}
         out["progress"]["draft_ready"] = out["can_chat"]
         if not agent.get("example"):
-            out["needs_retest"] = agent["stage"] == sv.READY and any(c["ruling"] and c["ruling"]["choice"] != "skip" and not c["applied"] for c in conflict_list(ws))
+            out["needs_retest"] = agent["stage"] == sv.READY and releases.needs_retest(service, agent)
         return out
 
     def can_chat(ws: Workspace) -> bool:
@@ -346,19 +380,31 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         return files.list_files(service.workspace(agent).documents_dir)
 
     @api.post("/agents/{agent_id}/files", status_code=201)
-    def add_file(agent: Mine, file: Annotated[UploadFile, File()]) -> dict:
-        if agent["stage"] != sv.COLLECTING:
+    def add_file(agent: Mine, file: Annotated[UploadFile, File()], replaces: str = "") -> dict:
+        """On a finished agent this prepares a change: visitors keep the current version until a retest is done."""
+        if agent["stage"] not in EDITABLE:
             raise wrong_stage(agent)
+        folder = service.workspace(agent).documents_dir
+        if replaces and not any(p.name == replaces for p in folder.iterdir()):
+            raise not_found("file")
         data = file.file.read(cfg.max_file_bytes + 1)
-        return files.add_file(service.workspace(agent).documents_dir, file.filename or "file", data, cfg)
+        added = files.add_file(folder, file.filename or "file", data, cfg, replaces)
+        if added["kept"]:
+            db.mark_files_changed(agent["agent_id"])
+        return added
 
     @api.delete("/agents/{agent_id}/files/{name}", status_code=204)
     def remove_file(agent: Mine, name: str) -> Response:
-        if agent["stage"] != sv.COLLECTING:
+        if agent["stage"] not in EDITABLE:
             raise wrong_stage(agent)
         if not files.remove_file(service.workspace(agent).documents_dir, name):
             raise not_found("file")
+        db.mark_files_changed(agent["agent_id"])
         return Response(status_code=204)
+
+    def has_files(agent: dict) -> None:
+        if not any(p.is_file() for p in service.workspace(agent).documents_dir.iterdir()):
+            raise ApiError(409, "no_files", "Add at least one readable file first.")
 
     def advance(agent: dict, expected: tuple[str, ...], stage: str, kind: str, payload: dict | None = None) -> dict:
         if not db.begin(agent["agent_id"], expected, stage, kind, payload):
@@ -370,8 +416,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     def start(agent: Mine, user: Member) -> dict:
         if agent["stage"] != sv.COLLECTING:
             raise wrong_stage(agent)
-        if not any(p.is_file() for p in service.workspace(agent).documents_dir.iterdir()):
-            raise ApiError(409, "no_files", "Add at least one readable file first.")
+        has_files(agent)
         if agent["funding"] == "own":
             can_pay(user, agent["provider"])
         elif not person(user) or not db.claim_free_build(person(user), agent["agent_id"], cfg.free_builds_per_day):  # type: ignore[arg-type]
@@ -442,6 +487,10 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         last = db.last_job(agent["agent_id"])
         kind, payload = (last["kind"], last["payload"]) if last else ("prepare", {})
         payload = {k: v for k, v in payload.items() if k != "extra_tokens"}
+        if agent["stage"] == sv.READY:
+            kind, payload = "retest", {}
+        elif agent["files_changed"] and agent["stage"] in (sv.FAILED, sv.STOPPED) and kind != "prepare":
+            kind, payload = ("retest" if kind in ("build", "retest") else "prepare"), {}
         if extra_tokens:
             payload["extra_tokens"] = extra_tokens
         if not db.drop_waiting(agent["agent_id"]):
@@ -456,12 +505,15 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         """Continue a paused, stopped or failed agent, or retest a finished one after a ruling. Finished work is reused."""
         if agent["stage"] not in (sv.PAUSED, sv.STOPPED, sv.FAILED, sv.READY):
             raise wrong_stage(agent)
+        has_files(agent)
+        if agent["stage"] == sv.READY and not releases.needs_retest(service, agent):
+            raise ApiError(409, "nothing_changed", "Nothing has changed since the last test.")
         extra = body.extra_tokens if body else 0
         if agent["funding"] == "own":
             can_pay({"id": agent["user_id"]}, agent["provider"])
             if not extra and (agent["reason"] or {}).get("code") == "token_budget_spent":
                 extra = service.settings.run_token_budget // 2
-        elif extra or (agent["reason"] or {}).get("code") == "token_budget_spent":
+        elif extra or agent["stage"] == sv.READY or (agent["reason"] or {}).get("code") == "token_budget_spent":
             raise ApiError(402, "key_needed", "The free build is spent. Add your own key to continue.")
         if not go_on(agent, extra):
             raise wrong_stage(db.agent(agent["agent_id"], agent["user_id"]) or agent)
@@ -515,21 +567,82 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
             raise ApiError(422, "invalid_input", "Choose one of the two statements.") from exc
         return next(c for c in conflict_list(service.workspace(agent)) if c["key"] == key)
 
-    # ------------------------------------------------------------- results
+    # --------------------------------------------------------- corrections
+    @api.get("/agents/{agent_id}/corrections")
+    def get_corrections(agent: Mine) -> list[dict]:
+        return releases.corrections(service.workspace(agent))
+
+    @api.post("/agents/{agent_id}/corrections", status_code=201)
+    def add_correction(agent: Mine, body: CorrectionIn) -> dict:
+        """"This answer is wrong." Becomes a test if the files back the right answer, or if the agent should have declined."""
+        if agent["stage"] != sv.READY:
+            raise wrong_stage(agent)
+        ws = service.workspace(agent)
+        saved = load_corrections(ws.corrections_path)
+        if len(saved) >= MAX_CORRECTIONS:
+            raise ApiError(409, "too_many_corrections", f"An agent can have up to {MAX_CORRECTIONS} corrections.", max_corrections=MAX_CORRECTIONS)
+        if body.kind == "answer" and len(body.right_answer.strip()) < 2:
+            raise ApiError(422, "invalid_input", "Say what the right answer is.", fields=[{"field": "right_answer", "problem": "missing"}])
+        found = new_correction(body.question.strip(), body.kind, body.right_answer.strip(), engine.analysis_index(ws, engine.documents(ws)))
+        if found is None:
+            raise ApiError(422, "not_in_files", "The files do not say this. Use their wording, or add a file that says it.")
+        save_corrections(ws.corrections_path, [c for c in saved if c.question.lower() != found.question.lower()] + [found])
+        return next(c for c in releases.corrections(ws) if c["id"] == found.id)
+
+    @api.delete("/agents/{agent_id}/corrections/{correction_id}", status_code=204)
+    def delete_correction(agent: Mine, correction_id: str) -> Response:
+        ws = service.workspace(agent)
+        saved = load_corrections(ws.corrections_path)
+        if not any(c.id == correction_id for c in saved):
+            raise not_found("correction")
+        if agent["stage"] != sv.READY:
+            raise wrong_stage(agent)
+        save_corrections(ws.corrections_path, [c for c in saved if c.id != correction_id])
+        return Response(status_code=204)
+
+    # ------------------------------------------------ results and versions
+    def version_of(agent: dict, n: int) -> Workspace:
+        if agent.get("example") or not any(r["n"] == n for r in db.releases(agent["agent_id"])):
+            raise not_found("version")
+        return releases.version_workspace(service.workspace(agent), n)
+
     @api.get("/agents/{agent_id}/results")
     def get_results(agent: Readable, version: Annotated[int | None, Query(ge=1)] = None) -> dict:
-        found = views.results(service.workspace(agent), agent, version)
+        n = version or agent.get("release")
+        ws = version_of(agent, version) if version else releases.serving(service, agent)
+        found = views.results(ws, n, db.test_set_number(agent["agent_id"], n))
         if found is None:
             raise ApiError(409, "not_tested_yet", "There are no test results for this yet.")
-        return found
+        return {**found, "current": n == agent.get("release")}
 
     @api.get("/agents/{agent_id}/versions")
     def get_versions(agent: Readable) -> list[dict]:
-        return views.versions(service.workspace(agent), store)
+        """Newest first. Only compare the scores of versions with the same `test_set`."""
+        sets = db.test_set_numbers(agent["agent_id"])
+        return [{"version": r["n"], "score": r["score"], "verdict": r["verdict"], "test_set": sets[r["n"]], "created_at": r["created_at"], "based_on": r["based_on"],
+                 "current": r["n"] == agent.get("release")} for r in db.releases(agent["agent_id"])]
+
+    @api.get("/agents/{agent_id}/versions/{version}/changes")
+    def get_changes(agent: Mine, version: int, since: Annotated[int | None, Query(ge=1)] = None) -> dict:
+        """What got better or worse compared with `since`, normally the version it was made from."""
+        new = version_of(agent, version)
+        since = since or next(r["based_on"] for r in db.releases(agent["agent_id"]) if r["n"] == version)
+        if since is None:
+            raise ApiError(409, "first_version", "There is no earlier version to compare with.")
+        return {"version": version, "since": since, **releases.compare(version_of(agent, since), new)}
+
+    @api.post("/agents/{agent_id}/versions/{version}/restore")
+    def restore_version(agent: Mine, version: int) -> dict:
+        version_of(agent, version)
+        if agent["stage"] not in EDITABLE or not agent["release"]:
+            raise wrong_stage(agent)
+        releases.restore(service, agent, version)
+        service.announce(agent["agent_id"], sv.READY)
+        return full(db.agent(agent["agent_id"], agent["user_id"]))  # type: ignore[arg-type]
 
     @api.get("/agents/{agent_id}/report")
     def get_report(agent: Readable) -> Response:
-        path = views.report_path(service.workspace(agent))
+        path = views.report_path(releases.serving(service, agent))
         if path is None:
             raise ApiError(409, "not_tested_yet", "There is no report yet.")
         return FileResponse(path, media_type="text/markdown; charset=utf-8", filename=f"{agent['agent_id']}-report.md")
@@ -537,9 +650,10 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     @api.get("/agents/{agent_id}/export")
     def export(agent: Mine) -> Response:
         """Everything about the agent, files included, as a zip that `anchorty import` reads."""
-        if not service.workspace(agent).artifact("agent_definition.json").exists():
+        ws = releases.serving(service, agent)
+        if not ws.artifact("agent_definition.json").exists():
             raise ApiError(409, "not_tested_yet", "Only a tested agent can be exported.")
-        return Response(export_bundle_zip(Path(agent["root_dir"])), media_type="application/zip",
+        return Response(export_bundle_zip(ws.root), media_type="application/zip",
                         headers={"Content-Disposition": f'attachment; filename="{agent["agent_id"]}.zip"'})
 
     # ---------------------------------------------------------------- chat
@@ -551,7 +665,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
             if db.chat(body.chat_id, agent["agent_id"], user["id"]) is None:
                 raise not_found("chat")
             history = db.messages(body.chat_id)
-        ws = service.workspace(agent)
+        ws = releases.serving(service, agent)
         if not can_chat(ws):
             raise ApiError(409, "no_draft_yet", "This agent has no draft to talk to yet.")
         try:
@@ -559,7 +673,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         except NoKeyError as exc:
             raise ApiError(402, "key_needed", "Add an AI key to talk to this agent.", provider=agent["provider"]) from exc
         runtime, tested = runtimes.get(ws, client)
-        answer = reply(ws, runtime, tested, body.text, history[-6:])
+        answer = {**reply(ws, runtime, tested, body.text, history[-6:]), "version": agent.get("release")}
         chat_id = body.chat_id or db.open_chat(agent["agent_id"], user["id"], body.text[:80])
         db.add_message(chat_id, "user", {"text": body.text})
         message_id = db.add_message(chat_id, "assistant", answer)
@@ -575,6 +689,99 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         if found is None:
             raise not_found("chat")
         return {"id": found["id"], "title": found["title"], "created_at": found["created_at"], "messages": db.messages(chat_id)}
+
+    # ------------------------------------------------------------- sharing
+    @api.get("/agents/{agent_id}/share")
+    def get_share(agent: Mine) -> dict:
+        return share.settings_view(service, agent, db.share(agent["agent_id"]))
+
+    @api.put("/agents/{agent_id}/share")
+    def set_share(agent: Mine, user: Member, body: ShareIn) -> dict:
+        if body.enabled:
+            may_publish(agent, user)
+            if not body.understood_quotes:
+                raise ApiError(409, "confirm_quotes", "Answers quote your files word for word. Confirm that everyone with the link may read them.")
+        saved = db.save_share(agent["agent_id"], body.enabled, body.show_details, body.daily_messages, body.embed, body.embed_sites)
+        return share.settings_view(service, agent, saved)
+
+    def may_publish(agent: dict, user: dict) -> None:
+        if not agent["release"]:
+            raise ApiError(409, "not_tested_yet", "Only a tested agent can be shared.")
+        if user["kind"] != "google":
+            raise ApiError(401, "sign_in_needed", "Sign in to share. Guest work is deleted after a day, and the link with it.")
+        if agent["funding"] != "own":
+            raise ApiError(402, "key_needed", "Shared agents run on your own AI key. Add one and switch this agent to it.")
+
+    @api.get("/agents/{agent_id}/api-keys")
+    def get_agent_keys(agent: Mine) -> list[dict]:
+        return db.agent_keys(agent["agent_id"])
+
+    @api.post("/agents/{agent_id}/api-keys", status_code=201)
+    def make_agent_key(agent: Mine, user: Member, body: AgentKeyIn) -> dict:
+        """`key` is shown this once and cannot be looked up again."""
+        may_publish(agent, user)
+        if len(db.agent_keys(agent["agent_id"])) >= 10:
+            raise ApiError(409, "too_many_keys", "An agent can have up to 10 keys. Delete one first.", max_keys=10)
+        token, saved = db.add_agent_key(agent["agent_id"], body.name.strip() or "key", body.daily_messages)
+        return {**saved, "key": token}
+
+    @api.delete("/agents/{agent_id}/api-keys/{key_id}", status_code=204)
+    def delete_agent_key(agent: Mine, key_id: str) -> Response:
+        if not db.delete_agent_key(agent["agent_id"], key_id):
+            raise not_found("key")
+        return Response(status_code=204)
+
+    # ------------------------------------------------- for people outside
+    def outside_answer(agent: dict, body: Message, shared: dict | None) -> dict:
+        """One reply to someone who is not the owner, paid for with the owner's key and never explaining the owner's problems."""
+        history: list[dict] = []
+        if body.chat_id:
+            if db.chat(body.chat_id, agent["agent_id"], share.PUBLIC) is None:
+                raise not_found("chat")
+            history = db.messages(body.chat_id)
+        ws = releases.serving(service, agent)
+        try:
+            if agent["funding"] != "own":
+                raise ApiError(402, "key_needed", "")
+            runtime, tested = runtimes.get(ws, service.clients.for_agent(agent)[1])
+            answer = reply(ws, runtime, tested, body.text, history[-6:])
+        except NoKeyError as exc:
+            raise share.hide_owner_problems(ApiError(402, "key_needed", "")) from exc
+        except ApiError as exc:
+            raise share.hide_owner_problems(exc) from exc
+        chat_id = body.chat_id or db.open_chat(agent["agent_id"], share.PUBLIC, "")
+        db.add_message(chat_id, "user", {"text": body.text})
+        message_id = db.add_message(chat_id, "assistant", answer)
+        return {"chat_id": chat_id, "message": {"id": message_id, "role": "assistant", **share.public_message(answer, shared)}}
+
+    def daily(subject: str, limit: int) -> None:
+        if not db.count_today(subject, limit):
+            raise ApiError(429, "daily_limit", "This agent has reached its limit for today. Try again tomorrow.")
+
+    @api.get("/public/{slug}")
+    def get_proof(slug: str, request: Request) -> dict:
+        """The proof page. Everything on it was measured; nothing is written by the owner except name and purpose."""
+        public_reads.use(visitor_address(request, cfg.trusted_proxies))
+        return share.proof(service, *share.open_share(service, slug))
+
+    @api.post("/public/{slug}/chat")
+    def public_chat(slug: str, request: Request, body: Message) -> dict:
+        public_limit.use(visitor_address(request, cfg.trusted_proxies))
+        shared, agent = share.open_share(service, slug)
+        daily(f"share:{agent['agent_id']}", shared["daily_messages"])
+        return outside_answer(agent, body, shared)
+
+    @api.post("/ask")
+    def ask(request: Request, body: Message) -> dict:
+        """For other programs: `Authorization: Bearer ak_...`. Call it from a server; a key in a web page is public."""
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        key = db.agent_key(token.strip()) if scheme.lower() == "bearer" and token else None
+        agent = db.owner(key["agent_id"]) if key else None
+        if key is None or agent is None or not agent["release"]:
+            raise ApiError(401, "key_refused", "This API key is not valid.")
+        chat_limit.use(key["id"])
+        daily(f"key:{key['id']}", key["daily_messages"])
+        return outside_answer(agent, body, None)
 
     app.include_router(api)
     _serve_web(app, web_dir or PROJECT_ROOT / "web" / "dist")

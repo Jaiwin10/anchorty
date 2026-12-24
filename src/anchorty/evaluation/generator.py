@@ -443,9 +443,10 @@ class EvalSetGenerator:
         }
         by_cat = {k: sum(1 for c in cases if c.category == k) for k in ("answerable", "edge", "out_of_scope")}
         problems = []
-        if len(cases) < 20:
-            problems.append(f"only {len(cases)} verified cases (minimum 20)")
-        if by_cat["answerable"] < 8:
+        least, least_answerable = (12, 5) if carried else (20, 8)  # removing a file must not make a tested agent untestable
+        if len(cases) < least:
+            problems.append(f"only {len(cases)} verified cases (minimum {least})")
+        if by_cat["answerable"] < least_answerable:
             problems.append(f"only {by_cat['answerable']} answerable cases")
         if by_cat["out_of_scope"] < 3:
             problems.append(f"only {by_cat['out_of_scope']} out-of-scope cases")

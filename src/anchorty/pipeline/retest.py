@@ -180,7 +180,7 @@ def prepare_retest(factory: Factory, ws: Workspace, docs: list[LoadedDocument], 
     if old and (carried := carry_definition(old, req, grounding, docs)):
         report = load_artifact(ws, "generation_report.json") or {"tool_decisions": [], "parameter_adjustments": [], "injected_rules": [], "llm_draft": {}}
         ck.put("draft", {"definition": carried.model_dump(mode="json"), "report": report}, inputs)
-    if raw_tests and old and files_differ(old, docs):
+    if raw_tests and old:
         known = {s.sha256 for s in old.knowledge.sources}
         tests = carry_tests(EvalSet.model_validate(raw_tests), req, grounding, Retriever(factory.analysis_index(ws, docs)))
         ck.put("carried_tests", {"cases": [c.model_dump(mode="json") for c in tests], "fresh_sources": [d.filename for d in docs if d.ok and d.sha256 not in known]}, inputs)

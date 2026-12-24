@@ -11,8 +11,11 @@ from anchorty.server.app import create_app
 
 BODIES = {
     "questions": {"answers": {}}, "review": {"name": "Stolen"}, "resume": {}, "chat": {"text": "hello there"}, "pay-with": {"pay_with": "groq"},
-    "conflicts": {"choice": "both"},
+    "conflicts": {"choice": "both"}, "corrections": {"question": "Is this right at all?", "kind": "decline"}, "share": {"enabled": True, "understood_quotes": True},
+    "api-keys": {"name": "mine"},
 }
+
+OWNER_ONLY = ("/export", "/corrections", "/share", "/api-keys", "/changes")  # reads that exist only for the owner, examples included
 
 
 def _routes(app) -> list[tuple[str, str]]:  # noqa: ANN001
@@ -51,7 +54,8 @@ def setting(service, worker, new_agent):  # noqa: ANN001, ANN201
 
 
 def _call(c: TestClient, method: str, path: str, aid: str, chat: str):  # noqa: ANN202
-    url = path.replace("{agent_id}", aid).replace("{chat_id}", chat).replace("{key}", "k").replace("{name}", "leave_policy.txt")
+    url = path.replace("{agent_id}", aid).replace("{chat_id}", chat).replace("{key}", "k").replace("{name}", "leave_policy.txt").replace("{version}", "1")
+    url = url.replace("{correction_id}", "k1").replace("{key_id}", "key_1")
     parts = path.split("{agent_id}/")[-1].split("/")[0]
     if method == "POST" and parts == "files":
         return c.post(url, files={"file": ("a.txt", b"some readable text in here")})
@@ -82,7 +86,7 @@ def test_examples_can_be_read_by_all_and_changed_by_none(setting, service):
         if path.endswith("/events"):
             continue  # endless by design; it uses the same access check as the other reads
         r = _call(client(thief), method, path, aid, chat)
-        reads = method == "GET" and not path.endswith("/export") and "{chat_id}" not in path
+        reads = method == "GET" and not path.endswith(OWNER_ONLY) and "{chat_id}" not in path
         assert (r.status_code == 200) if reads or path.endswith("/chat") else (r.status_code == 404), (method, path, r.status_code, r.text[:200])
 
 

@@ -357,3 +357,18 @@ def test_resuming_a_paused_build_never_stops_the_one_that_just_restarted(browser
     drain(worker)
     assert seen == ["building", 409]  # it already says it is building again
     assert c.get(url).json()["stage"] == "ready"
+
+
+def test_description_can_be_edited_until_the_agent_is_started(browser, hr_docs, worker, service):
+    c = browser()
+    aid = _new(c, hr_docs)
+    url = f"/api/v1/agents/{aid}"
+    edited = c.put(url, json={"brief": "  Answer leave questions for new colleagues.  "}).json()
+    assert edited["brief"] == "Answer leave questions for new colleagues." and edited["unattended"] is False
+    assert c.put(url, json={"unattended": True}).json()["brief"] == edited["brief"]
+    assert _code(c.put(url, json={"brief": "short"})) == (422, "invalid_input")
+    c.post(f"{url}/start")
+    assert _code(c.put(url, json={"brief": "Something else entirely, please."})) == (409, "wrong_stage")
+    drain(worker)
+    assert c.get(url).json()["stage"] == "ready"  # unattended: no questions, no review
+    assert any(edited["brief"] in call["prompt"] for call in service.clients.fake.calls)

@@ -3,6 +3,7 @@
   prepare       read the files, work out the clarifying questions
   requirements  turn the answers into requirements, check what the files can support
   recheck       the owner edited the topics: check the files against them again
+  retest        a finished agent was changed: work out what of it still holds, then build
   build         everything else, resumable at any point
 
 Running out of AI allowance pauses an agent and tries again by itself. A refused key also pauses it, until the owner acts.
@@ -24,16 +25,18 @@ from anchorty.llm.ratelimit import parse_duration
 from anchorty.pipeline import BuildOptions, Factory, FactoryError
 from anchorty.pipeline.factory import load_artifact
 from anchorty.pipeline.halt import HALT_ERRORS, Halt, describe
+from anchorty.pipeline.retest import prepare_retest
 from anchorty.schemas.requirements import GroundingReport, IntakeAnalysis, Requirements
 from anchorty.server import service as sv
 from anchorty.server.db import LEASE_S
 from anchorty.server.providers import NoKeyError
+from anchorty.server.releases import freeze
 from anchorty.server.service import Service
 from anchorty.utils.logging import get_logger
 
 log = get_logger("server.worker")
 
-SHORT = ("prepare", "requirements", "recheck")
+SHORT = ("prepare", "requirements", "recheck", "retest")
 MAX_ATTEMPTS = 5  # a job that keeps killing its worker is given up
 RETRY_DELAYS_S = (120, 300, 900, 1800, 3600)
 MAX_PAUSES = 48
@@ -143,9 +146,9 @@ class Worker:
         ws = self.s.workspace(agent)
         analysis = factory.phase_intake(ws, agent["brief"], factory.documents(ws), run_id)
         if agent["unattended"] or not analysis.questions:
-            self._end(job, name, sv.CHECKING, then="requirements", payload={"answers": {}})
+            self._end(job, name, sv.CHECKING, then="requirements", payload={"answers": {}}, files_tested=True)
         else:
-            self._end(job, name, sv.QUESTIONS)
+            self._end(job, name, sv.QUESTIONS, files_tested=True)
 
     def _requirements(self, job: dict, name: str, agent: dict, factory: Factory, run_id: str) -> None:
         ws = self.s.workspace(agent)
@@ -162,6 +165,11 @@ class Worker:
         factory.assess_grounding(ws, factory.documents(ws), Requirements.model_validate(load_artifact(ws, "requirements.json")), run_id)
         self._end(job, name, sv.REVIEW)
 
+    def _retest(self, job: dict, name: str, agent: dict, factory: Factory, run_id: str) -> None:
+        ws = self.s.workspace(agent)
+        prepare_retest(factory, ws, factory.documents(ws), run_id, self.s.store.start_run("build", ws.agent_id))
+        self._end(job, name, sv.BUILDING, then="build", files_tested=True)
+
     def _build(self, job: dict, name: str, agent: dict, factory: Factory, run_id: str) -> None:
         ws = self.s.workspace(agent)
         if ws.checkpoints.get("build_request"):
@@ -171,7 +179,8 @@ class Worker:
             grounding = GroundingReport.model_validate(load_artifact(ws, "grounding_report.json"))
             result = factory.phase_build(ws, factory.documents(ws), req, grounding, run_id, BuildOptions(tournament=False))
         if result.status == "succeeded":
-            self._end(job, name, sv.READY)
+            if self.s.db.may_continue(job["id"], name):
+                self._end(job, name, sv.READY, release=freeze(self.s, agent))
             return
         skipped = (load_artifact(ws, "scorecard.json") or {}).get("skipped_stages") if result.final_score is not None else None
         raw = skipped[0] if skipped else load_artifact(ws, "run_halt.json")

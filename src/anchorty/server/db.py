@@ -58,6 +58,23 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 CREATE INDEX IF NOT EXISTS idx_messages_chat ON chat_messages(chat_id, id);
 """
 
+_SCHEMA += """
+CREATE TABLE IF NOT EXISTS agent_releases (
+    agent_id TEXT NOT NULL, n INTEGER NOT NULL, created_at REAL NOT NULL, tested_at TEXT NOT NULL, score REAL NOT NULL,
+    verdict TEXT NOT NULL, tests TEXT NOT NULL, fingerprint TEXT NOT NULL, based_on INTEGER, PRIMARY KEY (agent_id, n)
+);
+CREATE TABLE IF NOT EXISTS shares (
+    agent_id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, enabled INTEGER NOT NULL, show_details INTEGER NOT NULL,
+    daily_messages INTEGER NOT NULL, embed INTEGER NOT NULL, embed_sites TEXT NOT NULL DEFAULT '[]', created_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS agent_keys (
+    id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, name TEXT NOT NULL, last4 TEXT NOT NULL,
+    daily_messages INTEGER NOT NULL, created_at REAL NOT NULL, last_used_at REAL
+);
+CREATE INDEX IF NOT EXISTS idx_agent_keys ON agent_keys(agent_id);
+"""
+_ADDED = {"hosted_agents": {"release": "INTEGER", "files_changed": "INTEGER NOT NULL DEFAULT 0"}}  # columns newer than the table
+
 LEASE_S = 45.0
 
 
@@ -75,6 +92,11 @@ class ServerDB:
         self._box = Fernet(secret_key.encode())
         with self._conn() as c:
             c.executescript(_SCHEMA)
+            for table, columns in _ADDED.items():
+                have = {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}
+                for name, kind in columns.items():
+                    if name not in have:
+                        c.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
 
     def _conn(self):  # noqa: ANN202
         return self.store._conn()
@@ -146,6 +168,9 @@ class ServerDB:
 
     def drop_expired(self) -> None:
         self._run("DELETE FROM sessions WHERE expires_at < ?", time.time())
+        month_ago = time.time() - 30 * 86400
+        self._run("DELETE FROM chat_messages WHERE chat_id IN (SELECT id FROM chats WHERE user_id='public' AND created_at < ?)", month_ago)
+        self._run("DELETE FROM chats WHERE user_id='public' AND created_at < ?", month_ago)
         self._run("DELETE FROM daily_counts WHERE day < ?", time.strftime("%Y-%m-%d", time.gmtime(time.time() - 7 * 86400)))
 
     # --------------------------------------------------------------- keys
@@ -176,7 +201,8 @@ class ServerDB:
         self._run("INSERT INTO hosted_agents (agent_id, user_id, provider, funding, unattended, stage, created_at, updated_at) VALUES (?,?,?,?,?,'collecting',?,?)",
                   agent_id, user_id, provider, funding, int(unattended), now, now)
 
-    _AGENT = "SELECT h.*, a.name, a.brief, a.root_dir, a.final_score, a.readiness, a.current_version FROM hosted_agents h JOIN agents a ON a.id = h.agent_id"
+    _AGENT = ("SELECT h.*, a.name, a.brief, a.root_dir, COALESCE(r.score, a.final_score) AS final_score, COALESCE(r.verdict, a.readiness) AS readiness "
+              "FROM hosted_agents h JOIN agents a ON a.id = h.agent_id LEFT JOIN agent_releases r ON r.agent_id = h.agent_id AND r.n = h.release")
 
     @staticmethod
     def _agent_row(row: dict | None) -> dict | None:
@@ -196,14 +222,87 @@ class ServerDB:
         """For the worker, which acts for whoever owns the agent. Routes must use `agent`."""
         return self._agent_row(self._one(f"{self._AGENT} WHERE h.agent_id=?", agent_id))
 
+    def edit_setup(self, agent_id: str, brief: str | None, unattended: bool | None) -> bool:
+        """Change an agent that has not been started. False if it was, even a moment ago."""
+        with self._conn() as c:
+            if not c.execute("UPDATE hosted_agents SET unattended=COALESCE(?, unattended), updated_at=? WHERE agent_id=? AND stage='collecting'",
+                             (None if unattended is None else int(unattended), time.time(), agent_id)).rowcount:
+                return False
+            if brief is not None:
+                c.execute("UPDATE agents SET brief=? WHERE id=?", (brief, agent_id))
+            return True
+
     def set_funding(self, agent_id: str, provider: str, funding: str) -> None:
         self._run("UPDATE hosted_agents SET provider=?, funding=? WHERE agent_id=?", provider, funding, agent_id)
 
     def forget_agent(self, agent_id: str) -> None:
         with self._conn() as c:
             c.execute("DELETE FROM chat_messages WHERE chat_id IN (SELECT id FROM chats WHERE agent_id=?)", (agent_id,))
-            for table in ("chats", "jobs", "hosted_agents"):
+            for table in ("chats", "jobs", "agent_releases", "shares", "agent_keys", "hosted_agents"):
                 c.execute(f"DELETE FROM {table} WHERE agent_id=?", (agent_id,))
+
+    def mark_files_changed(self, agent_id: str) -> None:
+        self._run("UPDATE hosted_agents SET files_changed=1 WHERE agent_id=? AND stage != 'collecting'", agent_id)
+
+    # ----------------------------------------------------------- versions
+    def add_release(self, agent_id: str, n: int, card: dict, fingerprint: str, based_on: int | None) -> None:
+        self._run("INSERT INTO agent_releases (agent_id, n, created_at, tested_at, score, verdict, tests, fingerprint, based_on) VALUES (?,?,?,?,?,?,?,?,?)",
+                  agent_id, n, time.time(), card["generated_at"], card["final_score"], card["readiness"]["status"], card["eval_set_hash"], fingerprint, based_on)
+
+    def releases(self, agent_id: str) -> list[dict]:
+        """Newest first."""
+        return self._all("SELECT * FROM agent_releases WHERE agent_id=? ORDER BY n DESC", agent_id)
+
+    def drop_release(self, agent_id: str, n: int) -> None:
+        self._run("DELETE FROM agent_releases WHERE agent_id=? AND n=?", agent_id, n)
+
+    def set_release(self, agent_id: str, n: int) -> None:
+        self._run("UPDATE hosted_agents SET release=?, files_changed=0, stage='ready', reason_json='null', updated_at=? WHERE agent_id=?", n, time.time(), agent_id)
+
+    def test_set_numbers(self, agent_id: str) -> dict[int, int]:
+        """Version to test set number. Versions with the same number answered the same questions, so their scores compare."""
+        numbers: dict[str, int] = {}
+        return {r["n"]: numbers.setdefault(r["tests"], len(numbers) + 1) for r in reversed(self.releases(agent_id))}
+
+    def test_set_number(self, agent_id: str, n: int | None) -> int:
+        return self.test_set_numbers(agent_id).get(n or 0, 1)
+
+    # ------------------------------------------------------------ sharing
+    @staticmethod
+    def _share_row(row: dict | None) -> dict | None:
+        return {**row, "embed_sites": json.loads(row["embed_sites"])} if row else None
+
+    def share(self, agent_id: str) -> dict | None:
+        return self._share_row(self._one("SELECT * FROM shares WHERE agent_id=?", agent_id))
+
+    def share_by_slug(self, slug: str) -> dict | None:
+        return self._share_row(self._one("SELECT * FROM shares WHERE slug=?", slug))
+
+    def save_share(self, agent_id: str, enabled: bool, show_details: bool, daily_messages: int, embed: bool, embed_sites: list[str]) -> dict:
+        """The address is made once and kept, so switching a link off and on again does not break it."""
+        self._run("INSERT INTO shares (agent_id, slug, enabled, show_details, daily_messages, embed, embed_sites, created_at) VALUES (?,?,?,?,?,?,?,?) "
+                  "ON CONFLICT(agent_id) DO UPDATE SET enabled=excluded.enabled, show_details=excluded.show_details, daily_messages=excluded.daily_messages, "
+                  "embed=excluded.embed, embed_sites=excluded.embed_sites",
+                  agent_id, secrets.token_hex(8), int(enabled), int(show_details), daily_messages, int(embed), json.dumps(embed_sites), time.time())
+        return self.share(agent_id)  # type: ignore[return-value]
+
+    def add_agent_key(self, agent_id: str, name: str, daily_messages: int) -> tuple[str, dict]:
+        token, kid = f"ak_{secrets.token_urlsafe(32)}", f"key_{uuid.uuid4().hex[:12]}"
+        self._run("INSERT INTO agent_keys (id, agent_id, token_hash, name, last4, daily_messages, created_at) VALUES (?,?,?,?,?,?,?)",
+                  kid, agent_id, _hash(token), name, token[-4:], daily_messages, time.time())
+        return token, next(k for k in self.agent_keys(agent_id) if k["id"] == kid)
+
+    def agent_keys(self, agent_id: str) -> list[dict]:
+        return self._all("SELECT id, name, last4, daily_messages, created_at, last_used_at FROM agent_keys WHERE agent_id=? ORDER BY created_at", agent_id)
+
+    def agent_key(self, token: str) -> dict | None:
+        row = self._one("SELECT * FROM agent_keys WHERE token_hash=?", _hash(token))
+        if row:
+            self._run("UPDATE agent_keys SET last_used_at=? WHERE id=?", time.time(), row["id"])
+        return row
+
+    def delete_agent_key(self, agent_id: str, key_id: str) -> bool:
+        return self._run("DELETE FROM agent_keys WHERE agent_id=? AND id=?", agent_id, key_id) > 0
 
     # ---------------------------------------------------------- free pool
     # `person` is the Google identity, not the account, so deleting an account does not earn another free build
@@ -251,13 +350,17 @@ class ServerDB:
             return moved > 0
 
     def finish(self, job: dict, worker: str, stage: str, reason: dict | None = None, then: str | None = None, payload: dict | None = None,
-               delay_s: float = 0.0, pauses: int = 0) -> bool:
+               delay_s: float = 0.0, pauses: int = 0, release: int | None = None, files_tested: bool = False) -> bool:
         """End a job, record where that leaves the agent and queue what follows, all or nothing.
         False if the job is no longer this worker's, in which case nothing it found out counts."""
         with self._conn() as c:
             if not c.execute("UPDATE jobs SET status='done' WHERE id=? AND worker=? AND status='running'", (job["id"], worker)).rowcount:
                 return False
             self._stage(c, job["agent_id"], stage, reason)
+            if release is not None:
+                c.execute("UPDATE hosted_agents SET release=? WHERE agent_id=?", (release, job["agent_id"]))
+            if files_tested:
+                c.execute("UPDATE hosted_agents SET files_changed=0 WHERE agent_id=?", (job["agent_id"],))
             if then:
                 self._enqueue(c, job["agent_id"], then, payload or {}, delay_s, pauses)
             return True

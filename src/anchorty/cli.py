@@ -226,10 +226,10 @@ def cmd_serve(a: argparse.Namespace) -> int:
     return serve(a.host, a.port, with_worker=not a.no_worker)
 
 
-def cmd_worker(_: argparse.Namespace) -> int:
+def cmd_worker(a: argparse.Namespace) -> int:
     from anchorty.server.run import run_worker
 
-    return run_worker()
+    return run_worker(a.parent)
 
 
 def cmd_secret_key(_: argparse.Namespace) -> int:
@@ -283,7 +283,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--port", type=int, default=8000)
     s.add_argument("--no-worker", action="store_true", help="only the web process; run `anchorty worker` separately")
     s.set_defaults(fn=cmd_serve)
-    sub.add_parser("worker", help="run a build worker").set_defaults(fn=cmd_worker)
+    w = sub.add_parser("worker", help="run a build worker")
+    w.add_argument("--parent", type=int, help=argparse.SUPPRESS)  # stop when this process is gone
+    w.set_defaults(fn=cmd_worker)
     sub.add_parser("secret-key", help="create a value for ANCHORTY_SECRET_KEY").set_defaults(fn=cmd_secret_key)
     args = p.parse_args(argv)
     try:

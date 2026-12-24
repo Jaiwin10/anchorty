@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 
 from anchorty.server.config import ServerSettings
 from anchorty.server.service import Service, build_service, seed_examples
@@ -24,11 +25,21 @@ def check_ready(service: Service) -> None:
             raise RuntimeError(f"Free builds or chats are switched on, but there is no {s.llm_provider} key to pay for them.")
 
 
-def run_worker() -> int:
+def _stop_with_parent(worker: Worker, parent: int) -> None:
+    """A server that was killed cannot take its worker with it, so the worker watches for that itself."""
+    while os.getppid() == parent:
+        time.sleep(1)
+    log.warning("The server is gone; stopping its worker")
+    worker.stop()
+
+
+def run_worker(parent: int | None = None) -> int:
     service = build_service()
     worker = Worker(service)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: worker.stop())
+    if parent is not None:
+        threading.Thread(target=_stop_with_parent, args=(worker, parent), daemon=True).start()
     log.info("Worker %s started", worker.name)
     worker.run()
     service.db.release_jobs(worker.name)  # the next worker continues them at once instead of waiting for the lease to run out
@@ -40,7 +51,7 @@ def run_worker() -> int:
 def _keep_worker_running(stop: threading.Event) -> None:
     delay = 1.0
     while not stop.is_set():
-        child = subprocess.Popen([sys.executable, "-m", "anchorty.cli", "worker"])
+        child = subprocess.Popen([sys.executable, "-m", "anchorty.cli", "worker", "--parent", str(os.getpid())])
         while child.poll() is None and not stop.wait(0.5):
             pass
         if stop.is_set():
@@ -65,6 +76,8 @@ def serve(host: str, port: int, with_worker: bool = True) -> int:
     seed_examples(service)
     stop = threading.Event()
     keeper = threading.Thread(target=_keep_worker_running, args=(stop,), daemon=True)
+    # uvicorn repeats the signal once it has shut down, which by default would end this process before the worker is told
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     if with_worker:
         keeper.start()
     try:

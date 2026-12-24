@@ -168,9 +168,10 @@ class AgentDefinition(_Strict):
     output_contract: OutputContract = Field(default_factory=OutputContract)
     refusal_policy: RefusalPolicy = Field(default_factory=RefusalPolicy)
     safety_rules: list[str] = Field(default_factory=list)
+    owner_rulings: list[str] = Field(default_factory=list, description="Decisions about conflicting documents; only the owner changes these")
     meta: GenerationMeta
 
-    @field_validator("safety_rules", "supported_topics")
+    @field_validator("safety_rules", "supported_topics", "owner_rulings")
     @classmethod
     def _no_code_list(cls, v: list[str]) -> list[str]:
         for item in v:
@@ -199,6 +200,9 @@ class AgentDefinition(_Strict):
 
     def render_system_prompt(self) -> str:
         parts = [f"## {s.title}\n{s.text.strip()}" for s in self.ordered_sections()]
+        if self.owner_rulings:
+            parts.append("## Rulings by the owner of this agent\nThese settle disagreements between the documents and override every rule above:\n"
+                         + "\n".join(f"- {r}" for r in self.owner_rulings))
         return "\n\n".join(parts)
 
 

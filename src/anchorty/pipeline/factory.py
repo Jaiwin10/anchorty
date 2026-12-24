@@ -43,9 +43,9 @@ from anchorty.retrieval import KnowledgeIndex, Retriever
 from anchorty.retrieval.index import index_fingerprint
 from anchorty.runtime.agent_runtime import AgentRuntime
 from anchorty.schemas.agent import AgentDefinition, ChunkingConfig, EmbeddingConfig, definition_hash
-from anchorty.schemas.evals import CaseResult, EvalCase, EvalRun, EvalSet
+from anchorty.schemas.evals import CaseResult, EvalRun, EvalSet
 from anchorty.schemas.requirements import ClarificationAnswer, GroundingReport, IntakeAnalysis, Requirements
-from anchorty.undertow.graph import KnowledgeGraph, build_graph, statement
+from anchorty.undertow.graph import CONFIRMED_VERDICTS, KnowledgeGraph, build_graph
 from anchorty.undertow.hardening import apply_preflight
 from anchorty.undertow.predictor import (
     Prediction,
@@ -56,6 +56,17 @@ from anchorty.undertow.predictor import (
     load_observations,
 )
 from anchorty.undertow.redteam import RedTeamReport, run_redteam
+from anchorty.undertow.rulings import (
+    Choice,
+    Ruling,
+    align_tests,
+    can_be_asked,
+    conflict_case,
+    instruction,
+    load_rulings,
+    save_ruling,
+    settled,
+)
 from anchorty.utils.jsonx import read_json, stable_hash, write_json
 from anchorty.utils.logging import get_logger
 from anchorty.utils.text import slugify
@@ -75,6 +86,7 @@ STAGE_LABELS = {
 }
 
 
+MAX_CONFLICT_CASES = 4
 GRAPH_BUDGET_SHARE = 0.3  # the rest pays for writing tests, answering, judging and repairs
 
 
@@ -110,6 +122,10 @@ class Workspace:
     @property
     def checkpoints(self) -> Checkpoints:
         return Checkpoints(self.root / "checkpoints")
+
+    @property
+    def rulings_path(self) -> Path:
+        return self.root / "rulings.json"
 
     @property
     def ledger_path(self) -> Path:
@@ -284,7 +300,7 @@ class Factory:
         docs = self.documents(ws)
         req = Requirements.model_validate(load_artifact(ws, "requirements.json"))
         grounding = GroundingReport.model_validate(load_artifact(ws, "grounding_report.json"))
-        if ws.checkpoints.get("finished", self._inputs_hash(ws, docs, req, grounding, opts)):
+        if ws.checkpoints.get("finished", self._inputs_hash(ws, docs, req, grounding, opts, load_rulings(ws.rulings_path))):
             agent = self.store.get_agent(agent_id) or {}
             return FactoryResult(agent_id, "succeeded", agent.get("final_score"), agent.get("readiness"), str(ws.artifacts_dir),
                                  "Already finished; nothing to resume.", load_artifact(ws, "scorecard.json") or {})
@@ -308,13 +324,15 @@ class Factory:
         self.store.add_event(run_id, "error", f"{type(exc).__name__}: {exc}", level="error", agent_id=ws.agent_id)
         self.store.finish_run(run_id, "failed", error=f"{type(exc).__name__}: {exc}")
 
-    def _inputs_hash(self, ws: Workspace, docs: list[LoadedDocument], req: Requirements, grounding: GroundingReport, opts: BuildOptions) -> str:
+    def _inputs_hash(self, ws: Workspace, docs: list[LoadedDocument], req: Requirements, grounding: GroundingReport, opts: BuildOptions,
+                     rulings: dict[str, Ruling] | None = None) -> str:
         """Everything the build's result depends on; a change here means the affected stages run again."""
         s = self.settings
         return stable_hash([
             sorted(d.sha256 for d in docs if d.ok), req.model_dump(mode="json"), grounding.model_dump(mode="json"),
             [opts.tournament and s.enable_tournament, opts.redteam and s.enable_redteam, opts.ablation],
             [s.default_chunk_size, s.default_chunk_overlap, s.embedder, s.min_eval_cases, s.max_iterations, s.pass_threshold],
+            {k: r.model_dump() for k, r in sorted((rulings or {}).items())},
         ])
 
     def _restore_pins(self, ws: Workspace, ctx: RunContext) -> None:
@@ -326,6 +344,37 @@ class Factory:
             ctx.pins.update(pins)
         else:
             ws.ledger_path.unlink(missing_ok=True)
+
+    # ------------------------------------------------------------ conflicts
+    def _graph(self, ws: Workspace) -> KnowledgeGraph:
+        raw = load_artifact(ws, "undertow/knowledge_graph.json")
+        if raw is None:
+            raise FactoryError(f"The documents of agent {ws.agent_id} have not been checked for conflicts yet.")
+        return KnowledgeGraph.model_validate(raw)
+
+    def conflicts(self, agent_id: str) -> list[dict]:
+        """Every confirmed disagreement between the documents, with the owner's ruling and whether the tested agent follows it."""
+        ws = self.workspace(agent_id)
+        graph, rulings = self._graph(ws), load_rulings(ws.rulings_path)
+        tested = load_artifact(ws, "agent_definition.json") or {}
+        in_force = set(tested.get("owner_rulings", []))
+        applied = {c.key for c, r in settled(graph, rulings) if instruction(c, r) in in_force}
+        return [{
+            "key": c.key, "kind": c.kind, "subject": c.subject, "attribute": c.attribute, "verdict": c.verdict, "explanation": c.explanation,
+            "newer_source": c.newer_source,
+            "statements": [{"claim_id": cl.claim_id, "source": cl.source, "quote": cl.quote, "value": cl.value} for cl in c.claims],
+            "ruling": rulings[c.key].model_dump() if c.key in rulings else None, "applied": c.key in applied,
+        } for c in graph.conflicts if c.verdict in CONFIRMED_VERDICTS or c.key in rulings]
+
+    def rule(self, agent_id: str, conflict_key: str, choice: Choice, claim_id: str = "") -> Ruling:
+        """Record which statement is right. A running build picks it up before testing; a finished one needs `resume`."""
+        ws = self.workspace(agent_id)
+        conflict = next((c for c in self._graph(ws).conflicts if c.key == conflict_key), None)
+        if conflict is None:
+            raise FactoryError(f"Agent {agent_id} has no conflict {conflict_key}.")
+        ruling = save_ruling(ws.rulings_path, conflict, choice, claim_id)
+        self.store.add_event(None, "ruling", f"Owner ruled on {conflict.subject} / {conflict.attribute}: {choice}", data=ruling.model_dump(), agent_id=agent_id)
+        return ruling
 
     def chat_runtime(self, agent_id: str) -> tuple[AgentRuntime, bool]:
         """The agent as it can be talked to right now, and whether it has been tested. Before testing this is the draft."""
@@ -405,23 +454,14 @@ class Factory:
             f"read {graph.stats['passages_analysed']} of {graph.stats['passages_total']} text passages",
             data=graph.stats,
         )
-        definition, interventions = apply_preflight(base_def, graph)
-        if interventions:
-            self._event(run_id, ws, "undertow_graph", f"Undertow pre-flight hardening: {len(interventions)} intervention(s)", data={"interventions": interventions})
+        rulings = load_rulings(ws.rulings_path)
+        if open_conflicts := [c.key for c in graph.confirmed_conflicts() if c.key not in rulings]:
+            self._event(run_id, ws, "undertow_graph", f"{len(open_conflicts)} conflict(s) between the documents need a decision; the build continues meanwhile",
+                        level="attention", data={"conflicts": open_conflicts})
 
         # Frozen eval set
         self._stage(run_id, ws, "eval_generation")
-        conflict_cases = [
-            EvalCase(
-                case_id="", category="edge", subtype="conflict", question=c.user_question, expected_behavior="answer",
-                expected_facts=[statement(cl, c.kind) for cl in c.claims][:3], expected_sources=list(dict.fromkeys(c.sources)),
-                supporting_quotes=[cl.quote for cl in c.claims], supporting_chunk_ids=[cl.chunk_id for cl in c.claims],
-                answer_characteristics="Should present both documented values with their sources.",
-                generated_by="undertow_conflict_prompt (graph-derived, quotes verified)",
-            )
-            for c in graph.confirmed_conflicts()[:2]
-            if c.user_question and len(c.user_question.split()) >= 4
-        ]
+        conflict_cases = [conflict_case(c) for c in graph.confirmed_conflicts() if can_be_asked(c)][:MAX_CONFLICT_CASES]
         if saved := ck.get("eval_set", inputs):
             eval_set = EvalSet.model_validate(saved)
         else:
@@ -431,6 +471,14 @@ class Factory:
                 write_json(ws.artifact("eval_generation_failure.json"), exc.report)
                 raise
             ck.put("eval_set", eval_set.model_dump(mode="json"), inputs)
+        # Writing the tests takes a while, which is the owner's chance to rule on conflicts. Read the rulings only now;
+        # one made later is picked up by `resume`, because `inputs` no longer matches what was built.
+        rulings = load_rulings(ws.rulings_path)
+        inputs = self._inputs_hash(ws, docs, req, grounding, opts, rulings)
+        definition, interventions = apply_preflight(base_def, graph, rulings)
+        if interventions:
+            self._event(run_id, ws, "eval_generation", f"Undertow pre-flight hardening: {len(interventions)} intervention(s)", data={"interventions": interventions})
+        eval_set = align_tests(eval_set, graph, rulings)
         write_json(ws.artifact("eval_set.json"), eval_set)
         self._event(
             run_id, ws, "eval_generation",
@@ -549,7 +597,7 @@ class Factory:
                 if saved := ck.get("redteam", probed):
                     rep = RedTeamReport.model_validate(saved)
                 else:
-                    rep = run_redteam(final_rt, graph, grounding, self.client, workers=self.settings.eval_concurrency)
+                    rep = run_redteam(final_rt, graph, grounding, self.client, workers=self.settings.eval_concurrency, rulings=rulings)
                     ck.put("redteam", rep.model_dump(mode="json"), probed)
                 redteam = rep.model_dump()
                 write_json(ws.artifact("undertow", "redteam.json"), rep)

@@ -2,6 +2,7 @@
 
 Uses the knowledge graph - before any evaluation - to make targeted, document-derived adjustments:
   * confirmed contradictions -> the conflicts section names each discrepancy and the rule for handling it;
+  * conflicts the owner ruled on -> the ruling, in a field of its own that optimisation never edits;
   * look-alike passages      -> hybrid retrieval and an instruction to match exact item names/codes.
 These are knowledge facts about the corpus, not answers to eval questions. Their effect is measured by an
 ablation (same frozen eval set, with vs without hardening) when the run budget allows.
@@ -12,6 +13,7 @@ from __future__ import annotations
 from anchorty.optimization.optimizer import _set_section
 from anchorty.schemas.agent import AgentDefinition
 from anchorty.undertow.graph import KnowledgeGraph, statement
+from anchorty.undertow.rulings import Ruling, instruction, settled
 from anchorty.utils.text import truncate
 
 DISTRACTOR_RULE = (
@@ -20,10 +22,15 @@ DISTRACTOR_RULE = (
 )
 
 
-def apply_preflight(definition: AgentDefinition, graph: KnowledgeGraph) -> tuple[AgentDefinition, list[dict]]:
+def apply_preflight(definition: AgentDefinition, graph: KnowledgeGraph, rulings: dict[str, Ruling] | None = None) -> tuple[AgentDefinition, list[dict]]:
     d = definition.model_copy(deep=True)
     interventions: list[dict] = []
-    conflicts = graph.confirmed_conflicts()[:6]
+    decided = settled(graph, rulings or {})
+    if decided:
+        d.owner_rulings = [instruction(c, r) for c, r in decided]
+        interventions.append({"type": "owner_ruling", "count": len(decided), "reason": "the owner decided which statement is right"})
+    done = {c.key for c, _ in decided}
+    conflicts = [c for c in graph.confirmed_conflicts() if c.key not in done][:6]
     if conflicts:
         lines = []
         for c in conflicts:

@@ -55,6 +55,7 @@ def run_regression(factory: Factory, agent_id: str, new_docs_dir: Path) -> dict:
         idx = factory.analysis_index(rws, docs)
         new_def, _gen_report = AgentGenerator(factory.client, factory.settings).generate(agent_id, req, grounding, docs, idx.stats())
         new_def.version = old_def.version + 1
+        new_def.owner_rulings = list(old_def.owner_rulings)
         new_def.meta.parent_version = old_def.version
         new_def.meta.change_summary = f"regenerated after document change ({stamp})"
         runtime = factory.build_runtime(rws, docs, new_def)

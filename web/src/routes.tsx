@@ -2,7 +2,13 @@ import { Navigate, type RouteObject } from 'react-router'
 import { BuildPage } from './build/BuildPage'
 import { Describe } from './create/Describe'
 import { Step } from './create/Step'
-import { ComingNext, Missing, Root } from './Root'
+import { AgentFrame } from './agent/AgentFrame'
+import { Chat } from './agent/Chat'
+import { Conflicts } from './agent/Conflicts'
+import { FilesPage } from './agent/FilesPage'
+import { ResultsPage } from './agent/ResultsPage'
+import { Versions } from './agent/Versions'
+import { Missing, Root } from './Root'
 
 export const routes: RouteObject[] = [
   {
@@ -13,7 +19,18 @@ export const routes: RouteObject[] = [
       { path: '/new/:id/questions', element: <Step /> },
       { path: '/new/:id/review', element: <Step /> },
       { path: '/agents/:id/build', element: <BuildPage /> },
-      { path: '/agents/:id/chat', element: <ComingNext /> },
+      {
+        path: '/agents/:id',
+        element: <AgentFrame />,
+        children: [
+          { index: true, element: <Navigate to="chat" replace /> },
+          { path: 'chat', element: <Chat /> },
+          { path: 'results', element: <ResultsPage /> },
+          { path: 'files', element: <FilesPage /> },
+          { path: 'versions', element: <Versions /> },
+          { path: 'conflicts/:key', element: <Conflicts /> },
+        ],
+      },
       { path: '*', element: <Missing /> },
     ],
   },

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import s from './Button.module.css'
 
@@ -6,7 +6,7 @@ import s from './Button.module.css'
 export type Kind = 'main' | 'light' | 'quiet' | 'danger'
 const look = (kind: Kind) => `${s[kind]} ${kind === 'main' || kind === 'light' ? `${s.filled} felt` : s.plain}`
 
-type Props = ButtonHTMLAttributes<HTMLButtonElement> & { kind?: Kind; busy?: boolean }
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & { kind?: Kind; busy?: boolean; ref?: Ref<HTMLButtonElement> }
 export function Button({ kind = 'main', busy = false, className = '', type = 'button', onClick, disabled, ...rest }: Props) {
   // aria-disabled keeps a busy button focused, so keyboard users don't lose their place.
   return (

@@ -39,7 +39,7 @@ export function ResultPanel({ id, state, results, onOpen }: { id: string; state:
           )
         })}
       </div>
-      <div className={s.row}><ButtonLink to={`/agents/${id}/chat`}>Chat with it</ButtonLink><ButtonLink kind="quiet" to="/new">Build another</ButtonLink></div>
+      <div className={s.row}><ButtonLink to={`/agents/${id}/chat`}>Chat with it</ButtonLink><ButtonLink kind="quiet" to={`/agents/${id}/results`}>See everything</ButtonLink><ButtonLink kind="quiet" to="/new">Build another</ButtonLink></div>
       <GuestNote className={s.note} />
       <h2>Every question, failures first</h2>
       <ul aria-label="Test questions" className={s.list}>

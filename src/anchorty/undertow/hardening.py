@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from anchorty.optimization.optimizer import _set_section
 from anchorty.schemas.agent import AgentDefinition
-from anchorty.undertow.graph import KnowledgeGraph
+from anchorty.undertow.graph import KnowledgeGraph, statement
 from anchorty.utils.text import truncate
 
 DISTRACTOR_RULE = (
@@ -27,7 +27,7 @@ def apply_preflight(definition: AgentDefinition, graph: KnowledgeGraph) -> tuple
     if conflicts:
         lines = []
         for c in conflicts:
-            vals = " vs ".join(f"'{truncate(cl.value, 40)}' ({cl.source})" for cl in c.claims[:3])
+            vals = " vs ".join(f"'{truncate(statement(cl, c.kind), 40 if c.kind == 'value' else 160)}' ({cl.source})" for cl in c.claims[:3])
             if c.verdict == "superseded":
                 vals += (f"; the documents mark {c.newer_source} as current: lead with its value and note the older one"
                          if c.newer_source else "; the documents differ by date or version: give both values with their dates")

@@ -3,6 +3,10 @@ Extract atomic factual claims from the passages for a knowledge graph. A claim i
 ("supplier Nordic Marine", "payment terms", "net 45 days"). Prefer claims with concrete values (numbers,
 durations, amounts, eligibility conditions, names, codes). Use the document's own wording.
 
+Rules count as claims too, even without a number: what is required, optional, allowed or not allowed. Name the thing
+the rule is about as the subject, e.g. ("manager approval for remote work", "requirement", "required"),
+("alcohol at client dinners", "reimbursement", "not reimbursed").
+
 For each claim give a verbatim quote (max 25 words) from the passage that states it; quotes are verified.
 Extract at most ${max_claims} claims per passage. Skip passages with nothing factual.
 

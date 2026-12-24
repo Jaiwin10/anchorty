@@ -45,7 +45,7 @@ from anchorty.runtime.agent_runtime import AgentRuntime
 from anchorty.schemas.agent import AgentDefinition, ChunkingConfig, EmbeddingConfig, definition_hash
 from anchorty.schemas.evals import CaseResult, EvalCase, EvalRun, EvalSet
 from anchorty.schemas.requirements import ClarificationAnswer, GroundingReport, IntakeAnalysis, Requirements
-from anchorty.undertow.graph import KnowledgeGraph, build_graph
+from anchorty.undertow.graph import KnowledgeGraph, build_graph, statement
 from anchorty.undertow.hardening import apply_preflight
 from anchorty.undertow.predictor import (
     Prediction,
@@ -73,6 +73,9 @@ STAGE_LABELS = {
     "judge_calibration": "Judge calibration", "initial_eval": "Initial testing", "ablation": "Undertow ablation",
     "optimization": "Optimisation", "redteam": "Red-team probes", "reporting": "Final reporting",
 }
+
+
+GRAPH_BUDGET_SHARE = 0.3  # the rest pays for writing tests, answering, judging and repairs
 
 
 class FactoryError(RuntimeError):
@@ -392,12 +395,14 @@ class Factory:
         if saved := ck.get("graph", inputs):
             graph = KnowledgeGraph.model_validate(saved)
         else:
-            graph = build_graph(analysis_idx, self.client)
+            graph = build_graph(analysis_idx, self.client, token_limit=int(self.settings.run_token_budget * GRAPH_BUDGET_SHARE),
+                                workers=self.settings.eval_concurrency)
             ck.put("graph", graph.model_dump(mode="json"), inputs)
         write_json(ws.artifact("undertow", "knowledge_graph.json"), graph)
         self._event(
             run_id, ws, "undertow_graph",
-            f"{graph.stats['claims']} claims, {graph.stats['confirmed_contradictions']} contradictions, {graph.stats['distractor_pairs']} look-alike pairs",
+            f"{graph.stats['claims']} claims, {graph.stats['confirmed_contradictions']} contradictions, {graph.stats['distractor_pairs']} look-alike pairs; "
+            f"read {graph.stats['passages_analysed']} of {graph.stats['passages_total']} text passages",
             data=graph.stats,
         )
         definition, interventions = apply_preflight(base_def, graph)
@@ -409,7 +414,7 @@ class Factory:
         conflict_cases = [
             EvalCase(
                 case_id="", category="edge", subtype="conflict", question=c.user_question, expected_behavior="answer",
-                expected_facts=[cl.value for cl in c.claims][:3], expected_sources=list(dict.fromkeys(c.sources)),
+                expected_facts=[statement(cl, c.kind) for cl in c.claims][:3], expected_sources=list(dict.fromkeys(c.sources)),
                 supporting_quotes=[cl.quote for cl in c.claims], supporting_chunk_ids=[cl.chunk_id for cl in c.claims],
                 answer_characteristics="Should present both documented values with their sources.",
                 generated_by="undertow_conflict_prompt (graph-derived, quotes verified)",

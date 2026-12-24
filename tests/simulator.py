@@ -13,6 +13,7 @@ import re
 
 from anchorty.llm.base import ChatMessage
 from anchorty.llm.fake import FakeProvider
+from anchorty.undertow.graph import modality
 from anchorty.utils.text import numbers, stems
 
 _PASSAGE = re.compile(
@@ -176,6 +177,8 @@ def claims(m: list[ChatMessage], _model: str) -> str:
                 subj = "annual leave" if "annual leave" in s.lower() else " ".join(s.split()[:2])
                 items.append({"chunk_id": p.group("id"), "subject": subj, "attribute": "entitlement days" if "day" in s else "value",
                               "value": f"{nums[0]} days" if "day" in s else nums[0], "quote": s})
+            elif modality(s):
+                items.append({"chunk_id": p.group("id"), "subject": " ".join(s.split()[:3]), "attribute": "rule", "value": modality(s), "quote": s})
     return _j({"items": items})
 
 

@@ -4,8 +4,9 @@ Turns the knowledge base into a claim graph so the factory can *see* where an ag
   * claims      - (subject, attribute, value) triples with a verified verbatim quote. Text chunks are
                   extracted by the LLM (quote verified, otherwise dropped); CSV rows are converted deterministically.
   * entities    - subjects linked across documents (cross-document entities are where multi-hop questions live).
-  * conflicts   - same subject+attribute with different numeric values in different passages; candidates are
-                  found deterministically, then adjudicated by the LLM (contradiction vs different context).
+  * conflicts   - the same subject with different numbers ("22 days" / "24 days") or opposite rules ("must" /
+                  "optional") in different passages; candidates are found deterministically, then adjudicated by
+                  the LLM (contradiction vs different context).
   * distractors - near-duplicate passages (cosine >= 0.80) that carry different numbers: a classic cause of
                   confident wrong answers, because retrieval cannot tell them apart.
 """
@@ -18,9 +19,11 @@ import re
 import numpy as np
 from pydantic import BaseModel, Field
 
-from anchorty.llm import ChatMessage, LLMClient, StructuredOutputError
+from anchorty.llm import ChatMessage, LLMClient, StructuredOutputError, current_run
 from anchorty.retrieval import KnowledgeIndex
+from anchorty.utils.jsonx import stable_hash
 from anchorty.utils.logging import get_logger
+from anchorty.utils.parallel import parallel_map
 from anchorty.utils.prompts import render_prompt
 from anchorty.utils.text import normalize, numbers, quote_in_text, stems, truncate
 
@@ -28,7 +31,29 @@ log = get_logger("undertow.graph")
 
 DISTRACTOR_SIM = 0.80
 CHUNKS_PER_CALL = 6
+MIN_PASSAGE_CHARS = 40
+MAX_CANDIDATES = 48
+CANDIDATES_PER_CALL = 8
+MAX_POSTINGS = 400  # a word shared by more subjects than this says nothing about two of them being the same
 _CODE_TOKEN = re.compile(r"[a-z]*\d[\w\-/]*", re.IGNORECASE)
+
+
+# What a sentence does with its subject. Checked in this order: "not required" is optional, not required.
+_MODALITY = [
+    ("optional", re.compile(r"\b(optional|voluntary|need not|(?:not|no longer|never) (?:be )?(?:required|mandatory|necessary|needed|compulsory)|"
+                            r"no [\w ]{1,40}(?:is |are )?(?:required|needed|necessary))\b", re.I)),
+    ("forbidden", re.compile(r"\b(must not|may not|shall not|should not|cannot|can not|can't|mustn't|prohibited|forbidden|ineligible|excluded|never|"
+                             r"(?:not|no longer) (?:be )?(?:allowed|permitted|eligible|entitled|covered|reimburs\w+|accepted|available))\b", re.I)),
+    ("required", re.compile(r"\b(must|required|requires|mandatory|compulsory|obligatory|shall|has to|have to)\b", re.I)),
+    ("allowed", re.compile(r"\b(may|can|allowed|permitted|eligible|entitled|covered|reimbursed|reimbursable|accepted)\b", re.I)),
+]
+_CLASHES = {frozenset(p) for p in (("required", "optional"), ("required", "forbidden"), ("required", "allowed"),
+                                   ("optional", "forbidden"), ("allowed", "forbidden"))}
+
+
+def modality(text: str) -> str | None:
+    """Whether a rule requires, forbids, allows or leaves something optional; None for a plain statement."""
+    return next((name for name, pat in _MODALITY if pat.search(text)), None)
 
 
 class Claim(BaseModel):
@@ -53,6 +78,7 @@ _TEMPORAL = re.compile(r"\b(?:19|20)\d{2}\b|\beffective\b|\bversion\b|\brev(?:is
 
 class Conflict(BaseModel):
     conflict_id: str
+    kind: str = "value"  # value: different numbers; rule: one text requires or allows what the other does not
     subject: str
     attribute: str
     claims: list[Claim]
@@ -63,6 +89,11 @@ class Conflict(BaseModel):
     scope_quotes: dict[str, str] = Field(default_factory=dict)
     downgraded: bool = False
     newer_claim_id: str = ""  # for 'superseded': the claim the documents mark as current
+
+    @property
+    def key(self) -> str:
+        """Identity that survives a rebuild, unlike `conflict_id`: the two quoted statements themselves."""
+        return stable_hash(sorted([cl.source, normalize(cl.quote or cl.value)] for cl in self.claims))
 
     @property
     def newer_source(self) -> str:
@@ -108,7 +139,7 @@ class KnowledgeGraph(BaseModel):
     def risk_summary(self) -> str:
         lines = []
         for c in self.confirmed_conflicts()[:5]:
-            vals = "; ".join(f"'{cl.value}' in {cl.source}" for cl in c.claims[:3])
+            vals = "; ".join(f"'{statement(cl, c.kind)}' in {cl.source}" for cl in c.claims[:3])
             kind = f"SUPERSEDED (current: {c.newer_source or 'unclear'})" if c.verdict == "superseded" else "CONTRADICTION"
             lines.append(f"- {kind} on {c.subject} / {c.attribute}: {vals}")
         if self.distractors:
@@ -176,6 +207,11 @@ def _same_subject(a: Claim, b: Claim) -> bool:
     return _overlap(stems(a.subject), stems(b.subject)) >= 0.6
 
 
+def statement(claim: Claim, kind: str) -> str:
+    """How a claim reads in a conflict: its value, or for a rule the sentence, since "required" alone says too little."""
+    return claim.quote if kind == "rule" and claim.quote else claim.value
+
+
 def _csv_claims(index: KnowledgeIndex) -> list[Claim]:
     claims: list[Claim] = []
     for ch in index.chunks:
@@ -200,52 +236,100 @@ def _csv_claims(index: KnowledgeIndex) -> list[Claim]:
     return claims
 
 
-def extract_claims(index: KnowledgeIndex, client: LLMClient, max_text_chunks: int = 36, per_chunk: int = 4) -> tuple[list[Claim], dict]:
+def _informative(text: str) -> int:
+    """Conflicts and hallucinations live in numbers and rules, so those passages are read first."""
+    return len(numbers(text)) + 2 * sum(bool(pat.search(text)) for _, pat in _MODALITY)
+
+
+def extract_claims(index: KnowledgeIndex, client: LLMClient, per_chunk: int = 4, token_limit: int | None = None, workers: int = 1) -> tuple[list[Claim], dict]:
+    """Read every passage, most informative first. `token_limit` caps the spend; the report says how much was read."""
     claims = _csv_claims(index)
-    text_chunks = [c for c in index.chunks if c.kind != "csv" and len(c.text) > 120]
-    if len(text_chunks) > max_text_chunks:
-        # prefer chunks dense in numbers/values: that is where conflicts and hallucinations live
-        text_chunks = sorted(text_chunks, key=lambda c: -len(numbers(c.text)))[:max_text_chunks]
-    by_id = {c.chunk_id: c for c in text_chunks}
-    report = {"text_chunks_analysed": len(text_chunks), "csv_claims": len(claims), "llm_calls": 0, "dropped_unverified": 0, "failed_batches": 0}
-    for i in range(0, len(text_chunks), CHUNKS_PER_CALL):
-        batch = text_chunks[i : i + CHUNKS_PER_CALL]
-        passages = "\n\n".join(f"[chunk_id: {c.chunk_id}] (source: {c.source})\n{truncate(c.text, 900)}" for c in batch)
-        report["llm_calls"] += 1
+    text_chunks = [c for c in index.chunks if c.kind != "csv" and len(c.text) >= MIN_PASSAGE_CHARS]
+    text_chunks.sort(key=lambda c: -_informative(c.text))
+    report = {"passages_total": len(text_chunks), "passages_analysed": 0, "csv_claims": len(claims), "llm_calls": 0, "dropped_unverified": 0, "failed_batches": 0}
+    batches = [text_chunks[i : i + CHUNKS_PER_CALL] for i in range(0, len(text_chunks), CHUNKS_PER_CALL)]
+
+    def read(batch: list) -> list[dict] | None:
+        passages = "\n\n".join(f"[chunk_id: {c.chunk_id}] (source: {c.source})\n{truncate(c.text, 1700)}" for c in batch)
+        prompt = render_prompt("undertow_claims_prompt", passages=passages, max_claims=per_chunk)
         try:
-            out, _ = client.structured(
-                [ChatMessage(role="user", content=render_prompt("undertow_claims_prompt", passages=passages, max_claims=per_chunk))],
-                _Items, "generator", max_tokens=2400,
-            )
+            out, _ = client.structured([ChatMessage(role="user", content=prompt)], _Items, "generator", max_tokens=2400)
         except StructuredOutputError as exc:
-            report["failed_batches"] += 1
             log.warning("Claim extraction batch failed: %s", exc)
-            continue
-        for it in out.items:
-            ch = by_id.get(str(it.get("chunk_id", "")).strip())
-            subject, attr, value, quote = (str(it.get(k, "")).strip() for k in ("subject", "attribute", "value", "quote"))
-            if not ch or not subject or not value or not quote_in_text(quote, ch.text, threshold=0.85):
-                report["dropped_unverified"] += 1
+            return None
+        return out.items
+
+    ctx, step = current_run(), max(1, workers)
+    start_tokens = ctx.tokens_used
+    for i in range(0, len(batches), step):
+        if token_limit is not None and ctx.tokens_used - start_tokens >= token_limit:
+            break
+        wave = batches[i : i + step]
+        for batch, items in zip(wave, parallel_map(read, wave, workers), strict=True):
+            report["llm_calls"] += 1
+            if items is None:
+                report["failed_batches"] += 1
                 continue
-            claims.append(Claim(claim_id=f"c{len(claims)}", chunk_id=ch.chunk_id, source=ch.source, subject=subject, attribute=attr or "value",
-                                value=value, quote=quote[:300], origin="llm"))
+            report["passages_analysed"] += len(batch)
+            by_id = {c.chunk_id: c for c in batch}
+            for it in items:
+                ch = by_id.get(str(it.get("chunk_id", "")).strip())
+                subject, attr, value, quote = (str(it.get(k, "")).strip() for k in ("subject", "attribute", "value", "quote"))
+                if not ch or not subject or not value or not quote_in_text(quote, ch.text, threshold=0.85):
+                    report["dropped_unverified"] += 1
+                    continue
+                claims.append(Claim(claim_id=f"c{len(claims)}", chunk_id=ch.chunk_id, source=ch.source, subject=subject, attribute=attr or "value",
+                                    value=value, quote=quote[:300], origin="llm"))
     report["llm_claims"] = sum(1 for c in claims if c.origin == "llm")
     return claims, report
 
 
-def find_conflict_candidates(claims: list[Claim], limit: int = 12) -> list[Conflict]:
+def _pairs_about_one_subject(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
+    """Pairs whose subjects match, found through an index so thousands of table rows stay affordable."""
+    postings: dict[str, list[int]] = {}
+    for i, c in enumerate(claims):
+        key = _subject_key(c.subject)
+        for term in {key} if any(ch.isdigit() for ch in key) else stems(c.subject):
+            postings.setdefault(term, []).append(i)
+    pairs: set[tuple[int, int]] = set()
+    for ids in postings.values():
+        if len(ids) <= MAX_POSTINGS:
+            pairs.update(itertools.combinations(ids, 2))
+    return [(claims[i], claims[j]) for i, j in sorted(pairs) if _same_subject(claims[i], claims[j])]
+
+
+def _clash(a: Claim, b: Claim) -> str | None:
+    same_attribute = _overlap(stems(a.attribute), stems(b.attribute)) >= 0.5
+    if same_attribute and a.nums and b.nums and not a.nums & b.nums:
+        return "value"
+    if a.origin == "csv" or b.origin == "csv":
+        return None
+    opposite = frozenset((modality(a.quote) or "", modality(b.quote) or "")) in _CLASHES
+    if opposite and (same_attribute or _overlap(stems(a.quote), stems(b.quote)) >= 0.6):
+        return "rule"
+    return None
+
+
+def find_conflict_candidates(claims: list[Claim]) -> list[Conflict]:
+    """Every pair of passages that may disagree, once each, documents against each other before a document against itself."""
     candidates: list[Conflict] = []
-    for a, b in itertools.combinations(claims, 2):
+    seen: set[str] = set()
+    for a, b in _pairs_about_one_subject(claims):
         if a.chunk_id == b.chunk_id or (a.origin == "csv" and b.origin == "csv" and a.source == b.source):
             continue
-        if not _same_subject(a, b) or _overlap(stems(a.attribute), stems(b.attribute)) < 0.5:
+        kind = _clash(a, b)
+        if kind is None:
             continue
-        na, nb = a.nums, b.nums
-        if not na or not nb or na & nb:
-            continue  # only clear numeric disagreements are flagged deterministically
-        candidates.append(Conflict(conflict_id=f"k{len(candidates)}", subject=a.subject, attribute=a.attribute, claims=[a, b], sources=[a.source, b.source]))
-        if len(candidates) >= limit:
-            break
+        # overlapping passages repeat sentences, so the same disagreement shows up several times
+        sides = sorted([c.source, sorted(c.nums) if kind == "value" else modality(c.quote)] for c in (a, b))
+        same = stable_hash([kind, _subject_key(a.subject), sorted(stems(a.attribute)) if kind == "value" else "", sides])
+        if same in seen:
+            continue
+        seen.add(same)
+        candidates.append(Conflict(conflict_id="", kind=kind, subject=a.subject, attribute=a.attribute, claims=[a, b], sources=[a.source, b.source]))
+    candidates.sort(key=lambda c: c.sources[0] == c.sources[1])
+    for i, c in enumerate(candidates):
+        c.conflict_id = f"k{i}"
     return candidates
 
 
@@ -266,9 +350,12 @@ def adjudicate(conflicts: list[Conflict], client: LLMClient, passages: dict[str,
     """Classify numeric disagreements. The costs are asymmetric: a false 'contradiction' only makes the agent cite
     both sources, while a false 'different_context' hides a real conflict. So 'different_context' must be proven
     with verbatim scope quotes and is otherwise downgraded to 'contradiction'."""
-    if not conflicts:
-        return
     passages = passages or {}
+    for i in range(0, len(conflicts), CANDIDATES_PER_CALL):
+        _adjudicate_batch(conflicts[i : i + CANDIDATES_PER_CALL], client, passages)
+
+
+def _adjudicate_batch(conflicts: list[Conflict], client: LLMClient, passages: dict[str, str]) -> None:
     block = "\n\n".join(
         f"CANDIDATE {c.conflict_id}: subject '{c.subject}', attribute '{c.attribute}'\n" + "\n".join(
             f"  - claim {cl.claim_id} ({cl.source}): \"{cl.quote}\"\n    full passage: \"{truncate(passages.get(cl.chunk_id, cl.quote), 900)}\""
@@ -322,15 +409,16 @@ def find_distractors(index: KnowledgeIndex, limit: int = 15) -> list[DistractorP
     return out
 
 
-def build_graph(index: KnowledgeIndex, client: LLMClient, max_text_chunks: int = 36) -> KnowledgeGraph:
-    claims, report = extract_claims(index, client, max_text_chunks)
+def build_graph(index: KnowledgeIndex, client: LLMClient, token_limit: int | None = None, workers: int = 1) -> KnowledgeGraph:
+    claims, report = extract_claims(index, client, token_limit=token_limit, workers=workers)
     entities: dict[str, dict] = {}
     for c in claims:
         e = entities.setdefault(_subject_key(c.subject), {"label": c.subject, "sources": [], "claim_ids": []})
         if c.source not in e["sources"]:
             e["sources"].append(c.source)
         e["claim_ids"].append(c.claim_id)
-    conflicts = find_conflict_candidates(claims)
+    found = find_conflict_candidates(claims)
+    conflicts = found[:MAX_CANDIDATES]
     adjudicate(conflicts, client, {ch.chunk_id: ch.text for ch in index.chunks})
     g = KnowledgeGraph(claims=claims, entities=entities, conflicts=conflicts, distractors=find_distractors(index), extraction_report=report)
     g.stats = {
@@ -338,6 +426,9 @@ def build_graph(index: KnowledgeIndex, client: LLMClient, max_text_chunks: int =
         "entities": len(entities),
         "cross_document_entities": sum(1 for e in entities.values() if len(e["sources"]) >= 2),
         "conflict_candidates": len(conflicts),
+        "candidates_not_checked": len(found) - len(conflicts),
+        "passages_analysed": report["passages_analysed"],
+        "passages_total": report["passages_total"],
         "confirmed_contradictions": len(g.confirmed_conflicts()),
         "distractor_pairs": len(g.distractors),
         "sources": sorted({c.source for c in claims}),

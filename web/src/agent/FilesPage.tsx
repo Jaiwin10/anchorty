@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApi } from '../api/context'
-import { sentence } from '../api/errors'
+import { codeOf, sentence } from '../api/errors'
 import type { Correction, Me, Topic } from '../api/types'
 import { Paper } from '../create/Paper'
 import paper from '../create/Paper.module.css'
@@ -18,6 +18,7 @@ const STANDING: Record<Correction['status'], string> = { waiting_for_retest: 'Wa
 export function FilesPage() {
   const api = useApi(), { agent, refresh } = useAgentScreen(), id = agent.id
   const open = !agent.example && ['collecting', 'ready', 'stopped', 'failed'].includes(agent.stage)
+  const title = useRef<HTMLHeadingElement>(null), [undoing, setUndoing] = useState(false)
   const [me, setMe] = useState<Me>(), [error, setError] = useState<string>(), [round, setRound] = useState(0), [removing, setRemoving] = useState<Item>(), [swapping, setSwapping] = useState<string>()
   const itself = useCallback(() => Promise.resolve(id), [id]), files = useFiles(me?.limits, open && !!me, itself), { reset } = files
   const reload = useCallback(async () => reset(await api.files(id)), [api, id, reset])
@@ -47,7 +48,7 @@ export function FilesPage() {
 
   return (
     <div className={s.page}>
-      <h1>What it knows</h1>
+      <h1 ref={title} tabIndex={-1}>What it knows</h1>
       {!open && !agent.example && <p className={s.lead}>Files can be changed again once the test is over.</p>}
       {open && ready.length === 1 && <p className={s.lead}>An agent needs at least one file, so this one can only be replaced.</p>}
       {error && <Notice tone="warn" action={!me && <Button kind="quiet" onClick={() => setRound(round + 1)}>Try again</Button>}>{error}</Notice>}
@@ -70,14 +71,20 @@ export function FilesPage() {
           </li>
         )}
       </ul>
+      {open && !!agent.version && (agent.needs_retest || agent.stage !== 'ready') && <div><Button kind="quiet" onClick={() => setUndoing(true)}>Undo file changes</Button></div>}
       {agent.version && agent.version > 1 && <Changes id={id} version={agent.version} title="What the last change did" />}
       <div className={s.two}>
         <Gaps id={id} />
         {!agent.example && <Corrections editable={agent.stage === 'ready'} />}
       </div>
       {removing && (
-        <Confirm title={`Remove ${removing.name}?`} yes="Remove it" no="Keep it" onClose={() => setRemoving(undefined)} onYes={async () => { await api.removeFile(id, removing.name); await reload(); await refresh().catch(() => {}) }}>
+        <Confirm title={`Remove ${removing.name}?`} yes="Remove it" no="Keep it" returnTo={title} onClose={() => setRemoving(undefined)} onYes={async () => { await api.removeFile(id, removing.name).catch((e) => { if (codeOf(e) !== 'not_found') throw e }); await reload(); await refresh().catch(() => {}) }}>
           The agent forgets what’s in it after the next test. Until then it keeps answering as before.
+        </Confirm>
+      )}
+      {undoing && agent.version && (
+        <Confirm title="Undo your file changes?" yes="Undo them" no="Keep them" returnTo={title} onClose={() => setUndoing(false)} onYes={async () => { await api.restore(id, agent.version!); await reload(); await refresh().catch(() => {}) }}>
+          The files go back to the ones version {agent.version} was tested with. Your corrections and your choices between files stay, and still need a test.
         </Confirm>
       )}
     </div>
@@ -118,7 +125,7 @@ function Corrections({ editable }: { editable: boolean }) {
           </li>
         ))}
       </ul>
-      {removing && <Confirm title="Remove this correction?" yes="Remove it" no="Keep it" onClose={() => setRemoving(undefined)} onYes={async () => { await api.removeCorrection(agent.id, removing.id); await load(); await refresh().catch(() => {}) }}>“{removing.question}” won’t be asked in the next test.</Confirm>}
+      {removing && <Confirm title="Remove this correction?" yes="Remove it" no="Keep it" onClose={() => setRemoving(undefined)} onYes={async () => { await api.removeCorrection(agent.id, removing.id).catch((e) => { if (codeOf(e) !== 'not_found') throw e }); await load(); await refresh().catch(() => {}) }}>“{removing.question}” won’t be asked in the next test.</Confirm>}
     </Sheet>
   )
 }

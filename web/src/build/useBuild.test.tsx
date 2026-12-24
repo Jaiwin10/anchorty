@@ -68,3 +68,29 @@ test('an agent that can’t be loaded gives the error', async () => {
   const { result } = watch()
   await waitFor(() => expect(result.current.error).toMatchObject({ code: 'not_found' }))
 })
+
+test('a retest opened after it began shows its own progress, not the finished build before it', async () => {
+  const { api, id, watch } = await run('hr', 800)
+  await waitFor(async () => expect((await api.agent(id)).stage).toBe('ready'), { timeout: 3000 })
+  await api.removeFile(id, 'a.txt')
+  await api.resume(id)
+  Object.assign(api, { speed: 1 }) // hold it at its beginning
+  const real = api.agent, now = await real(id)
+  expect(now.progress.questions?.done).toBeGreaterThan(0) // the server's snapshot still carries the old answers
+  api.agent = async () => ({ ...now, stage: 'building' })
+  const follow = api.follow.bind(api)
+  let stopEarly = false
+  api.follow = (i, after, on) => follow(i, after, { ...on, event: (e) => {
+    if (e.type === 'question' && seenReady) stopEarly = true
+    if (e.type === 'status' && e.stage === 'ready') seenReady = true
+    if (!stopEarly) on.event(e)
+  } })
+  let seenReady = false
+  const { result } = watch()
+  await waitFor(() => expect(result.current.loaded).toBe(true))
+  expect(fish(result.current.state).filter((f) => f.state !== 'waiting')).toHaveLength(0)
+  await new Promise((r) => setTimeout(r, 1500))
+  expect(fish(result.current.state).filter((f) => f.state !== 'waiting')).toHaveLength(0)
+  expect(result.current.state.progress).toBeLessThan(0.5)
+  expect(result.current.state.verdict).toBe('testing')
+})

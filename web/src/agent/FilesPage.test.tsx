@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import type { Changes } from '../api/types'
+import { ApiError, type Changes } from '../api/types'
 import { anAgent, LONG, pretend, reaches } from './testing'
 
 vi.mock('../scene/SceneView', () => ({ SceneView: () => null }))
@@ -103,4 +103,46 @@ test('a first version has nothing to compare', async () => {
   show('files')
   await files()
   expect(screen.queryByRole('region', { name: 'What the last change did' })).toBeNull()
+})
+
+test('a file replaced by one of the same name shows the new one', async () => {
+  const { api, show, u } = await anAgent()
+  const list = [{ name: 'leave_policy.pdf', size: 9, status: 'ok' as const, characters: 3167, kept: true }]
+  api.files = async () => list.map((f) => ({ ...f }))
+  api.addFile = async () => { list[0]!.characters = 99; return { ...list[0]! } }
+  show('files')
+  await screen.findByText('3,167 characters')
+  await u.upload(await screen.findByLabelText('Replace leave_policy.pdf'), new File(['x'], 'leave_policy.pdf'))
+  expect(await screen.findByText('99 characters')).toBeVisible()
+})
+
+test('file changes can be undone without a test', async () => {
+  const { api, id, show, u } = await anAgent()
+  await api.removeFile(id, 'leave_policy.pdf')
+  const restore = vi.spyOn(api, 'restore')
+  show('files')
+  await u.click(await screen.findByRole('button', { name: 'Undo file changes' }))
+  await u.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Undo them' }))
+  await waitFor(() => expect(restore).toHaveBeenCalledWith(id, 1))
+})
+
+test('after a file is removed, focus is somewhere sensible', async () => {
+  const { show, u } = await anAgent()
+  show('files')
+  await u.click(await (await files()).findByRole('button', { name: 'Remove leave_policy.pdf' }))
+  await u.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove it' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'What it knows' })).toHaveFocus())
+})
+
+test('removing a file that is already gone just refreshes the list', async () => {
+  const { api, id, show, u } = await anAgent()
+  show('files')
+  const button = await (await files()).findByRole('button', { name: 'Remove leave_policy.pdf' })
+  await api.removeFile(id, 'leave_policy.pdf')
+  api.removeFile = async () => { throw new ApiError('not_found') }
+  await u.click(button)
+  await u.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove it' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  expect((await files()).queryByText('leave_policy.pdf')).toBeNull()
 })

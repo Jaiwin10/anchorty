@@ -1,5 +1,6 @@
 .cover { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgb(10 20 64 / 0.6); animation: dim 0.2s; }
 .box { width: min(480px, 100%); overflow-wrap: anywhere; animation: pop 0.4s var(--spring); }
+.box:focus { outline: none; box-shadow: none; }
 .box h2 { font-size: 28px; }
 .text { margin: 12px 0 22px; }
 .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 22px; align-items: center; margin-top: 16px; }

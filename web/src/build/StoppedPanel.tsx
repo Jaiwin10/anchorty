@@ -33,7 +33,7 @@ export function StoppedPanel({ agent, why, onResume }: { agent: Agent; why: Stop
   return (
     <div className={s.stopped}>
       <h1>{why.title}</h1>
-      <p>{why.body}</p>
+      <p>{why.body}{agent.version && ' The current version keeps working.'}</p>
       {error && <Notice tone="warn">{error}</Notice>}
       {needsKey && me && (
         <KeyForm me={me} provider={agent.provider} onSaved={(provider) => go(async () => {

@@ -50,6 +50,7 @@ export class HttpApi implements Api {
   saveReview = (id: string, change: ReviewChange) => call<Agent>('PUT', `/agents/${enc(id)}/review`, change)
   build = (id: string) => call<Agent>('POST', `/agents/${enc(id)}/build`)
   resume = (id: string) => call<Agent>('POST', `/agents/${enc(id)}/resume`)
+  stop = (id: string) => call<Agent>('POST', `/agents/${enc(id)}/stop`)
   results = (id: string, version?: number) => call<Results>('GET', `/agents/${enc(id)}/results${version ? `?version=${version}` : ''}`)
   reportUrl = (id: string) => `${BASE}/agents/${enc(id)}/report`
   rule = (id: string, key: string, ruling: Ruling) => call<Conflict>('PUT', `/agents/${enc(id)}/conflicts/${enc(key)}`, ruling)

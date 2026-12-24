@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
 import type { Change, Changes as Found } from '../api/types'
@@ -7,9 +7,10 @@ import { Sheet } from '../ui/Sheet'
 import s from './Changes.module.css'
 
 /** What going from one version to another did to its answers. Bad news first. */
-export function Changes({ id, version, since, title }: { id: string; version: number; since?: number; title: string }) {
+export function Changes({ id, version, since, title, takeFocus = false }: { id: string; version: number; since?: number; title: string; /** For when someone just asked for it. */ takeFocus?: boolean }) {
   const api = useApi()
-  const [c, setC] = useState<Found>(), [error, setError] = useState<unknown>()
+  const [c, setC] = useState<Found>(), [error, setError] = useState<unknown>(), heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { if (c && takeFocus) heading.current?.focus() }, [c, takeFocus])
   useEffect(() => {
     let left = false
     setC(undefined)
@@ -33,7 +34,7 @@ export function Changes({ id, version, since, title }: { id: string; version: nu
   )
   return (
     <Sheet as="section" stitched aria-label={title} className={s.changes}>
-      <h2>{title}</h2>
+      <h2 ref={heading} tabIndex={-1}>{title}</h2>
       {same ? <p>Nothing changed: every question went the same way.</p> : (
         <>
           {list('Now fails', c.worse)}

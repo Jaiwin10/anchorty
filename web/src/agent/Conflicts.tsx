@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useApi } from '../api/context'
 import { sentence } from '../api/errors'
-import type { Conflict, Ruling } from '../api/types'
+import type { Agent, Conflict, Ruling } from '../api/types'
 import { Button, ButtonLink } from '../ui/Button'
 import { Notice } from '../ui/Notice'
 import s from './Conflicts.module.css'
@@ -10,9 +10,17 @@ import { useAgentScreen } from './useAgentScreen'
 
 const chosen = (c: Conflict) => (c.ruling?.choice === 'source' ? c.statements.find((x) => x.source === c.ruling!.source && x.quote === c.ruling!.quote)?.claim_id : c.ruling?.choice)
 
+const BEFORE_TESTS = [null, 'reading', 'checking', 'drafting', 'comparing_files', 'writing_tests']
+/** When a choice takes effect. The server uses it at once only while the test is still being written. */
+function whenUsed(agent: Agent): string {
+  if (agent.stage === 'building' && !agent.version && BEFORE_TESTS.includes(agent.progress.phase)) return ' This is used from now on.'
+  return agent.stage === 'ready' ? ' Test the changes to put this to use.' : ' It will be used in the next test.'
+}
+
 export function Conflicts() {
   const { key = '' } = useParams(), api = useApi(), { agent, refresh } = useAgentScreen()
   const [all, setAll] = useState<Conflict[]>(), [error, setError] = useState<string>(), [round, setRound] = useState(0), [saving, setSaving] = useState<string>()
+  const queue = useRef<Promise<unknown>>(Promise.resolve()), latest = useRef(0)
   useEffect(() => {
     setError(undefined)
     api.conflicts(agent.id).then(setAll, (e) => setError(sentence(e)))
@@ -28,23 +36,28 @@ export function Conflicts() {
         <ButtonLink kind="light" to={`/agents/${agent.id}/chat`}>Go to the chat</ButtonLink>
       </div>
     )
-  const picked = saving ?? chosen(c), building = !agent.version
+  const picked = saving ?? chosen(c), building = !agent.version && !agent.example
 
   async function pick(name: string, ruling: Ruling) {
+    const mine = ++latest.current
     setSaving(name)
     setError(undefined)
     try {
-      const saved = await api.rule(agent.id, c!.key, ruling)
+      // One after another, so the last choice is the one that stays.
+      const turn = queue.current.then(() => (latest.current === mine ? api.rule(agent.id, c!.key, ruling) : undefined))
+      queue.current = turn.catch(() => {})
+      const saved = await turn
+      if (!saved || latest.current !== mine) return
       setAll((list) => list?.map((x) => (x.key === saved.key ? saved : x)))
       await refresh().catch(() => {})
     } catch (e) {
-      setError(sentence(e))
+      if (latest.current === mine) setError(sentence(e))
     }
-    setSaving(undefined)
+    if (latest.current === mine) setSaving(undefined)
   }
   const winner = c.statements.find((x) => x.claim_id === picked)
   const effect = winner ? `It will answer “${winner.value || winner.quote}”.` : picked === 'both' ? 'It will give both and say when each applies.' : picked === 'skip' ? 'It will mention both, with their sources.' : ''
-  const when = c.applied || picked === 'skip' ? '' : building ? ' This is used from now on.' : ' Test the changes to put this to use.'
+  const when = c.applied || picked === 'skip' ? '' : whenUsed(agent)
 
   return (
     <div className={s.page}>

@@ -181,6 +181,7 @@ export interface Api {
   saveReview(id: string, change: ReviewChange): Promise<Agent>
   build(id: string): Promise<Agent>
   resume(id: string): Promise<Agent>
+  stop(id: string): Promise<Agent>
   results(id: string, version?: number): Promise<Results>
   reportUrl(id: string): string
   conflicts(id: string): Promise<Conflict[]>

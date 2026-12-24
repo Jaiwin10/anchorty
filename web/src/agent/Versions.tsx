@@ -10,7 +10,7 @@ import { Changes } from './Changes'
 import { useAgentScreen } from './useAgentScreen'
 import s from './Versions.module.css'
 
-const MOST_HANGING = 6
+const MOST_HANGING = 6, MOST_WITH_SEAS = 8
 /** How deep a version hangs, 0 to 1. Only a ready one touches the bottom. */
 export function hang(v: Version): number {
   if (v.verdict === 'ready' || v.verdict === 'ready_with_caveats') return 1
@@ -36,10 +36,10 @@ export function Versions() {
       <h1>{all.length === 1 ? 'Its first version' : 'How deep it got'}</h1>
       <p className={s.lead}>Deeper is better, and only a version that’s ready touches the bottom.</p>
       {sets.map((set, i) => {
-        const mine = all.filter((v) => v.test_set === set), hanging = mine.length <= MOST_HANGING
+        const mine = all.filter((v) => v.test_set === set), hanging = mine.length <= MOST_HANGING && all.length <= MOST_WITH_SEAS
         return (
           <div key={set}>
-            {i > 0 && <p className={s.apart}>These were tested on different questions, so their scores can’t be compared.</p>}
+            {i > 0 && (sets.length === 2 || i === 1) && <p className={s.apart}>{sets.length === 2 ? 'These' : 'Each group below'} {sets.length === 2 ? 'were' : 'was'} tested on different questions, so their scores can’t be compared.</p>}
             <ul aria-label={`Tested on question set ${set}`} data-look={hanging ? 'hanging' : 'list'} className={hanging ? s.sea : `${s.list} felt`}>
               {mine.map((v) => (
                 <li key={v.version} style={hanging ? { '--hang': hang(v) } as object : undefined}>
@@ -61,7 +61,7 @@ export function Versions() {
           </div>
         )
       })}
-      {compare && current && <Changes id={id} version={current.version} since={compare.version} title={`From version ${compare.version} to version ${current.version}`} />}
+      {compare && current && <Changes id={id} version={current.version} since={compare.version} takeFocus title={`From version ${compare.version} to version ${current.version}`} />}
       {back && (
         <Confirm title={`Go back to version ${back.version}?`} yes="Go back" no="Keep the current one" onClose={() => setBack(undefined)} onYes={async () => { await api.restore(id, back.version); setCompare(undefined); await Promise.all([load(), refresh().catch(() => {})]) }}>
           Its files come back too. Changes you haven’t tested are dropped.

@@ -1,20 +1,21 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { sentence } from '../api/errors'
 import { Button } from './Button'
 import s from './Confirm.module.css'
 import { Notice } from './Notice'
 import { Sheet } from './Sheet'
 
-interface Props { title: string; yes: string; no: string; onYes(): Promise<void> | void; onClose(): void; children?: ReactNode }
+interface Props { title: string; yes: string; no: string; onYes(): Promise<void> | void; onClose(): void; /** Takes focus if what opened this is gone afterwards. */ returnTo?: RefObject<HTMLElement | null>; children?: ReactNode }
 
 /** Asks once more before something that can't be undone. */
-export function Confirm({ title, yes, no, onYes, onClose, children }: Props) {
+export function Confirm({ title, yes, no, onYes, onClose, returnTo, children }: Props) {
   const id = useId(), box = useRef<HTMLDivElement>(null), safe = useRef<HTMLButtonElement>(null)
   const [busy, setBusy] = useState(false), [error, setError] = useState<string>()
   useEffect(() => {
     const before = document.activeElement
     safe.current?.focus()
-    return () => { if (before instanceof HTMLElement && before.isConnected) before.focus() }
+    return () => (before instanceof HTMLElement && before.isConnected ? before : returnTo?.current)?.focus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it opens
   }, [])
   async function go() {
     setBusy(true)
@@ -37,7 +38,7 @@ export function Confirm({ title, yes, no, onYes, onClose, children }: Props) {
   }
   return (
     <div className={s.cover} onKeyDown={keys} onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose() }}>
-      <div ref={box} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} className={s.box}>
+      <div ref={box} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} className={s.box}>
         <Sheet stitched>
           <h2 id={`${id}-title`}>{title}</h2>
           <div id={`${id}-text`} className={s.text}>{children}</div>

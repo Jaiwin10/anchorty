@@ -83,3 +83,8 @@ test('if they can’t be fetched they can be tried again', async () => {
   await waitFor(() => expect(screen.getByRole('group', { name: /Answers found/ })).toBeVisible())
 })
 void pretend
+
+test('a judge that missed planted mistakes is mentioned', async () => {
+  await open((r) => ({ ...r, caveats: ['judge missed most planted number errors in calibration; scores may be optimistic'] }))
+  expect(screen.getByText(/The judge missed mistakes planted to check it, so the score may be too kind/)).toBeVisible()
+})

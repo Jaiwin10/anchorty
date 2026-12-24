@@ -62,18 +62,16 @@ test('a message that didn’t go can be sent again and is there only once', asyn
 })
 
 test.each(['key_refused', 'key_needed', 'free_chats_used_up'])('%s in the middle of a talk can be put right there', async (code) => {
-  const { api, id, show, u } = await anAgent()
+  const { api, show, u } = await anAgent()
   const real = api.say
   let fail = true
   api.say = async (...a) => { if (fail) throw new ApiError(code); return real(...a) }
-  const pay = vi.spyOn(api, 'payWith')
   show('chat')
   await u.type(await box(), `${OVERTIME}{Enter}`)
   await u.type(await screen.findByLabelText('Your key'), 'gsk_another_12345')
   fail = false
   await u.click(screen.getByRole('button', { name: 'Save key' }))
   expect(await screen.findByText(/capped at 40 hours per month\.$/)).toBeVisible()
-  expect(pay).toHaveBeenCalledWith(id, 'groq')
   expect(within(talk()).getAllByText(OVERTIME)).toHaveLength(1)
 })
 
@@ -182,4 +180,87 @@ test('it can be told it should have declined', async () => {
 test('while a retest runs, answers can’t be corrected', async () => {
   await answered({ stage: 'building' })
   expect(screen.queryByRole('button', { name: 'This is wrong' })).toBeNull()
+})
+
+// ---------------------------------------------------------------- after the review
+const failing = async (code: string, more = {}) => {
+  const made = await anAgent()
+  pretend(made.api, more)
+  const real = made.api.say
+  const state = { fail: true }
+  made.api.say = async (...a) => { if (state.fail) throw new ApiError(code); return real(...a) }
+  made.show('chat')
+  await made.u.type(await box(), `${OVERTIME}{Enter}`)
+  return { ...made, state }
+}
+
+test('replacing a refused key works while a retest is active, when the payer can’t be changed', async () => {
+  const { api, u, state } = await failing('key_refused', { stage: 'building', pays: 'own', provider: 'groq' })
+  api.payWith = async () => { throw new ApiError('wrong_stage') }
+  await u.type(await screen.findByLabelText('Your key'), 'gsk_another_12345')
+  state.fail = false
+  await u.click(screen.getByRole('button', { name: 'Save key' }))
+  expect(await screen.findByText(/capped at 40 hours per month\.$/)).toBeVisible()
+})
+
+test('a key from another provider during a retest is kept for later, and says so', async () => {
+  const { api, u } = await failing('key_refused', { stage: 'building', pays: 'own', provider: 'groq' })
+  api.payWith = async () => { throw new ApiError('wrong_stage') }
+  await u.selectOptions(await screen.findByLabelText('Key from'), 'openai')
+  await u.type(screen.getByLabelText('Your key'), 'sk-another-12345')
+  await u.click(screen.getByRole('button', { name: 'Save key' }))
+  expect(await screen.findByText(/saved.*switch to it once its test is over/i)).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Send again' })).toBeVisible()
+})
+
+test('a used-up allowance can be got around with another key', async () => {
+  const { u, state } = await failing('allowance_used_up')
+  await u.click(await screen.findByRole('button', { name: 'Use another key' }))
+  await u.selectOptions(await screen.findByLabelText('Key from'), 'openai')
+  await u.type(screen.getByLabelText('Your key'), 'sk-another-12345')
+  state.fail = false
+  await u.click(screen.getByRole('button', { name: 'Save key' }))
+  expect(await screen.findByText(/capped at 40 hours per month\.$/)).toBeVisible()
+})
+
+test('half-typed and unsent words are still there after a look at another screen', async () => {
+  const { u } = await failing('key_needed')
+  await screen.findByText(/Not sent/)
+  await u.type(await box(), 'and what about')
+  await u.click(screen.getByRole('link', { name: 'Files' }))
+  await u.click(screen.getByRole('link', { name: 'Chat' }))
+  expect(await box()).toHaveValue('and what about')
+  expect(await screen.findByText(/Not sent/)).toBeVisible()
+  expect(within(talk()).getAllByText(OVERTIME)).toHaveLength(1)
+})
+
+test.each([[true], [false]])('when only the reply was lost, sending again finds it instead of asking twice (already talking: %s)', async (talking) => {
+  const { api, id, show, u } = await anAgent()
+  const real = api.say
+  if (talking) sessionStorage.setItem(`anchorty-chat-${id}`, (await real(id, 'Will it rain?')).chat_id)
+  let lose = true
+  const say = vi.fn(async (...a: Parameters<typeof real>) => { const r = await real(...a); if (lose) throw new ApiError('offline'); return r })
+  api.say = say
+  show('chat')
+  if (talking) await screen.findByText('Will it rain?')
+  await u.type(await box(), `${OVERTIME}{Enter}`)
+  await u.click(await screen.findByRole('button', { name: 'Send again' }))
+  lose = false
+  expect(await screen.findByText(/capped at 40 hours per month\.$/)).toBeVisible()
+  expect(say).toHaveBeenCalledTimes(1)
+  expect(await api.chats(id)).toHaveLength(1)
+  expect(within(talk()).getAllByText(OVERTIME)).toHaveLength(1)
+})
+
+test('leaving while an answer is on its way finds it on return', async () => {
+  const { api, show, u } = await anAgent()
+  const real = api.say
+  api.say = async (...a) => { const r = await real(...a); await new Promise((d) => setTimeout(d, 300)); return r }
+  show('chat')
+  await u.type(await box(), `${OVERTIME}{Enter}`)
+  await u.click(screen.getByRole('link', { name: 'Files' }))
+  await u.click(screen.getByRole('link', { name: 'Chat' }))
+  expect(await screen.findByText(/capped at 40 hours per month\.$/, {}, { timeout: 3000 })).toBeVisible()
+  expect(within(talk()).getAllByText(OVERTIME)).toHaveLength(1)
+  expect(screen.queryByText(/Not sent/)).toBeNull()
 })

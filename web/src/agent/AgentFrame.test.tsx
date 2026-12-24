@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { DemoApi } from '../api/demo/DemoApi'
-import { ApiError } from '../api/types'
+import { ApiError, type Follower } from '../api/types'
 import { open } from '../test-app'
 import { anAgent, LONG, pretend, reaches } from './testing'
 
@@ -88,4 +88,62 @@ test.each([
 test('an agent that isn’t there says so', async () => {
   open('/agents/nope/chat', await DemoApi.load('hr'))
   expect(await screen.findByText(/doesn’t exist any more/, {}, LONG)).toBeVisible()
+})
+
+test.each(['building', 'paused'] as const)('a retest that is %s can be stopped', async (stage) => {
+  const { api, id, show, u } = await anAgent()
+  pretend(api, { stage })
+  const stop = vi.spyOn(api, 'stop').mockResolvedValue({} as never)
+  show('chat')
+  await u.click(await screen.findByRole('button', { name: 'Stop it' }))
+  expect(stop).toHaveBeenCalledWith(id)
+})
+
+test('a retest that failed can be dropped for the version in use', async () => {
+  const { api, id, show, u } = await anAgent()
+  pretend(api, { stage: 'failed' })
+  const restore = vi.spyOn(api, 'restore').mockResolvedValue({} as never)
+  show('chat')
+  await u.click(await screen.findByRole('button', { name: 'Drop the new version' }))
+  await u.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Drop it' }))
+  await waitFor(() => expect(restore).toHaveBeenCalledWith(id, 1))
+})
+
+test('an agent built for free uses a key that is already saved', async () => {
+  const { api, id, show, u } = await anAgent()
+  await api.removeFile(id, 'leave_policy.pdf')
+  pretend(api, { pays: 'pool', provider: 'gemini' })
+  const pay = vi.spyOn(api, 'payWith')
+  const app = show('chat')
+  await u.click(await screen.findByRole('button', { name: 'Test the changes' }))
+  await u.click(await screen.findByRole('button', { name: 'Use my Groq key ending 4f2a' }))
+  await waitFor(() => expect(app.address()).toBe(`/agents/${id}/build`))
+  expect(pay).toHaveBeenCalledWith(id, 'groq')
+})
+
+test('the draft’s count keeps up with its test', async () => {
+  const { api, id, show } = await anAgent({ scenario: 'paused', until: 'paused' })
+  const real = await api.agent(id)
+  let done = 0
+  api.agent = async () => ({ ...real, stage: 'building', progress: { ...real.progress, questions: done ? { done, total: 24, results: [] } : null } })
+  let on!: Follower
+  api.follow = (_i, _a, f) => { on = f; return () => {} }
+  show('chat')
+  expect(await screen.findByText(/hasn’t started yet/)).toBeVisible()
+  done = 9
+  act(() => on.event({ id: 999, type: 'question', done: 9, total: 24, case_id: 'x', question: 'x', passed: true }))
+  expect(await screen.findByText(/9 of 24 test questions/, {}, LONG)).toBeVisible()
+})
+
+test('an example agent offers nothing that can’t be done', async () => {
+  const { api, id, show, u } = await anAgent()
+  pretend(api, { example: true, version: null })
+  show('chat')
+  const n = within(await nav())
+  expect(n.queryByText('Versions')).toBeNull()
+  expect(await screen.findByRole('list', { name: 'Try asking' })).toBeVisible()
+  await u.click(n.getByRole('link', { name: 'Files' }))
+  await screen.findByText('leave_policy.pdf')
+  expect(screen.queryByRole('button', { name: /Remove|Replace/ })).toBeNull()
+  void id
 })

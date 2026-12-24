@@ -64,3 +64,18 @@ test('two versions of one set can be compared', async () => {
   expect(await screen.findByText('Which one?')).toBeVisible()
   expect(changes).toHaveBeenCalledWith(id, 3, 1)
 })
+
+test('a comparison takes focus, so it is found wherever it appears', async () => {
+  const { api, u } = await open([v(2, 0.8, { current: true }), v(1, 0.7)])
+  api.changes = async () => ({ version: 2, since: 1, better: [], worse: [], unchanged: { passed: 20, failed: 3 }, out_of_date: [], new: [], same_test_set: true })
+  await u.click(await screen.findByRole('button', { name: 'Compare version 1 with the current one' }, LONG))
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'From version 1 to version 2' })).toHaveFocus())
+})
+
+test('many versions in many sets are lists, not a sea each', async () => {
+  await open(Array.from({ length: 12 }, (_, i) => v(12 - i, 0.5, { test_set: 12 - i, current: i === 0 })))
+  const lists = await screen.findAllByRole('list', { name: /^Tested on/ }, LONG)
+  expect(lists).toHaveLength(12)
+  for (const l of lists) expect(l).toHaveAttribute('data-look', 'list')
+  expect(screen.getAllByText(/can’t be compared/)).toHaveLength(1)
+})

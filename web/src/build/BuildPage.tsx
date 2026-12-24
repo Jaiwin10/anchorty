@@ -70,7 +70,7 @@ export function BuildPage() {
         <Link to="/" className={s.brand}>anchorty</Link>
         <div className={s.row}>
           {!finished && undecided && <ButtonLink kind="quiet" to={`/agents/${id}/conflicts/${encodeURIComponent(undecided.key)}`}>Your files disagree</ButtonLink>}
-          {state.draftReady && !finished && <ButtonLink kind="quiet" to={`/agents/${id}/chat`}>Chat with the draft</ButtonLink>}
+          {state.draftReady && !finished && <ButtonLink kind="quiet" to={`/agents/${id}/chat`}>{agent?.version ? 'Chat with the current version' : 'Chat with the draft'}</ButtonLink>}
           {loaded && !finished && !stuck && !still && !skipped && <Button kind="quiet" onClick={() => { scene.current?.jump(); setSkipped(true) }}>Skip the animation</Button>}
         </div>
       </header>

@@ -36,7 +36,7 @@ export function useFiles(limits: Me['limits'] | undefined, ready: boolean, agent
 
   /** Take the server's list as it is now, keeping what is still on its way. */
   const reset = useCallback((files: SourceFile[]) => {
-    update((all) => [...files.map((f) => all.find((i) => i.state === 'ready' && i.name === f.name) ?? { key: `f${next++}`, name: f.name, size: f.size, state: 'ready' as const, characters: f.characters }), ...all.filter((i) => i.state !== 'ready')])
+    update((all) => [...files.map((f) => ({ key: all.find((i) => i.state === 'ready' && i.name === f.name)?.key ?? `f${next++}`, name: f.name, size: f.size, state: 'ready' as const, characters: f.characters })), ...all.filter((i) => i.state !== 'ready')])
   }, [update])
 
   const add = useCallback((files: Iterable<File>) => {

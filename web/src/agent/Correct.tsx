@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useApi } from '../api/context'
 import { sentence } from '../api/errors'
 import { Button } from '../ui/Button'
@@ -11,6 +11,9 @@ export function Correct({ question }: { question: string }) {
   const api = useApi(), { agent, refresh } = useAgentScreen()
   const [state, setState] = useState<'closed' | 'open' | 'saved'>('closed'), [kind, setKind] = useState<'answer' | 'decline'>('answer')
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState<string>()
+  // The button that was pressed is gone, so focus moves on to what took its place.
+  const first = useRef<HTMLInputElement>(null), thanks = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { (state === 'open' ? first : thanks).current?.focus() }, [state])
   if (question.length < 8 || question.length > 500) return null // the server's limits for a test question
 
   async function save(e: FormEvent) {
@@ -27,13 +30,13 @@ export function Correct({ question }: { question: string }) {
     }
     setBusy(false)
   }
-  if (state === 'saved') return <p role="status">Thanks. It becomes a question the next time the agent is tested.</p>
+  if (state === 'saved') return <p ref={thanks} tabIndex={-1} role="status">Thanks. It becomes a question the next time the agent is tested.</p>
   if (state === 'closed') return <Button kind="quiet" className={s.wrong} onClick={() => setState('open')}>This is wrong</Button>
   return (
     <form className={s.correct} onSubmit={save}>
       <fieldset>
         <legend>What should it have done?</legend>
-        <label><input type="radio" name="kind" checked={kind === 'answer'} onChange={() => setKind('answer')} /> Given another answer</label>
+        <label><input ref={first} type="radio" name="kind" checked={kind === 'answer'} onChange={() => setKind('answer')} /> Given another answer</label>
         <label><input type="radio" name="kind" checked={kind === 'decline'} onChange={() => { setKind('decline'); setError(undefined) }} /> It should have declined</label>
       </fieldset>
       {kind === 'answer' && <Field label="The right answer" maxLength={600} value={text} onChange={(e) => setText(e.target.value)} hint="It has to be in your files." error={error} />}

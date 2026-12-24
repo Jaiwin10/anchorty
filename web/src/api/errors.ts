@@ -12,6 +12,8 @@ const WORDS: Record<string, string> = {
   free_build_used: 'You’ve used your free build. Add your own key to carry on.',
   free_build_all_taken: 'Today’s free builds are all taken. Try again tomorrow, or add your own key.',
   too_many_agents: 'You have as many agents as you can keep. Delete one first.',
+  key_waits: 'Your key is saved. This agent can switch to it once its test is over.',
+  interrupted: 'It may not have gone through.',
   not_in_files: 'Your files don’t say this. Use their wording, or add a file that does.',
   allowance_used_up: 'Your AI key has used up its allowance for now.',
   free_chats_used_up: 'Today’s free messages are used up. Add your own key to carry on.',

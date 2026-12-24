@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
-import type { Agent, Me } from '../api/types'
+import type { Agent, Me, Provider } from '../api/types'
 import { useAgent } from '../api/useAgent'
-import { KeyForm } from '../create/PayWith'
+import { KeyForm, PROVIDERS, usableKey } from '../create/PayWith'
 import { addressOf } from '../create/Step'
 import { Button, ButtonLink } from '../ui/Button'
+import { Confirm } from '../ui/Confirm'
 import { GuestNote } from '../ui/GuestNote'
 import { Notice } from '../ui/Notice'
 import { Page, type Water } from '../ui/Page'
@@ -44,14 +45,14 @@ export function AgentFrame() {
   return (
     <Page water={at.label === 'Results' && ready ? 'floor' : at.water} title={`${name}: ${at.label.toLowerCase()}`} framed>
       <div className={s.frame}>
-        <RopeNav label="This agent" knots={[{ to: 'chat', label: 'Chat' }, { to: 'results', label: 'Results', later }, { to: 'files', label: 'Files' }, { to: 'versions', label: 'Versions', later }]} />
+        <RopeNav label="This agent" knots={[{ to: 'chat', label: 'Chat' }, { to: 'results', label: 'Results', later }, { to: 'files', label: 'Files' }, ...(agent.example ? [] : [{ to: 'versions', label: 'Versions', later }])]} />
         <main className={s.main}>
           <div className={s.who}>
             <img src="/art/octo-cream.webp" alt="" width="62" />
             <p className={s.name}>{name}</p>
             <VerdictTag verdict={agent.verdict} />
           </div>
-          {!agent.example && <Standing agent={agent} onStarted={() => navigate(`/agents/${id}/build`)} />}
+          {!agent.example && <Standing agent={agent} onStarted={() => navigate(`/agents/${id}/build`)} onChanged={refresh} />}
           <Outlet context={screen} />
           <GuestNote className={s.guest} />
         </main>
@@ -61,10 +62,30 @@ export function AgentFrame() {
 }
 
 /** One line on whether what you see is what was tested. */
-function Standing({ agent, onStarted }: { agent: Agent; onStarted(): void }) {
+function Standing({ agent, onStarted, onChanged }: { agent: Agent; onStarted(): void; onChanged(): Promise<void> }) {
   const api = useApi()
-  const [busy, setBusy] = useState(false), [error, setError] = useState<string>(), [me, setMe] = useState<Me>(), [askKey, setAskKey] = useState(false)
-  useEffect(() => { if (askKey) api.me().then(setMe, (e) => setError(sentence(e))) }, [api, askKey])
+  const [busy, setBusy] = useState(false), [error, setError] = useState<string>(), [me, setMe] = useState<Me>(), [askKey, setAskKey] = useState(false), [round, setRound] = useState(0), [dropping, setDropping] = useState(false)
+  useEffect(() => { if (askKey) api.me().then((m) => { setMe(m); setError(undefined) }, (e) => setError(sentence(e))) }, [api, askKey, round])
+
+  async function stop() {
+    setBusy(true)
+    setError(undefined)
+    try {
+      await api.stop(agent.id)
+      await onChanged()
+    } catch (e) {
+      setError(sentence(e))
+    }
+    setBusy(false)
+  }
+  async function payAndTest(provider: Provider) {
+    try {
+      await api.payWith(agent.id, provider)
+    } catch (e) {
+      return setError(sentence(e))
+    }
+    await test()
+  }
 
   async function test() {
     setBusy(true)
@@ -89,22 +110,42 @@ function Standing({ agent, onStarted }: { agent: Agent; onStarted(): void }) {
       </div>
     )
   }
-  if (agent.stage !== 'ready')
+  if (agent.stage !== 'ready') {
+    const active = agent.stage === 'building' || agent.stage === 'paused'
     return (
       <div className={s.standing}>
-        <Notice tone="info" action={watch(agent.stage === 'building' ? 'Watch the test' : 'See why')}>
+        <Notice tone="info" action={
+          <span className={s.row}>
+            {watch(agent.stage === 'building' ? 'Watch the test' : 'See why')}
+            {active ? <Button kind="quiet" busy={busy} onClick={() => void stop()}>Stop it</Button> : <Button kind="quiet" onClick={() => setDropping(true)}>Drop the new version</Button>}
+          </span>
+        }>
           {agent.stage === 'building' ? 'A new version is being tested.' : agent.stage === 'paused' ? 'Testing the new version has paused.' : 'Testing the new version stopped.'} This is still the current one.
         </Notice>
+        {error && <Notice tone="warn">{error}</Notice>}
+        {dropping && (
+          <Confirm title="Drop the new version?" yes="Drop it" no="Keep it" onClose={() => setDropping(false)} onYes={async () => { await api.restore(agent.id, agent.version!); await onChanged() }}>
+            Its files go back to the ones version {agent.version} was tested with. Your corrections and your choices between files stay for the next test.
+          </Confirm>
+        )}
       </div>
     )
+  }
   if (!agent.needs_retest) return null
+  const saved = me && usableKey(me)
   return (
     <div className={s.standing}>
       <Notice tone="info" action={!askKey && <Button kind="quiet" busy={busy} onClick={() => (agent.pays === 'pool' ? setAskKey(true) : void test())}>Test the changes</Button>}>
         You’ve made changes it hasn’t been tested with.
       </Notice>
-      {error && <Notice tone="warn">{error}</Notice>}
-      {askKey && me && <KeyForm me={me} provider={agent.provider} onSaved={async (provider) => { await api.payWith(agent.id, provider); await test() }} />}
+      {error && <Notice tone="warn" action={askKey && !me && <Button kind="quiet" onClick={() => setRound(round + 1)}>Try again</Button>}>{error}</Notice>}
+      {askKey && me && (
+        <>
+          <p>A retest runs on your own AI key.</p>
+          {saved && <div><Button kind="light" busy={busy} onClick={() => void payAndTest(saved.provider)}>{`Use my ${PROVIDERS[saved.provider]} key ending ${saved.last4}`}</Button></div>}
+          <KeyForm me={me} provider={agent.provider} onSaved={payAndTest} />
+        </>
+      )}
     </div>
   )
 }

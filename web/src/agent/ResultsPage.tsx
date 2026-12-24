@@ -75,6 +75,7 @@ export function ResultsPage() {
       <section className={s.about}>
         <p>Tested on {date}.{model('agent') && ` Its AI: ${model('agent')}.`}{model('judge') && ` Judged by: ${model('judge')}.`}</p>
         {!results.independent_judge && <p>The judge was an AI from its own family, which can be lenient.</p>}
+        {results.caveats.some((c) => c.startsWith('judge missed')) && <p>The judge missed mistakes planted to check it, so the score may be too kind.</p>}
         <a href={api.reportUrl(id)} download>Download the full report</a>
       </section>
     </div>

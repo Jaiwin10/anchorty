@@ -253,6 +253,10 @@ export class DemoApi implements Api {
     }
     return this.agent(id)
   }
+  stop = async (id: string) => {
+    this.schedule(this.expect(id, 'building', 'paused'), [{ after: 0, event: status('stopped', { code: 'stopped_by_user' }) }])
+    return this.agent(id)
+  }
   results = async (id: string, version?: number) => {
     const n = version ?? this.currentVersion(this.read(id))
     if (!n) throw new ApiError('not_tested_yet')

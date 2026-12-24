@@ -40,3 +40,12 @@ test('saying yes acts once and closes; a failure is shown instead', async () => 
   expect(act).toHaveBeenCalledTimes(2)
   expect(screen.queryByRole('alertdialog')).toBeNull()
 })
+
+test('Escape still works after a click on the text', async () => {
+  const u = userEvent.setup()
+  render(<Page act={() => {}} />)
+  await u.click(screen.getByRole('button', { name: 'Remove' }))
+  await u.click(screen.getByText('It can’t be brought back.'))
+  await u.keyboard('{Escape}')
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+})

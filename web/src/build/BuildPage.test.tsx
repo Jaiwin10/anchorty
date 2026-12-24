@@ -277,6 +277,16 @@ test('the verdict is announced', async () => {
   await waitFor(() => expect(screen.getByRole('status', { name: 'Build news' })).toHaveTextContent('Not ready yet'))
 })
 
+test('during a retest the way to the chat names the version you get, and a stopped one says it still works', async () => {
+  const { api, id, show } = await make('failed')
+  await reaches(api, id, 'failed')
+  const real = api.agent
+  api.agent = async (x) => ({ ...(await real(x)), version: 1, can_chat: true, verdict: 'ready', reason: { code: 'internal_error' } })
+  show()
+  expect(await screen.findByRole('link', { name: 'Chat with the current version' })).toBeVisible()
+  expect(screen.getByText(/The current version keeps working/)).toBeVisible()
+})
+
 test('a disagreement found during the build can be settled from there, until it is', async () => {
   const { api, id, show } = await make('paused')
   await reaches(api, id, 'paused')

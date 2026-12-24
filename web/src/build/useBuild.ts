@@ -3,14 +3,18 @@ import { useApi } from '../api/context'
 import type { Agent, BuildEvent, Results } from '../api/types'
 import { emptyBuild, fromAgent, reduceBuild, type BuildState } from './buildState'
 
-type Action = { snapshot: Agent } | { event: BuildEvent } | { results: Results }
+type Action = { snapshot: Agent } | { retest: Agent } | { replay: BuildEvent[] } | { event: BuildEvent } | { results: Results }
 function step(s: BuildState, a: Action): BuildState {
   if ('snapshot' in a) return fromAgent(a.snapshot)
+  if ('retest' in a) return { ...emptyBuild, stage: a.retest.stage, reason: a.retest.reason, draftReady: true }
+  if ('replay' in a) return a.replay.reduce(reduceBuild, { ...emptyBuild, draftReady: true })
   if ('event' in a) return reduceBuild(s, a.event)
   // The results are the final word. A snapshot can end with the answers of a repair that was thrown away.
   const final = a.results.questions.map(({ case_id, question, passed }) => ({ case_id, question, passed }))
   return { ...s, asked: final, kept: final, total: final.length }
 }
+/** A replay is over when nothing more has come for this long. */
+const QUIET_MS = 1000
 const EARLY = ['reading', 'checking', 'drafting']
 
 /** A build, live: the state on arrival, then every event since. */
@@ -22,18 +26,32 @@ export function useBuild(id: string) {
   const [results, setResults] = useState<Results>(), [resultsError, setResultsError] = useState<unknown>(), [fetches, setFetches] = useState(0), [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    let left = false, stop = () => {}
+    let left = false, stop = () => {}, quiet: ReturnType<typeof setTimeout> | undefined
     setAgent(undefined)
     setError(undefined)
     setGone(false)
     const refresh = () => api.agent(id).then((a) => { if (!left) setAgent(a) }).catch(() => {})
     api.agent(id).then((a) => {
       if (left) return
-      dispatch({ snapshot: a })
+      // The snapshot of a retest still carries the answers of the finished build before it. The events tell the two
+      // apart, so go through them from the start, and show the outcome rather than the old build flying past.
+      const again = !!a.version && a.stage !== 'ready'
+      let past: BuildEvent[] | undefined = again ? [] : undefined
+      dispatch(again ? { retest: a } : { snapshot: a })
       setAgent(a)
       setArrived(a.stage !== 'building' && a.stage !== 'reading' && a.stage !== 'checking' ? 'finished' : !a.progress.draft_ready && EARLY.includes(a.progress.phase ?? 'reading') ? 'live' : 'midway')
-      stop = api.follow(id, a.progress.last_event_id, {
+      stop = api.follow(id, again ? 0 : a.progress.last_event_id, {
         event: (event) => {
+          if (past) {
+            past.push(event)
+            clearTimeout(quiet)
+            quiet = setTimeout(() => {
+              dispatch({ replay: past! })
+              past = undefined
+              void refresh()
+            }, QUIET_MS)
+            return
+          }
           dispatch({ event })
           if (event.type === 'status' || event.type === 'draft_ready') void refresh()
         },
@@ -43,6 +61,7 @@ export function useBuild(id: string) {
     }).catch((e) => { if (!left) setError(e) })
     return () => {
       left = true
+      clearTimeout(quiet)
       stop()
     }
   }, [api, id, attempt])

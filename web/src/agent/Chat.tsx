@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
-import { ApiError, type ChatMessage, type ChatSummary, type Me } from '../api/types'
+import { ApiError, type ChatMessage, type ChatSummary, type Me, type Provider } from '../api/types'
 import { KeyForm } from '../create/PayWith'
+import { useKept } from '../create/useKept'
 import { Button } from '../ui/Button'
 import { still } from '../ui/motion'
 import { Notice } from '../ui/Notice'
@@ -12,17 +13,24 @@ import { useAgentScreen } from './useAgentScreen'
 
 const LONGEST = 4000
 const KEY_TROUBLE = ['key_refused', 'key_needed', 'free_chats_used_up']
+/** After these, the message may have arrived all the same. */
+const UNSURE = ['offline', 'server_unreachable', 'interrupted']
+const BUSY = ['reading', 'checking', 'building']
 interface Pending { text: string; error?: unknown }
 
-function remember(id: string, chat?: string) {
+const slot = (what: 'chat' | 'unsent', id: string) => `anchorty-${what}-${id}`
+function keep(what: 'chat' | 'unsent', id: string, value?: string) {
   try {
-    if (chat) sessionStorage.setItem(`anchorty-chat-${id}`, chat)
-    else sessionStorage.removeItem(`anchorty-chat-${id}`)
+    if (value) sessionStorage.setItem(slot(what, id), value)
+    else sessionStorage.removeItem(slot(what, id))
   } catch { /* it still works, just not after a reload */ }
 }
-function remembered(id: string): string | undefined {
-  try { return sessionStorage.getItem(`anchorty-chat-${id}`) ?? undefined } catch { return undefined }
+function kept(what: 'chat' | 'unsent', id: string): string | undefined {
+  try { return sessionStorage.getItem(slot(what, id)) ?? undefined } catch { return undefined }
 }
+/** Messages on their way, by agent, so leaving the page and coming back doesn't lose track of them. */
+const underway = new Map<string, Promise<unknown>>()
+
 /** "7m12.5s" as the provider writes it, in words. */
 function soon(e: unknown): string {
   const raw = e instanceof ApiError ? String(e.details.retry_after ?? '') : '', m = raw.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?$/)
@@ -32,55 +40,128 @@ function soon(e: unknown): string {
 }
 
 export function Chat() {
-  const api = useApi(), { agent } = useAgentScreen(), id = agent.id
-  const [chat, setChat] = useState(() => remembered(id)), [messages, setMessages] = useState<ChatMessage[]>([]), [pending, setPending] = useState<Pending>()
-  const [earlier, setEarlier] = useState<ChatSummary[]>([]), [ideas, setIdeas] = useState<string[]>([]), [text, setText] = useState(''), [problem, setProblem] = useState<string>()
-  const [me, setMe] = useState<Me>()
-  const box = useRef<HTMLTextAreaElement>(null), end = useRef<HTMLDivElement>(null), open = useRef(0) // counts conversations, so a late answer can't land in the wrong one
+  const api = useApi(), { agent, refresh } = useAgentScreen(), id = agent.id
+  const [chat, setChat] = useState<string>(), [messages, setMessages] = useState<ChatMessage[]>([]), [pending, setPending] = useState<Pending>()
+  const [earlier, setEarlier] = useState<ChatSummary[]>([]), [ideas, setIdeas] = useState<string[]>([]), [text, setText] = useKept(`anchorty-typing-${id}`, ''), [problem, setProblem] = useState<string>()
+  const [me, setMe] = useState<Me>(), [otherKey, setOtherKey] = useState(false)
+  const box = useRef<HTMLTextAreaElement>(null), end = useRef<HTMLDivElement>(null)
+  const open = useRef(0), here = useRef(false) // open counts conversations, so a late answer can't land in the wrong one
 
-  const show = (chatId?: string) => {
-    const mine = ++open.current
+  const adopt = useCallback((c: { id: string; messages: ChatMessage[] }) => {
+    setChat(c.id)
+    keep('chat', id, c.id)
+    setMessages(c.messages)
+    setPending(undefined)
+    keep('unsent', id)
+  }, [id])
+
+  /** Did these words arrive after all, with only the reply lost on the way back? */
+  const arrived = useCallback(async (words: string, chatId: string | undefined, known: number) => {
+    const isLast = (c: { messages: ChatMessage[] }) => c.messages.length > known && c.messages.at(-2)?.role === 'user' && c.messages.at(-2)!.text === words
+    if (chatId) {
+      const c = await api.chat(id, chatId)
+      return isLast(c) ? c : undefined
+    }
+    const [newest] = await api.chats(id)
+    if (!newest || newest.title !== words.slice(0, 80) || Date.now() / 1000 - newest.created_at > 900) return undefined
+    const c = await api.chat(id, newest.id)
+    return isLast(c) ? c : undefined
+  }, [api, id])
+
+  const show = useCallback((chatId?: string) => {
+    const mine = ++open.current, current = () => open.current === mine
     setChat(chatId)
     setMessages([])
     setPending(undefined)
     setProblem(undefined)
-    remember(id, chatId)
-    if (chatId)
-      api.chat(id, chatId).then((c) => { if (open.current === mine) setMessages(c.messages) }, (e) => {
-        if (open.current !== mine) return
-        if (codeOf(e) !== 'not_found') return setProblem(sentence(e))
-        remember(id)
-        setChat(undefined)
-      })
-  }
-  useEffect(() => {
-    show(remembered(id))
-    return () => { open.current++ }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per agent
+    keep('chat', id, chatId)
+    if (!chatId) return Promise.resolve()
+    return api.chat(id, chatId).then((c) => { if (current()) setMessages(c.messages) }, (e) => {
+      if (!current()) return
+      if (codeOf(e) !== 'not_found') return setProblem(sentence(e))
+      keep('chat', id)
+      setChat(undefined)
+    })
   }, [api, id])
+
+  useEffect(() => {
+    here.current = true
+    const words = kept('unsent', id)
+    void (async () => {
+      const loaded = show(kept('chat', id)), mine = open.current
+      if (words) setPending({ text: words })
+      await underway.get(id)?.catch(() => {})
+      await loaded
+      if (!here.current || open.current !== mine) return
+      if (!words) return
+      if (!kept('unsent', id)) return void show(kept('chat', id)) // it was answered meanwhile
+      const found = await arrived(words, kept('chat', id), 0).catch(() => undefined)
+      if (!here.current || open.current !== mine) return
+      if (found) adopt(found)
+      else setPending({ text: words, error: new ApiError('interrupted') })
+    })()
+    return () => {
+      here.current = false
+      open.current++
+    }
+  }, [adopt, arrived, id, show])
   useEffect(() => { api.chats(id).then(setEarlier, () => {}) }, [api, id, messages.length])
-  const tested = agent.version
+  const tested = !!agent.version || !!agent.example
   useEffect(() => {
     if (tested) api.results(id).then((r) => setIdeas([...r.questions].filter((q) => q.passed && !q.expected_to_decline).slice(0, 3).map((q) => q.question)), () => {})
   }, [api, id, tested])
   useEffect(() => { if (messages.length || pending) end.current?.scrollIntoView?.({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }) }, [messages.length, pending])
 
-  const keyTrouble = pending?.error !== undefined && KEY_TROUBLE.includes(codeOf(pending.error))
-  useEffect(() => { if (keyTrouble) api.me().then(setMe, () => {}) }, [api, keyTrouble])
+  const code = pending?.error === undefined ? undefined : codeOf(pending.error)
+  // Whoever pays can't change while a build runs. For a free agent that means waiting, whatever key is offered.
+  const mustWait = agent.pays === 'pool' && BUSY.includes(agent.stage) && !!code && KEY_TROUBLE.includes(code)
+  const askKey = !!code && !mustWait && (KEY_TROUBLE.includes(code) || otherKey)
+  useEffect(() => { if (askKey) api.me().then(setMe, () => {}) }, [api, askKey])
 
-  async function send(words: string) {
+  async function send(words: string, before?: unknown) {
     const mine = open.current
     setPending({ text: words })
-    try {
+    setOtherKey(false)
+    keep('unsent', id, words)
+    const work = (async () => {
+      if (UNSURE.includes(codeOf(before))) {
+        const found = await arrived(words, chat, messages.length)
+        if (found) return void (open.current === mine && adopt(found))
+      }
       const r = await api.say(id, words, chat)
+      keep('unsent', id)
+      if (!here.current) return keep('chat', id, r.chat_id) // for when they come back
       if (open.current !== mine) return
       setChat(r.chat_id)
-      remember(id, r.chat_id)
+      keep('chat', id, r.chat_id)
       setMessages((m) => [...m, { id: r.message.id - 0.5, role: 'user', text: words }, r.message])
       setPending(undefined)
+    })()
+    underway.set(id, work)
+    try {
+      await work
     } catch (error) {
       if (open.current === mine) setPending({ text: words, error })
     }
+    if (underway.get(id) === work) underway.delete(id)
+  }
+  async function payWithKey(provider: Provider, words: string) {
+    try {
+      if (!agent.example && (agent.pays !== 'own' || agent.provider !== provider)) {
+        await api.payWith(id, provider)
+        await refresh().catch(() => {})
+      }
+    } catch (e) {
+      setOtherKey(false)
+      return setPending({ text: words, error: codeOf(e) === 'wrong_stage' ? new ApiError('key_waits') : e })
+    }
+    void send(words)
+  }
+  function startAfresh() {
+    if (pending?.error !== undefined && !text) setText(pending.text) // unsent words move back into the box
+    keep('unsent', id)
+    void show()
+    box.current?.focus()
   }
   const waiting = !!pending && pending.error === undefined, over = text.length - LONGEST, can = !!text.trim() && over <= 0 && !pending
   function ask(e?: FormEvent) {
@@ -101,28 +182,36 @@ export function Chat() {
       <h1 className="sr-only">Chat with {agent.name ?? 'your agent'}</h1>
       {(others.length > 0 || !empty) && (
         <div className={s.past}>
-          {!empty && <Button kind="quiet" onClick={() => { show(); box.current?.focus() }}>New conversation</Button>}
+          {!empty && <Button kind="quiet" onClick={startAfresh}>New conversation</Button>}
           {others.length > 0 && (
             <details key={chat ?? 'new'}>
               <summary>Earlier conversations</summary>
-              <ul className="felt">{others.map((c) => <li key={c.id}><button type="button" onClick={() => show(c.id)}>{c.title}</button></li>)}</ul>
+              <ul className="felt">{others.map((c) => <li key={c.id}><button type="button" onClick={() => { keep('unsent', id); void show(c.id) }}>{c.title}</button></li>)}</ul>
             </details>
           )}
         </div>
       )}
-      {problem && <Notice tone="warn" action={<Button kind="quiet" onClick={() => show(chat)}>Try again</Button>}>{problem}</Notice>}
+      {problem && <Notice tone="warn" action={<Button kind="quiet" onClick={() => void show(kept('chat', id))}>Try again</Button>}>{problem}</Notice>}
       <div role="log" aria-label="Conversation" aria-busy={waiting}>
         <ul className={s.talk}>
           {messages.map((m, i) => (m.role === 'user' ? <li key={m.id} className={`${s.mine} felt`}>{m.text}</li>
-            : <Answer key={m.id} reply={m} question={messages[i - 1]?.text ?? ''} agentId={id} canCorrect={agent.stage === 'ready' && !agent.example} />))}
+            : <Answer key={m.id} reply={m} question={messages[i - 1]?.text ?? ''} agentId={id} canCorrect={agent.stage === 'ready' && !agent.example} readOnly={!!agent.example} />))}
           {pending && <li className={`${s.mine} felt`}>{pending.text}</li>}
           {waiting && <li className={s.wait}><img src="/art/octo-cream.webp" alt="" width="64" /> Looking through its files…</li>}
         </ul>
       </div>
       {pending?.error !== undefined && (
         <div className={s.failed}>
-          <Notice tone="warn" action={!keyTrouble && <Button kind="quiet" onClick={() => void send(pending.text)}>Send again</Button>}><b>Not sent.</b> {sentence(pending.error)}{soon(pending.error)}</Notice>
-          {keyTrouble && me && <KeyForm me={me} provider={agent.provider} onSaved={async (provider) => { if (!agent.example) await api.payWith(id, provider); void send(pending.text) }} />}
+          <Notice tone="warn" action={
+            <span className={s.row}>
+              {!KEY_TROUBLE.includes(code!) && <Button kind="quiet" onClick={() => void send(pending.text, pending.error)}>Send again</Button>}
+              {mustWait && <Button kind="quiet" onClick={() => void send(pending.text)}>Send again</Button>}
+              {code === 'allowance_used_up' && !otherKey && !agent.example && <Button kind="quiet" onClick={() => setOtherKey(true)}>Use another key</Button>}
+            </span>
+          }>
+            <b>Not sent.</b> {mustWait ? 'The free messages are used up. You can switch to your own key once its test is over.' : sentence(pending.error)}{soon(pending.error)}
+          </Notice>
+          {askKey && me && <KeyForm me={me} provider={agent.provider} onSaved={(provider) => payWithKey(provider, pending.text)} />}
         </div>
       )}
       {empty && !problem && (

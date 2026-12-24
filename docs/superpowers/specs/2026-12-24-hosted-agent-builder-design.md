@@ -1,6 +1,6 @@
 # Anchorty: hosted agent builder (functionality)
 
-Status: awaiting approval. Date: 2026-12-24. Interface design is a separate, later conversation.
+Status: approved 2026-12-24. Date: 2026-12-24. Interface design is a separate, later conversation.
 
 ## Intent
 Turn Anchorty from an assignment submission into a real public product and a strong resume project.

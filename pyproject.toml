@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "anchorty"
 version = "1.0.0"
 description = "Autonomous AI agent engineering platform: turns a brief and a document folder into a tested, optimised, deployable agent."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Jaiwin Singh Gaur" }]
 dependencies = [

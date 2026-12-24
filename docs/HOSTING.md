@@ -50,6 +50,5 @@ Mounted volumes must be writable by user id 10001.
 Rate limits are per process and reset on restart. There is no protection against large attacks; put a service such as
 Cloudflare in front if you expect them. Uploaded files are not encrypted on disk beyond what your host provides.
 
-## Licences
-This repository has no licence file yet, so by default nobody else may reuse the code. Choose one before launch. PDFs are read with
-PDFium (BSD and Apache 2.0), which leaves that choice open.
+## Licence
+Anchorty is MIT licensed (see [LICENSE](../LICENSE)). Its dependencies keep their own licences.

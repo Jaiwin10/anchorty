@@ -316,3 +316,7 @@ Step-by-step instructions: [deployment/STREAMLIT_CLOUD.md](deployment/STREAMLIT_
 - Undertow's predictor starts from documented prior weights; its learned weights improve only as observations accumulate.
 - Hosted storage is ephemeral: agents built on Streamlit Cloud disappear on restart unless exported as bundles.
 - Scanned (image-only) PDFs are reported as having no extractable text; OCR is not included.
+
+## Licence
+
+[MIT](LICENSE). Use it, change it and build on it; keep the copyright notice.

@@ -6,3 +6,6 @@ afterEach(() => {
   cleanup()
   sessionStorage.clear()
 })
+
+// jsdom has no canvas. Drawings are checked in the browser tests.
+HTMLCanvasElement.prototype.getContext = () => null

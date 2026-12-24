@@ -1,0 +1,8 @@
+.field { display: grid; gap: 8px; }
+.field label { font-weight: 600; }
+.input { width: 100%; min-height: 46px; padding: 11px 18px; line-height: 1.4; background: var(--pale); color: var(--navy); border: 2px solid rgb(16 31 92 / 0.55); border-radius: 14px; }
+textarea.input { padding: 18px 22px; border-radius: 22px; resize: vertical; font-size: 20px; min-height: 150px; }
+.input[aria-invalid] { border-color: var(--danger); }
+.input::placeholder { color: var(--soft); }
+.hint { color: var(--soft); }
+.error { color: var(--danger); font-weight: 600; }

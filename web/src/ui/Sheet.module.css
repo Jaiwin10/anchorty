@@ -1,0 +1,6 @@
+.sheet { position: relative; border-radius: 26px; padding: 30px 34px; box-shadow: var(--lift); }
+.cream { background-color: var(--cream); color: var(--navy); }
+.sky { background-color: #cfdefd; color: var(--navy); }
+.navy { background-color: var(--navy); color: var(--cream); }
+.stitched::before { content: ''; position: absolute; inset: 8px; border: 2px dashed var(--stitch); border-radius: 19px; pointer-events: none; }
+@media (max-width: 760px) { .sheet { padding: 24px; } }

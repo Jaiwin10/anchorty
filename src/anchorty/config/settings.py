@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, SecretStr, field_validator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-ProviderName = Literal["groq", "ollama"]
+ProviderName = Literal["groq", "gemini", "ollama"]
 
 # Fields the UI may change and persist. Anything not listed here (notably secrets) is env-only.
 OVERRIDABLE_FIELDS = {
@@ -30,6 +30,10 @@ OVERRIDABLE_FIELDS = {
     "generator_model",
     "agent_model",
     "judge_model",
+    "gemini_model",
+    "gemini_judge_model",
+    "gemini_rpm",
+    "gemini_tpm",
     "ollama_model",
     "ollama_judge_model",
     "vector_backend",
@@ -64,6 +68,13 @@ class Settings(BaseModel):
     judge_model: str = "qwen/qwen3.8-27b"
     groq_rpm: int = Field(30, ge=1, le=10000)
     groq_tpm: int = Field(8000, ge=500, le=10_000_000)
+
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # Same family as the agent, which the report points out. Gemma would be independent but is often overloaded.
+    gemini_judge_model: str = "gemini-3.8-flash"
+    gemini_rpm: int = Field(15, ge=1, le=10000)
+    gemini_tpm: int = Field(250_000, ge=500, le=10_000_000)
 
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3:8b"
@@ -116,6 +127,7 @@ class Settings(BaseModel):
         """Settings safe to display or export (secrets masked)."""
         d = self.model_dump(mode="json")
         d["groq_api_key"] = "configured" if self.has_groq_key() else "not set"
+        d["gemini_api_key"] = "configured" if self.gemini_api_key else "not set"
         return d
 
 
@@ -130,6 +142,11 @@ _ENV_MAP = {
     "ANCHORTY_JUDGE_MODEL": "judge_model",
     "ANCHORTY_GROQ_RPM": "groq_rpm",
     "ANCHORTY_GROQ_TPM": "groq_tpm",
+    "GEMINI_API_KEY": "gemini_api_key",
+    "ANCHORTY_GEMINI_MODEL": "gemini_model",
+    "ANCHORTY_GEMINI_JUDGE_MODEL": "gemini_judge_model",
+    "ANCHORTY_GEMINI_RPM": "gemini_rpm",
+    "ANCHORTY_GEMINI_TPM": "gemini_tpm",
     "OLLAMA_BASE_URL": "ollama_base_url",
     "ANCHORTY_OLLAMA_MODEL": "ollama_model",
     "ANCHORTY_OLLAMA_JUDGE_MODEL": "ollama_judge_model",

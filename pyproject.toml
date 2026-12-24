@@ -21,6 +21,7 @@ dependencies = [
     "pandas>=2.0",
     "numpy>=1.26",
     "chromadb>=0.5",
+    "tokenizers<1",
 ]
 
 [project.optional-dependencies]

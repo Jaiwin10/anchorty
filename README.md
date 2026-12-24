@@ -66,7 +66,7 @@ flowchart LR
 
 **Roles, not models.** Every LLM call goes through a role (`generator`, `agent`, `judge`) that the router maps to a
 provider and model. By default the judge uses a *different model family* from the agent, to reduce self-preference.
-Providers: **Groq** (OpenAI-compatible, primary) and **Ollama** (local fallback). Adding a provider is one class with
+Providers: **Groq** (default), **Google Gemini** and **Ollama** (local fallback). Adding a provider is one class with
 `chat()` and `health()` methods (`src/anchorty/llm/`).
 
 **Rate limits are first-class.** A per-model sliding-window limiter (requests and tokens per minute) also reads Groq's
@@ -173,6 +173,7 @@ changed on the Settings page, which persists them to `data/settings.json`. API k
 | Variable | Default | Purpose |
 |---|---|---|
 | `GROQ_API_KEY` | — | Groq credentials (never committed; Streamlit Cloud: Secrets panel) |
+| `GEMINI_API_KEY` | — | Google Gemini credentials, used when `ANCHORTY_LLM_PROVIDER=gemini` |
 | `ANCHORTY_LLM_PROVIDER` / `ANCHORTY_FALLBACK_PROVIDER` | `groq` / `ollama` | primary provider and fallback |
 | `ANCHORTY_GENERATOR_MODEL` / `ANCHORTY_AGENT_MODEL` | `openai/gpt-oss-20b` / `openai/gpt-oss-120b` | drafting, eval writing and optimisation / the agent itself. Separate models draw on separate free-tier daily quotas |
 | `ANCHORTY_JUDGE_MODEL` | `qwen/qwen3.8-27b` | judge — deliberately a different model family |

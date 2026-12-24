@@ -6,6 +6,8 @@ an unreliable judge or an unsupported topic.
 
 from __future__ import annotations
 
+import re
+
 from datetime import UTC, datetime
 
 from anchorty.judging.judge import RUBRIC
@@ -114,6 +116,19 @@ def build_scorecard(
 
 def _pct(x: float | None) -> str:
     return "n/a" if x is None else f"{x:.0%}"
+
+
+def _family(model: str) -> str:
+    m = re.match(r"[a-z]+", model.rsplit("/", 1)[-1].lower())
+    return m.group() if m else model
+
+
+def _judge_caveat(usage: list[dict]) -> str:
+    used = {role: {_family(x["model"]) for x in usage if x["role"] == role} for role in ("agent", "judge")}
+    if used["agent"] & used["judge"]:
+        return ("The judge is an LLM of the same model family as the agent, which can make it lenient towards the agent's own style; "
+                "its verdicts are only used where deterministic checks are inconclusive.")
+    return "The judge is an LLM of a different family from the agent; its verdicts are only used where deterministic checks are inconclusive."
 
 
 def render_report(
@@ -302,7 +317,7 @@ def render_report(
     lims = [
         f"The eval set has {len(eval_set.cases)} generated cases; a single case moves the pass rate by about {1 / max(1, len(eval_set.cases)):.0%}.",
         "Expected facts are verified against the source text, but the questions are still written by an LLM and inherit its blind spots.",
-        "The judge is an LLM of a different family from the agent; its verdicts are only used where deterministic checks are inconclusive.",
+        _judge_caveat(usage),
         "Optimisation and tournament selection use the same eval set; the frozen hash prevents changing the tests, not overfitting to them.",
     ]
     if grounding.unsupported:

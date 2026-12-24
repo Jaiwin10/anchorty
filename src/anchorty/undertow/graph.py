@@ -200,11 +200,22 @@ def _overlap(a: set[str], b: set[str]) -> float:
     return len(a & b) / min(len(a), len(b))
 
 
+def _topic(c: Claim) -> set[str]:
+    return stems(f"{c.subject} {c.attribute}")
+
+
+def _same_topic(a: Claim, b: Claim) -> bool:
+    """Same thing, however the model split it: "shore staff" / "annual leave entitlement" is "annual leave" / "entitlement"."""
+    ta, tb = _topic(a), _topic(b)
+    shared_subject = stems(a.subject) & tb or stems(b.subject) & ta  # sharing only a generic attribute is not enough
+    return bool(shared_subject) and min(len(ta), len(tb)) >= 2 and _overlap(ta, tb) >= 0.8
+
+
 def _same_subject(a: Claim, b: Claim) -> bool:
     ka, kb = _subject_key(a.subject), _subject_key(b.subject)
     if any(ch.isdigit() for ch in ka) or any(ch.isdigit() for ch in kb):
         return ka == kb
-    return _overlap(stems(a.subject), stems(b.subject)) >= 0.6
+    return _overlap(stems(a.subject), stems(b.subject)) >= 0.6 or _same_topic(a, b)
 
 
 def statement(claim: Claim, kind: str) -> str:
@@ -289,7 +300,7 @@ def _pairs_about_one_subject(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
     postings: dict[str, list[int]] = {}
     for i, c in enumerate(claims):
         key = _subject_key(c.subject)
-        for term in {key} if any(ch.isdigit() for ch in key) else stems(c.subject):
+        for term in {key} if any(ch.isdigit() for ch in key) else _topic(c):
             postings.setdefault(term, []).append(i)
     pairs: set[tuple[int, int]] = set()
     for ids in postings.values():
@@ -299,7 +310,7 @@ def _pairs_about_one_subject(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
 
 
 def _clash(a: Claim, b: Claim) -> str | None:
-    same_attribute = _overlap(stems(a.attribute), stems(b.attribute)) >= 0.5
+    same_attribute = _overlap(stems(a.attribute), stems(b.attribute)) >= 0.5 or _same_topic(a, b)
     if same_attribute and a.nums and b.nums and not a.nums & b.nums:
         return "value"
     if a.origin == "csv" or b.origin == "csv":
@@ -322,7 +333,7 @@ def find_conflict_candidates(claims: list[Claim]) -> list[Conflict]:
             continue
         # overlapping passages repeat sentences, so the same disagreement shows up several times
         sides = sorted([c.source, sorted(c.nums) if kind == "value" else modality(c.quote)] for c in (a, b))
-        same = stable_hash([kind, _subject_key(a.subject), sorted(stems(a.attribute)) if kind == "value" else "", sides])
+        same = stable_hash([kind, sorted(_topic(a) & _topic(b)) if kind == "value" else _subject_key(a.subject), sides])
         if same in seen:
             continue
         seen.add(same)

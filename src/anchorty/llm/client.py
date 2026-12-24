@@ -69,6 +69,12 @@ class LLMClient:
                         key, self.settings.groq_base_url, self.settings.groq_rpm, self.settings.groq_tpm,
                         timeout_s=self.settings.request_timeout_s,
                     )
+                elif name == "gemini":
+                    from anchorty.llm.gemini import GeminiProvider
+
+                    key = self.settings.gemini_api_key.get_secret_value() if self.settings.gemini_api_key else None
+                    self._providers[name] = GeminiProvider(key, self.settings.gemini_rpm, self.settings.gemini_tpm,
+                                                           timeout_s=min(60.0, self.settings.request_timeout_s))
                 elif name == "ollama":
                     from anchorty.llm.ollama import OllamaProvider
 
@@ -84,7 +90,8 @@ class LLMClient:
         s = self.settings
         groq_model = {"generator": s.generator_model, "agent": s.agent_model, "judge": s.judge_model}[role]
         ollama_model = s.ollama_judge_model if role == "judge" else s.ollama_model
-        primary = ("groq", groq_model) if s.llm_provider == "groq" else ("ollama", ollama_model)
+        gemini_model = s.gemini_judge_model if role == "judge" else s.gemini_model
+        primary = {"groq": ("groq", groq_model), "gemini": ("gemini", gemini_model), "ollama": ("ollama", ollama_model)}[s.llm_provider]
         chain = [primary]
         if s.fallback_provider == "ollama" and primary[0] != "ollama":
             chain.append(("ollama", ollama_model))

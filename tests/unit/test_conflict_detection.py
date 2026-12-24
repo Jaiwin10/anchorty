@@ -56,6 +56,20 @@ def test_overlapping_passages_report_one_conflict_with_a_stable_key():
     assert found.kind == "value" and found.key == again.key
 
 
+def test_one_fact_labelled_two_ways_is_still_compared():
+    # claims exactly as a live model extracted them from the HR demo: the planted 22 vs 24 days was missed
+    def claim(i, source, subject, attribute, value):  # noqa: ANN001, ANN202
+        return Claim(claim_id=f"c{i}", chunk_id=f"{source}#c{i}", source=source, subject=subject, attribute=attribute, value=value, quote=value)
+
+    found = find_conflict_candidates([
+        claim(0, "handbook.pdf", "annual leave", "entitlement", "22 working days per year"),
+        claim(1, "policy.pdf", "shore staff", "annual leave entitlement", "24 working days"),
+        claim(2, "policy.pdf", "annual leave", "accrual rate", "2 working days per completed month"),
+        claim(3, "handbook.pdf", "paternity leave", "entitlement", "10 working days"),
+        claim(4, "policy.pdf", "annual leave during probation", "maximum limit", "5 days")])
+    assert [[cl.claim_id for cl in c.claims] for c in found] == [["c0", "c1"]]
+
+
 def test_thousands_of_table_rows_stay_fast():
     rows = [Claim(claim_id=f"c{i}", chunk_id=f"x#r{i}", source=f"list{i % 2}.csv", subject=f"P-{i // 2} pump", attribute="price",
                   value=str(100 + i % 2 * (i % 1000 == 1)), quote="", origin="csv") for i in range(8000)]

@@ -16,7 +16,9 @@ test('a guest with a key goes from a description to a tested agent, reloading ha
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/')
-  await page.getByLabel('In a sentence or two').fill('I need an assistant that answers HR questions.')
+  await page.getByLabel('What should it do?').fill('I need an assistant that answers HR questions.')
+  await page.getByRole('button', { name: 'Build this agent' }).click()
+  await expect(page.getByLabel('In a sentence or two')).toHaveValue('I need an assistant that answers HR questions.')
   await page.getByLabel('Your key').fill('gsk_test_key_12345678')
   await page.getByRole('button', { name: 'Save key' }).click()
   await expect(page.getByText(/Groq key ending 5678/)).toBeVisible()

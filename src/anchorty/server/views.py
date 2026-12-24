@@ -46,7 +46,7 @@ def events_after(store: Store, agent_id: str, after: int) -> tuple[list[dict], i
 def progress(store: Store, agent_id: str) -> dict:
     """Where a build is right now, replayed from its events, for a page opened halfway through."""
     out: dict = {"phase": None, "draft_ready": False, "questions": None, "scores": [], "last_event_id": 0}
-    after = 0
+    after, kept = 0, None  # kept: the round of answers that belongs to the version that is being kept
     while True:
         rows, last = events_after(store, agent_id, after)
         for e in rows:
@@ -61,9 +61,13 @@ def progress(store: Store, agent_id: str) -> dict:
                 q["done"] = e["done"]
                 q["results"].append({k: e[k] for k in ("case_id", "question", "passed")})
             elif e["type"] == "score":
-                out["scores"] = [e["score"]]
+                out["scores"], kept = [e["score"]], out["questions"]
             elif e["type"] == "repair":
                 out["scores"].append(e["score"])
+                if e["kept"]:
+                    kept = out["questions"]
+                else:  # that repair was thrown away, and its answers with it
+                    out["questions"] = kept
         if last == after:
             out["last_event_id"] = last
             return out
@@ -71,9 +75,14 @@ def progress(store: Store, agent_id: str) -> dict:
 
 
 # ------------------------------------------------------------------ agents
+def _finished(agent: dict) -> bool:
+    """A build that was interrupted can already have a score, but that is not a result yet."""
+    return bool(agent.get("release") or agent.get("example"))
+
+
 def verdict(agent: dict) -> str:
     """One word for how far the agent can be trusted. The same words everywhere."""
-    if agent.get("readiness"):
+    if agent.get("readiness") and _finished(agent):
         return agent["readiness"]
     stage = agent.get("stage", "ready")
     if stage in ("building", "paused"):
@@ -83,7 +92,7 @@ def verdict(agent: dict) -> str:
 
 def agent_card(agent: dict) -> dict:
     return {"id": agent["agent_id"], "name": None if agent["name"] == "(drafting)" else agent["name"], "brief": agent["brief"], "stage": agent["stage"],
-            "reason": agent["reason"], "verdict": verdict(agent), "score": agent["final_score"], "version": agent.get("release"),
+            "reason": agent["reason"], "verdict": verdict(agent), "score": agent["final_score"] if _finished(agent) else None, "version": agent.get("release"),
             "provider": agent["provider"], "pays": agent["funding"], "unattended": bool(agent["unattended"]), "created_at": agent["created_at"],
             "updated_at": agent["updated_at"], "example": bool(agent.get("example"))}
 

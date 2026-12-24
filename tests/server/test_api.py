@@ -403,3 +403,61 @@ def test_an_edit_cannot_slip_into_a_build_that_was_just_approved(browser, worker
     name = c.get(f"{url}/review").json()["name"]
     assert (name == "Too Late") == any(code == 200 for kind, code in codes if kind == "edit")
     assert "reason_json" not in service.db.owner(aid)
+
+
+def test_answers_of_a_discarded_repair_are_not_shown(service, new_agent):
+    from anchorty.server import views
+
+    aid = new_agent(service.db.create_guest(24))
+
+    def tell(**data) -> None:  # noqa: ANN003
+        service.store.add_event(None, "x", "x", level="progress", data=data, agent_id=aid)
+
+    def a_round(*passed: bool) -> None:
+        for i, ok in enumerate(passed, start=1):
+            tell(type="question", done=i, total=len(passed), case_id=f"A{i}", question="q", passed=ok)
+
+    def shown() -> list[bool]:
+        return [r["passed"] for r in views.progress(service.store, aid)["questions"]["results"]]
+
+    a_round(True, False)
+    tell(type="score", score=0.5, pass_rate=0.5)
+    a_round(True, True)
+    tell(type="repair", score=1.0, previous_score=0.5, kept=True, fixed=1, broke=0)
+    a_round(False)  # total differs only to keep this short
+    assert shown() == [False]
+    tell(type="repair", score=0.0, previous_score=1.0, kept=False, fixed=0, broke=2)
+    assert shown() == [True, True]
+
+
+def test_an_interrupted_build_with_a_score_is_not_called_ready(browser, worker, hr_docs, service):
+    c = browser()
+    aid = _new(c, hr_docs, unattended=True)
+    url = f"/api/v1/agents/{aid}"
+
+    def used_up(_m, _model):  # noqa: ANN001, ANN202
+        raise LLMUnavailableError("tokens per day (TPD). Please try again in 5m0s.")
+
+    service.clients.fake.routes.insert(0, ("ANCHORTY's critic", used_up))
+    c.post(f"{url}/start")
+    drain(worker)
+    agent = c.get(url).json()
+    assert service.db.owner(aid)["readiness"] and agent["stage"] == "paused"
+    assert (agent["verdict"], agent["score"], agent["version"]) == ("testing", None, None)
+    c.post(f"{url}/stop")
+    assert c.get(url).json()["verdict"] == "not_built"
+    service.clients.fake.routes.pop(0)
+    c.post(f"{url}/resume")
+    drain(worker)
+    assert c.get(url).json()["score"] is not None and c.get(url).json()["verdict"].startswith(("ready", "not_ready"))
+
+
+def test_only_the_interface_is_sent_compressed(service, tmp_path):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<p>hello</p>" * 500)
+    (tmp_path / "assets" / "a.js").write_text("let a = 1;" * 500)
+    (tmp_path / "assets" / "a.webp").write_bytes(b"RIFF" * 500)
+    c = TestClient(create_app(service, web_dir=tmp_path), base_url="http://localhost:8000")
+    packed = {p: c.get(p).headers.get("content-encoding") for p in ("/", "/agents/x/build", "/assets/a.js", "/assets/a.webp", "/api/openapi.json", "/api/v1/me")}
+    assert packed == {"/": "gzip", "/agents/x/build": "gzip", "/assets/a.js": "gzip", "/assets/a.webp": None, "/api/openapi.json": None, "/api/v1/me": None}
+    assert c.get("/assets/a.js").text == "let a = 1;" * 500

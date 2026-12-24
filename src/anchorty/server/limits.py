@@ -6,6 +6,7 @@ import threading
 import time
 from collections import OrderedDict, deque
 
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -85,3 +86,18 @@ class BodyLimit:
                 raise
         if refused and not started:
             await refusal(scope, receive, send)
+
+
+class CompressWeb:
+    """Sends the interface's own text files compressed. API answers stay as they are: they can hold secrets next to text
+    that others chose, which compression would make guessable from the size, and live events must not be held back."""
+
+    TEXT = (".js", ".css", ".html", ".svg", ".json", ".map", ".webmanifest")
+
+    def __init__(self, app: ASGIApp):
+        self.plain, self.compressed = app, GZipMiddleware(app, minimum_size=1000)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        path = scope.get("path", "")
+        web = scope["type"] == "http" and not path.startswith("/api/") and (path.endswith(self.TEXT) or "." not in path.rsplit("/", 1)[-1])
+        await (self.compressed if web else self.plain)(scope, receive, send)

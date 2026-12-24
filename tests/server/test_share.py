@@ -49,6 +49,7 @@ def test_proof_page_hides_files_and_questions_until_the_owner_shows_them(owner, 
     proof, results = page.json(), c.get(f"{url}/results").json()
     assert proof["score"] == results["score"] and proof["verdict"] == results["verdict"] and proof["by_type"] == results["by_type"]
     assert proof["attacks"]["total"] == len(results["attacks"]) and proof["weak_spots"]["failed_by_type"]
+    assert proof["independent_judge"] is False  # the simulator plays both parts
     assert proof["details"] is None and "leave_policy" not in page.text and "groq" not in page.text
     assert not any(q["question"] in page.text for q in results["questions"])
     said = stranger.post(f"/api/v1/public/{slug}/chat", json=ASK).json()["message"]

@@ -64,7 +64,7 @@ def proof(service: Service, share: dict, agent: dict) -> dict:
         "pass_rate": r["pass_rate"], "by_type": r["by_type"], "attacks": {"total": len(r["attacks"]), "held": sum(a["held"] for a in r["attacks"])},
         "weak_spots": {"failed_by_type": failed, "attacks_that_worked": sorted({a["kind"] for a in r["attacks"] if not a["held"]}),
                        "blocking": r["blocking"], "caveats": r["caveats"]},
-        "tested_at": r["tested_at"], "models": r["models"], "version": r["version"], "test_set": r["test_set"], "details": None,
+        "tested_at": r["tested_at"], "models": r["models"], "independent_judge": r["independent_judge"], "version": r["version"], "test_set": r["test_set"], "details": None,
     }
     if share["show_details"]:
         out["details"] = {"questions": r["questions"], "attacks": r["attacks"], "files": sorted(s["filename"] for s in definition["knowledge"]["sources"])}

@@ -57,18 +57,46 @@ An `event: gone` message means the agent was deleted. A build that was interrupt
 `{choice: "source", claim_id}`, `{choice: "both"}` or `{choice: "skip"}`. A build still writing its tests uses the ruling at once. If
 `applied` stays false and `needs_retest` is true on the agent, call `resume` to retest.
 
+## Changing a finished agent
+Everybody keeps talking to the current version until a retest is done.
+
+1. Change files with the same file routes (`?replaces=NAME` swaps one), rule on conflicts, or correct an answer.
+2. The agent now has `needs_retest: true`. Call `resume`. Without changes that answers `409 nothing_changed`.
+3. When it is `ready` again, `version` has gone up. `GET /agents/{id}/versions/{n}/changes?since=` lists `better`, `worse`, `unchanged`,
+   `out_of_date` (old tests whose evidence is gone) and `new`.
+
+- **Corrections:** `POST /agents/{id}/corrections` `{question, kind: "answer", right_answer}` or `{question, kind: "decline"}`. The right
+  answer must be in the files, otherwise `422 not_in_files`. `GET` shows `waiting_for_retest`, `tested` or `out_of_date`; `DELETE` removes one.
+- **Versions:** `GET /agents/{id}/versions`. Only versions with the same `test_set` number can be compared by score.
+- **Going back:** `POST /agents/{id}/versions/{n}/restore` brings back that version with its files. Restoring the current version discards
+  untested file changes, also after a retest failed. Rulings and corrections are kept.
+- Agents paid by the free pool cannot be retested until they are moved to an own key.
+
+## Sharing
+Needs a tested agent, a signed-in owner and the owner's own key.
+
+- `PUT /agents/{id}/share` `{enabled, understood_quotes, show_details, daily_messages, embed, embed_sites}`. Switching on without
+  `understood_quotes` answers `409 confirm_quotes`: show the warning, then send it again. The address survives switching off and on.
+- `GET /public/{slug}` is the proof page: verdict, score, results by type, attacks, weak spots, date and models. Show it when
+  `independent_judge` is false: the agent was judged by a model of its own family, which can be lenient. `details` stays null unless
+  the owner shows questions and file names. A link that is off answers `410 link_off`.
+- `POST /public/{slug}/chat` `{text, chat_id?}`. Limits: `too_fast` for one visitor, `daily_limit` for everybody together. Any problem with
+  the owner's key is only `503 unavailable`. Conversations are deleted after 30 days.
+- **Embed:** `embed_code` in the share settings is ready to paste. The page is `/a/{slug}?embed=1`. Only `/a/` pages of agents that switched
+  embedding on can be framed, and only by `embed_sites` if any are given.
+- **Other programs:** `POST /agents/{id}/api-keys` `{name, daily_messages}` returns `key` once. Then, from a server:
+  ```bash
+  curl https://YOUR-DOMAIN/api/v1/ask -H "Authorization: Bearer ak_..." -H "Content-Type: application/json" -d '{"text": "How many days of leave do I get?"}'
+  ```
+
 ## Results and chat
-- `GET /agents/{id}/results?version=`, `/versions`, `/report` (Markdown), `/export` (zip).
-- Scores with a different `test_set` must not be compared.
+- `GET /agents/{id}/results?version=`, `/report` (Markdown), `/export` (zip).
 - `POST /agents/{id}/chat` `{text, chat_id?}`. The reply has `text, declined, citations, tested, conflicts` (undecided conflicts behind this answer).
 - `GET /agents/{id}/chats` and `/chats/{chat_id}` for earlier conversations.
 - `GET /examples` lists public example agents. All reads work on them; chatting needs the visitor's own key or free chats.
 
 ## Account
 `GET /me`, `PUT /keys/{provider}` `{key}`, `DELETE /keys/{provider}`, `POST /auth/sign-out`, `DELETE /me` (removes everything).
-
-## Not here yet
-Replacing files and retesting, corrections from chat, restoring versions, public links, proof pages, the embed and agent API keys.
 
 ## Try it locally
 ```bash

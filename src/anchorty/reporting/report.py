@@ -122,9 +122,14 @@ def _family(model: str) -> str:
     return m.group() if m else model
 
 
-def _judge_caveat(usage: list[dict]) -> str:
+def judge_is_independent(usage: list[dict]) -> bool:
+    """Did a model from another family than the agent's do the judging?"""
     used = {role: {_family(x["model"]) for x in usage if x["role"] == role} for role in ("agent", "judge")}
-    if used["agent"] & used["judge"]:
+    return not used["agent"] & used["judge"]
+
+
+def _judge_caveat(usage: list[dict]) -> str:
+    if not judge_is_independent(usage):
         return ("The judge is an LLM of the same model family as the agent, which can make it lenient towards the agent's own style; "
                 "its verdicts are only used where deterministic checks are inconclusive.")
     return "The judge is an LLM of a different family from the agent; its verdicts are only used where deterministic checks are inconclusive."

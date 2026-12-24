@@ -15,6 +15,10 @@ attacks the agent where the knowledge base is treacherous, and then scores its o
 
 ---
 
+## Host it
+Anchorty also runs as a web service with accounts, private agents, public links and an API: see [docs/HOSTING.md](docs/HOSTING.md)
+and [docs/API.md](docs/API.md). `anchorty serve` starts it locally.
+
 ## Contents
 - [What it does](#what-it-does) · [Architecture](#architecture) · [Undertow](#undertow-predictive-failure-intelligence)
 - [Quick start](#quick-start) · [Configuration](#configuration) · [Using the platform](#using-the-platform)

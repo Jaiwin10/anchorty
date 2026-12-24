@@ -8,6 +8,7 @@ from pathlib import Path
 from anchorty.persistence.store import Store
 from anchorty.pipeline import Workspace
 from anchorty.pipeline.factory import load_artifact
+from anchorty.reporting.report import judge_is_independent
 from anchorty.utils.jsonx import read_json
 
 PHASES = {
@@ -150,6 +151,7 @@ def results(ws: Workspace, version: int | None, test_set: int) -> dict | None:
         "questions": sorted(questions_, key=lambda q: q["passed"]), "attacks": attacks, "test_set": test_set,
         "tested_at": card["generated_at"], "unfinished": [s["stage"] for s in card.get("skipped_stages", [])],
         "models": [{"role": r, "model": m} for r, m in sorted({(x["role"], x["model"]) for x in card.get("token_usage", []) if x["role"] in ("agent", "judge")})],
+        "independent_judge": judge_is_independent(card.get("token_usage", [])),
         "tokens_used": card.get("budget", {}).get("tokens_used"),
     }
 

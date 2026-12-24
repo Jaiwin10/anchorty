@@ -58,6 +58,10 @@ class BudgetExceededError(LLMError):
     """The run's token budget is exhausted."""
 
 
+class RunCancelledError(BudgetExceededError):
+    """Someone stopped this run. Handled like a spent budget: no more calls, everything finished is kept."""
+
+
 class StructuredOutputError(LLMError):
     """The model did not return JSON matching the expected schema after retries."""
 

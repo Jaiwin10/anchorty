@@ -166,3 +166,29 @@ def test_killed_process_loses_nothing_it_had_finished(hr_docs, settings, store, 
     cases = len(read_json(ledgers[0].parents[1] / "artifacts" / "eval_set.json")["cases"])
     v1 = read_json(ledgers[0].parents[1] / "artifacts" / "eval_results" / "iteration_0.json")
     assert len(v1["results"]) == cases and saved >= 5
+
+
+def test_stopping_a_build_keeps_its_work_and_tells_what_happened(hr_docs, settings, store, sim_client):
+    stop = {"now": False}
+
+    def answered(_m, _model):  # noqa: ANN001, ANN202
+        stop["now"] = True
+        return agent_answer(_m, _model)
+
+    fake = sim_client.provider("fake")
+    agent_answer = dict(fake.routes)["## Output contract"]
+    fake.routes.insert(0, ("## Output contract", answered))
+    f = Factory(settings=settings, store=store, client=sim_client, should_stop=lambda _run: stop["now"])
+    res = f.forge(BRIEF, hr_docs, OPTS)
+    assert res.status == "stopped_user" and f.chat_runtime(res.agent_id)[1] is False
+    fake.routes.pop(0)
+    stop["now"] = False
+    assert f.resume(res.agent_id).status == "succeeded"
+
+    events = [e["data"] for e in store.list_events(agent_id=res.agent_id, limit=5000) if e["data"].get("type")]
+    kinds = [e["type"] for e in events]
+    assert {"draft_ready", "conflicts_found", "stopped", "question", "score", "repair", "attack", "done"} <= set(kinds)
+    assert next(e for e in events if e["type"] == "stopped")["kind"] == "cancelled"
+    assert events[-1]["type"] == "done" and events[-1]["complete"] is True
+    asked = next(e for e in events if e["type"] == "question")
+    assert asked["question"] and isinstance(asked["passed"], bool) and asked["total"] >= 20

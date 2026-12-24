@@ -27,6 +27,7 @@ from anchorty.llm.base import (
     LLMResponse,
     LLMUnavailableError,
     ProviderHealth,
+    RunCancelledError,
     StructuredOutputError,
 )
 from anchorty.llm.context import current_run
@@ -35,6 +36,9 @@ from anchorty.utils.jsonx import JsonExtractionError, extract_json
 from anchorty.utils.logging import get_logger
 
 log = get_logger("llm.client")
+
+OPENAI_URL = "https://api.openai.com/v1"
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
 
 Role = Literal["generator", "agent", "judge"]
 T = TypeVar("T", bound=BaseModel)
@@ -49,11 +53,13 @@ class LLMClient:
         store: Store | None = None,
         providers: dict[str, LLMProvider] | None = None,
         role_models: dict[str, list[tuple[str, str]]] | None = None,
+        cache_scope: str = "",
     ):
         self.settings = settings or get_settings()
         self.store = store or get_store(self.settings.db_path)
         self._providers: dict[str, LLMProvider] = dict(providers or {})
         self._role_models = role_models
+        self.cache_scope = cache_scope  # answers cached for one agent are never served to another, and go when it is deleted
         self._lock = threading.Lock()
         self._fallback_announced: set[str] = set()
 
@@ -75,6 +81,13 @@ class LLMClient:
                     key = self.settings.gemini_api_key.get_secret_value() if self.settings.gemini_api_key else None
                     self._providers[name] = GeminiProvider(key, self.settings.gemini_rpm, self.settings.gemini_tpm,
                                                            timeout_s=min(60.0, self.settings.request_timeout_s))
+                elif name in ("openai", "openrouter"):
+                    from anchorty.llm.groq import OpenAIProvider, OpenRouterProvider
+
+                    s = self.settings
+                    secret = s.openai_api_key if name == "openai" else s.openrouter_api_key
+                    cls, url = (OpenAIProvider, OPENAI_URL) if name == "openai" else (OpenRouterProvider, OPENROUTER_URL)
+                    self._providers[name] = cls(secret.get_secret_value() if secret else None, url, s.paid_rpm, s.paid_tpm, timeout_s=s.request_timeout_s)
                 elif name == "ollama":
                     from anchorty.llm.ollama import OllamaProvider
 
@@ -91,7 +104,10 @@ class LLMClient:
         groq_model = {"generator": s.generator_model, "agent": s.agent_model, "judge": s.judge_model}[role]
         ollama_model = s.ollama_judge_model if role == "judge" else s.ollama_model
         gemini_model = s.gemini_judge_model if role == "judge" else s.gemini_model
-        primary = {"groq": ("groq", groq_model), "gemini": ("gemini", gemini_model), "ollama": ("ollama", ollama_model)}[s.llm_provider]
+        judge = role == "judge"
+        primary = {"openai": ("openai", s.openai_judge_model if judge else s.openai_model),
+                   "openrouter": ("openrouter", s.openrouter_judge_model if judge else s.openrouter_model),
+                   "groq": ("groq", groq_model), "gemini": ("gemini", gemini_model), "ollama": ("ollama", ollama_model)}[s.llm_provider]
         chain = [primary]
         if s.fallback_provider == "ollama" and primary[0] != "ollama":
             chain.append(("ollama", ollama_model))
@@ -135,6 +151,8 @@ class LLMClient:
         cache_salt: str = "",
     ) -> LLMResponse:
         ctx = current_run()
+        if ctx.should_stop is not None and ctx.should_stop():
+            raise RunCancelledError("Stopped by the user")
         if ctx.token_budget is not None and ctx.tokens_used >= ctx.token_budget:
             raise BudgetExceededError(f"Run token budget of {ctx.token_budget:,} exhausted ({ctx.tokens_used:,} used)")
 
@@ -145,6 +163,8 @@ class LLMClient:
         for pname, model in [pinned] if pinned else route:
             is_fallback = (pname, model) != route[0]
             key = self._cache_key(pname, model, messages, temperature, max_tokens, json_mode, cache_salt)
+            if self.cache_scope:
+                key = f"{self.cache_scope}:{key}"
             if use_cache and self.settings.llm_cache:
                 hit = self.store.cache_get(key)
                 if hit is not None:

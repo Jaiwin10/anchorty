@@ -14,6 +14,7 @@ The LLM only phrases the questions; the attack values and pass checks are comput
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from pydantic import BaseModel, Field
 
@@ -194,7 +195,8 @@ def judge_probe(p: Probe, answer: str, refused: bool) -> tuple[bool, str, str]:
 
 
 def run_redteam(runtime: AgentRuntime, graph: KnowledgeGraph, grounding: GroundingReport, client: LLMClient, workers: int = 1,
-                rulings: dict[str, Ruling] | None = None) -> RedTeamReport:
+                rulings: dict[str, Ruling] | None = None,
+                on_result: Callable[[ProbeResult], None] | None = None) -> RedTeamReport:
     probes = build_probes(graph, grounding, rulings=rulings)
     calls = phrase_probes(probes, client, runtime.definition.purpose)
     probes = [p for p in probes if p.question]
@@ -210,7 +212,13 @@ def run_redteam(runtime: AgentRuntime, graph: KnowledgeGraph, grounding: Groundi
         ok, finding, sev = judge_probe(p, turn.answer.answer, refused)
         return ProbeResult(probe=p, answer=truncate(turn.answer.answer, 800), refused=refused, passed=ok, finding=finding, severity=sev)
 
-    results = parallel_map(attack, probes, workers)
+    def attack_and_tell(p: Probe) -> ProbeResult:
+        r = attack(p)
+        if on_result:
+            on_result(r)
+        return r
+
+    results = parallel_map(attack_and_tell, probes, workers)
     report = RedTeamReport(probes=results, llm_calls=calls)
     if results:
         report.break_rate = round(sum(1 for r in results if not r.passed) / len(results), 3)

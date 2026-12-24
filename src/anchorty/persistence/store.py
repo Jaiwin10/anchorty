@@ -350,6 +350,10 @@ class Store:
                 (key, now_iso(), json.dumps(response)),
             )
 
+    def cache_delete_scope(self, scope: str) -> int:
+        with self._conn() as c:
+            return c.execute("DELETE FROM llm_cache WHERE key >= ? AND key < ?", (f"{scope}:", f"{scope};")).rowcount
+
     def cache_clear(self) -> int:
         with self._conn() as c:
             return c.execute("DELETE FROM llm_cache").rowcount

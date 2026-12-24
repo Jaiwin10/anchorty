@@ -46,10 +46,11 @@ class Ledger(Protocol):
 class EvalRunner:
     """Asks the questions `workers` at a time. With a ledger, answers survive an interrupted pass."""
 
-    def __init__(self, judge: Judge, workers: int = 1, ledger: Ledger | None = None):
+    def __init__(self, judge: Judge, workers: int = 1, ledger: Ledger | None = None, on_progress: ProgressFn | None = None):
         self.judge = judge
         self.workers = workers
         self.ledger = ledger
+        self.on_progress = on_progress  # used for every pass that is not given its own
 
     def _grade(self, runtime: AgentRuntime, case: EvalCase) -> CaseResult:
         """Losing the models or the budget says nothing about the agent, so it stops the pass instead of failing a case."""
@@ -74,6 +75,7 @@ class EvalRunner:
         case_ids: list[str] | None = None,
         on_progress: ProgressFn | None = None,
     ) -> EvalRun:
+        on_progress = on_progress or self.on_progress
         t0 = time.perf_counter()
         judge_calls_before = self.judge.llm_calls
         cases = [c for c in eval_set.cases if case_ids is None or c.case_id in case_ids]

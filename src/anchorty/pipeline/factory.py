@@ -150,17 +150,23 @@ class Factory:
     _contexts: dict[str, RunContext] = {}
     _ctx_lock = threading.Lock()
 
-    def __init__(self, settings: Settings | None = None, store: Store | None = None, client: LLMClient | None = None):
+    def __init__(self, settings: Settings | None = None, store: Store | None = None, client: LLMClient | None = None,
+                 should_stop: Callable[[str], bool] | None = None):
         self.settings = settings or get_settings()
         self.store = store or get_store(self.settings.db_path)
         self.client = client or get_client()
+        self.should_stop = should_stop
 
     # -------------------------------------------------------------- plumbing
     def _ctx(self, run_id: str) -> RunContext:
         with self._ctx_lock:
             if run_id not in self._contexts:
-                self._contexts[run_id] = RunContext(run_id=run_id, token_budget=self.settings.run_token_budget)
+                self._contexts[run_id] = RunContext(run_id=run_id, token_budget=self.settings.run_token_budget, should_stop=self._stopper(run_id))
             return self._contexts[run_id]
+
+    def _stopper(self, run_id: str) -> Callable[[], bool] | None:
+        ask = self.should_stop
+        return (lambda: ask(run_id)) if ask else None
 
     def _event(self, run_id: str, ws: Workspace, stage: str, message: str, level: str = "info", data: dict | None = None) -> None:
         self.store.add_event(run_id, stage, message, level=level, data=data, agent_id=ws.agent_id)
@@ -215,8 +221,9 @@ class Factory:
         fp = index_fingerprint([d for d in docs if d.ok], k.chunking, k.embedding)
         return AgentRuntime(definition, docs, self.client, index_dir=ws.index_root / fp)
 
-    def eval_runner(self, judge: Judge, ws: Workspace | None = None) -> EvalRunner:
-        return EvalRunner(judge, workers=self.settings.eval_concurrency, ledger=CaseLedger(ws.ledger_path) if ws else None)
+    def eval_runner(self, judge: Judge, ws: Workspace | None = None, on_progress: Callable[[int, int, CaseResult], None] | None = None) -> EvalRunner:
+        return EvalRunner(judge, workers=self.settings.eval_concurrency, ledger=CaseLedger(ws.ledger_path) if ws else None,
+                          on_progress=on_progress)
 
     # -------------------------------------------------------------- phase A
     def phase_intake(self, ws: Workspace, brief: str, docs: list[LoadedDocument], run_id: str) -> IntakeAnalysis:
@@ -305,7 +312,7 @@ class Factory:
             return FactoryResult(agent_id, "succeeded", agent.get("final_score"), agent.get("readiness"), str(ws.artifacts_dir),
                                  "Already finished; nothing to resume.", load_artifact(ws, "scorecard.json") or {})
         ctx = RunContext(run_id=run_id, token_budget=self.settings.run_token_budget + request["extra_tokens"],
-                         tokens_used=self.store.run_token_total(run_id))
+                         tokens_used=self.store.run_token_total(run_id), should_stop=self._stopper(run_id))
         with self._ctx_lock:
             self._contexts[run_id] = ctx
         self.store.reopen_run(run_id)
@@ -392,7 +399,7 @@ class Factory:
         write_json(ws.artifact("run_halt.json"), {**halt.to_dict(), "finished_stages": finished})
         ws.artifact("quality_report.md").write_text(render_halt_report(agent_name, halt, finished), encoding="utf-8")
         self.store.update_agent(ws.agent_id, status=halt.status)
-        self._event(run_id, ws, stage, f"Run stopped: {halt.summary} {halt.retry_hint}", level="warning", data=halt.to_dict())
+        self._event(run_id, ws, stage, f"Run stopped: {halt.summary} {halt.retry_hint}", level="warning", data={"type": "stopped", **halt.to_dict()})
         if opts.export_dir:
             self.export(ws, Path(opts.export_dir))
         return FactoryResult(ws.agent_id, halt.status, None, None, str(ws.artifacts_dir), halt.summary)
@@ -411,7 +418,8 @@ class Factory:
                 saved.update(ctx.pins)
                 ws.checkpoints.put("pins", saved)
             status = "pass" if r.passed else f"fail ({r.failure_category})"
-            self.store.add_event(run_id, ctx.stage, f"case {i}/{n} {r.case_id}: {status}", level="progress", agent_id=ws.agent_id)
+            self.store.add_event(run_id, ctx.stage, f"case {i}/{n} {r.case_id}: {status}", level="progress", agent_id=ws.agent_id,
+                                 data={"type": "question", "done": i, "total": n, "case_id": r.case_id, "question": r.question, "passed": r.passed})
 
         return progress
 
@@ -442,7 +450,7 @@ class Factory:
             attached = [d["tool_id"] for d in generation["tool_decisions"] if d["attached"]]
             self._event(run_id, ws, "generation", f"Definition drafted; tools attached: {attached or 'none'}",
                         data={"tool_decisions": generation["tool_decisions"], "adjustments": generation["parameter_adjustments"]})
-        self._event(run_id, ws, "generation", "Draft ready to chat with (not tested yet)", level="success", data={"draft_ready": True})
+        self._event(run_id, ws, "generation", "Draft ready to chat with (not tested yet)", level="success", data={"type": "draft_ready", "draft_ready": True})
 
         # Undertow knowledge graph + pre-flight hardening
         self._stage(run_id, ws, "undertow_graph")
@@ -462,7 +470,7 @@ class Factory:
         rulings = load_rulings(ws.rulings_path)
         if open_conflicts := [c.key for c in graph.confirmed_conflicts() if c.key not in rulings]:
             self._event(run_id, ws, "undertow_graph", f"{len(open_conflicts)} conflict(s) between the documents need a decision; the build continues meanwhile",
-                        level="attention", data={"conflicts": open_conflicts})
+                        level="attention", data={"type": "conflicts_found", "conflicts": open_conflicts})
 
         # Frozen eval set
         self._stage(run_id, ws, "eval_generation")
@@ -493,7 +501,7 @@ class Factory:
 
         self._restore_pins(ws, ctx)
         judge = Judge(self.client)
-        runner = self.eval_runner(judge, ws)
+        runner = self.eval_runner(judge, ws, progress)
 
         def rt(d: AgentDefinition) -> AgentRuntime:
             return self.build_runtime(ws, docs, d)
@@ -552,7 +560,7 @@ class Factory:
         write_json(ws.artifact("eval_results", "iteration_0.json"), initial)
         self.store.add_version(ws.agent_id, 1, str(v1_path), definition.meta.change_summary, initial.score)
         self._event(run_id, ws, "evaluation", f"Evaluation pass complete: iteration 0 score {initial.score:.3f}, pass rate {initial.pass_rate:.0%}",
-                    data={"failures": initial.failure_breakdown})
+                    data={"type": "score", "score": initial.score, "pass_rate": initial.pass_rate, "failures": initial.failure_breakdown})
 
         ablation = None
         if opts.ablation and interventions:
@@ -602,7 +610,10 @@ class Factory:
                 if saved := ck.get("redteam", probed):
                     rep = RedTeamReport.model_validate(saved)
                 else:
-                    rep = run_redteam(final_rt, graph, grounding, self.client, workers=self.settings.eval_concurrency, rulings=rulings)
+                    rep = run_redteam(final_rt, graph, grounding, self.client, workers=self.settings.eval_concurrency, rulings=rulings,
+                                      on_result=lambda r: self.store.add_event(
+                                          run_id, "redteam", f"attack {r.probe.kind}: {r.finding}", level="progress", agent_id=ws.agent_id,
+                                          data={"type": "attack", "kind": r.probe.kind, "question": r.probe.question, "held": r.passed}))
                     ck.put("redteam", rep.model_dump(mode="json"), probed)
                 redteam = rep.model_dump()
                 write_json(ws.artifact("undertow", "redteam.json"), rep)
@@ -630,7 +641,9 @@ class Factory:
                                 final_score=final_run.score, readiness=readiness)
         if not halts:
             ck.put("finished", True, inputs)
-        self._event(run_id, ws, "reporting", f"Done: final score {final_run.score:.3f}, readiness {readiness}", level="success")
+        self._event(run_id, ws, "reporting", f"Done: final score {final_run.score:.3f}, readiness {readiness}", level="success",
+                    data={"type": "done", "score": final_run.score, "readiness": readiness, "complete": not halts, "reason": halts[0].kind if halts else None,
+                          "retry_after": halts[0].retry_after if halts else None})
         if opts.export_dir:
             self.export(ws, Path(opts.export_dir))
             self._event(run_id, ws, "reporting", f"Artifacts exported to {opts.export_dir}")

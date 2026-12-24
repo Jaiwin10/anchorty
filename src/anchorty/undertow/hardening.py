@@ -16,6 +16,7 @@ from anchorty.undertow.graph import KnowledgeGraph, statement
 from anchorty.undertow.rulings import Ruling, instruction, settled
 from anchorty.utils.text import truncate
 
+DISCREPANCIES = "Known discrepancies between the documents (mention both values and their sources when asked):"
 DISTRACTOR_RULE = (
     "Several passages look almost identical but describe different items, groups or versions. Before quoting a value, "
     "check that the passage matches the exact item name, code, category or group in the question."
@@ -40,7 +41,7 @@ def apply_preflight(definition: AgentDefinition, graph: KnowledgeGraph, rulings:
                          if c.newer_source else "; the documents differ by date or version: give both values with their dates")
             lines.append(f"- {truncate(c.subject, 60)} / {truncate(c.attribute, 40)}: {vals}")
         sec = d.section("conflicts")
-        text = (sec.text + "\n" if sec else "") + "Known discrepancies between the documents (mention both values and their sources when asked):\n" + "\n".join(lines)
+        text = (sec.text + "\n" if sec else "") + DISCREPANCIES + "\n" + "\n".join(lines)
         _set_section(d, "conflicts", text)
         interventions.append({"type": "conflict_disclosure", "count": len(conflicts), "reason": "confirmed contradictions found by claim analysis"})
     if len(graph.distractors) >= 2:

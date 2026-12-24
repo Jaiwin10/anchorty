@@ -38,12 +38,13 @@ from anchorty.optimization.optimizer import OptimizationLog, Optimizer, _set_sec
 from anchorty.persistence.store import Store, get_store
 from anchorty.pipeline.checkpoint import CaseLedger, Checkpoints
 from anchorty.pipeline.halt import HALT_ERRORS, Halt, describe, render_halt_report
+from anchorty.pipeline.retest import Correction, add_corrections, load_corrections
 from anchorty.reporting.report import build_scorecard, render_report
 from anchorty.retrieval import KnowledgeIndex, Retriever
 from anchorty.retrieval.index import index_fingerprint
 from anchorty.runtime.agent_runtime import AgentRuntime
 from anchorty.schemas.agent import AgentDefinition, ChunkingConfig, EmbeddingConfig, definition_hash
-from anchorty.schemas.evals import CaseResult, EvalRun, EvalSet
+from anchorty.schemas.evals import CaseResult, EvalCase, EvalRun, EvalSet
 from anchorty.schemas.requirements import ClarificationAnswer, GroundingReport, IntakeAnalysis, Requirements
 from anchorty.undertow.graph import CONFIRMED_VERDICTS, KnowledgeGraph, build_graph
 from anchorty.undertow.hardening import apply_preflight
@@ -126,6 +127,10 @@ class Workspace:
     @property
     def rulings_path(self) -> Path:
         return self.root / "rulings.json"
+
+    @property
+    def corrections_path(self) -> Path:
+        return self.root / "corrections.json"
 
     @property
     def ledger_path(self) -> Path:
@@ -307,7 +312,7 @@ class Factory:
         docs = self.documents(ws)
         req = Requirements.model_validate(load_artifact(ws, "requirements.json"))
         grounding = GroundingReport.model_validate(load_artifact(ws, "grounding_report.json"))
-        if ws.checkpoints.get("finished", self._inputs_hash(ws, docs, req, grounding, opts, load_rulings(ws.rulings_path))):
+        if ws.checkpoints.get("finished", self._inputs_hash(ws, docs, req, grounding, opts, load_rulings(ws.rulings_path), load_corrections(ws.corrections_path))):
             agent = self.store.get_agent(agent_id) or {}
             return FactoryResult(agent_id, "succeeded", agent.get("final_score"), agent.get("readiness"), str(ws.artifacts_dir),
                                  "Already finished; nothing to resume.", load_artifact(ws, "scorecard.json") or {})
@@ -332,14 +337,14 @@ class Factory:
         self.store.finish_run(run_id, "failed", error=f"{type(exc).__name__}: {exc}")
 
     def _inputs_hash(self, ws: Workspace, docs: list[LoadedDocument], req: Requirements, grounding: GroundingReport, opts: BuildOptions,
-                     rulings: dict[str, Ruling] | None = None) -> str:
+                     rulings: dict[str, Ruling] | None = None, corrections: list[Correction] | None = None) -> str:
         """Everything the build's result depends on; a change here means the affected stages run again."""
         s = self.settings
         return stable_hash([
             sorted(d.sha256 for d in docs if d.ok), req.model_dump(mode="json"), grounding.model_dump(mode="json"),
             [opts.tournament and s.enable_tournament, opts.redteam and s.enable_redteam, opts.ablation],
             [s.default_chunk_size, s.default_chunk_overlap, s.embedder, s.min_eval_cases, s.max_iterations, s.pass_threshold],
-            {k: r.model_dump() for k, r in sorted((rulings or {}).items())},
+            {k: r.model_dump() for k, r in sorted((rulings or {}).items())}, [c.model_dump() for c in corrections or []],
         ])
 
     def _restore_pins(self, ws: Workspace, ctx: RunContext) -> None:
@@ -478,8 +483,11 @@ class Factory:
         if saved := ck.get("eval_set", inputs):
             eval_set = EvalSet.model_validate(saved)
         else:
+            carried = ck.get("carried_tests", inputs) or {"cases": [], "fresh_sources": []}
             try:
-                eval_set = EvalSetGenerator(self.client, analysis_ret, self.settings).generate(ws.agent_id, req, grounding, conflict_cases)
+                eval_set = EvalSetGenerator(self.client, analysis_ret, self.settings).generate(
+                    ws.agent_id, req, grounding, conflict_cases, carried=[EvalCase.model_validate(c) for c in carried["cases"]],
+                    fresh_sources=carried["fresh_sources"])
             except EvalGenerationError as exc:
                 write_json(ws.artifact("eval_generation_failure.json"), exc.report)
                 raise
@@ -487,11 +495,12 @@ class Factory:
         # Writing the tests takes a while, which is the owner's chance to rule on conflicts. Read the rulings only now;
         # one made later is picked up by `resume`, because `inputs` no longer matches what was built.
         rulings = load_rulings(ws.rulings_path)
-        inputs = self._inputs_hash(ws, docs, req, grounding, opts, rulings)
+        corrections = load_corrections(ws.corrections_path)
+        inputs = self._inputs_hash(ws, docs, req, grounding, opts, rulings, corrections)
         definition, interventions = apply_preflight(base_def, graph, rulings)
         if interventions:
             self._event(run_id, ws, "eval_generation", f"Undertow pre-flight hardening: {len(interventions)} intervention(s)", data={"interventions": interventions})
-        eval_set = align_tests(eval_set, graph, rulings)
+        eval_set = align_tests(add_corrections(eval_set, corrections, analysis_idx), graph, rulings)
         write_json(ws.artifact("eval_set.json"), eval_set)
         self._event(
             run_id, ws, "eval_generation",

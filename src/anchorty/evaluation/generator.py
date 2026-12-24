@@ -37,6 +37,7 @@ log = get_logger("evaluation.generator")
 FACT_SUPPORT_MIN = 0.7
 OUT_OF_SCOPE_MAX_SIM = 0.62
 PASSAGES_PER_CALL = 6
+NEW_FILE_TESTS = 3
 
 
 class EvalGenerationError(RuntimeError):
@@ -337,9 +338,16 @@ class EvalSetGenerator:
         return [c for k in caps for c in got[k]]
 
     # ---------------------------------------------------------------- driver
+    @staticmethod
+    def _enough(answerable: list, multi: list, edge: list, refusals: list, conflict_cases: list, n_target: int) -> bool:
+        total = len(answerable) + len(multi) + len(edge) + len(refusals) + len(conflict_cases)
+        return total >= n_target and len(answerable) >= 8 and len(refusals) >= 3 and len(edge) + len(multi) >= 3
+
     def generate(
-        self, agent_id: str, req: Requirements, grounding: GroundingReport, conflict_cases: list[EvalCase] | None = None
+        self, agent_id: str, req: Requirements, grounding: GroundingReport, conflict_cases: list[EvalCase] | None = None,
+        carried: list[EvalCase] | None = None, fresh_sources: list[str] | None = None,
     ) -> EvalSet:
+        """`carried` tests are kept as they are and count towards the plan; `fresh_sources` get tests of their own."""
         n_target = self.settings.min_eval_cases
         plan = make_plan(n_target, len(self.retriever.index.sources), len(req.must_refuse_topics), len(grounding.unsupported))
         edge_caps = plan.edge_caps()
@@ -350,13 +358,24 @@ class EvalSetGenerator:
         edge: list[EvalCase] = []
         refusals: list[EvalCase] = []
         conflict_cases = list(conflict_cases or [])
+        for c in carried or []:
+            self._accept_question(c.question)
+            used |= set(c.supporting_chunk_ids)
+            (refusals if c.category == "out_of_scope" else answerable if c.category == "answerable" else multi if c.subtype == "multi_doc" else edge).append(c)
+        kept_ids = {c.case_id for c in carried or []}
         all_dense = self._seed_chunks(set())
         if not all_dense:
             raise EvalGenerationError("The knowledge base has no passages substantial enough to write test questions from.", {"plan": asdict(plan)})
         # small corpora: ask for several distinct questions per passage instead of failing for lack of passages
         per_passage = max(1, min(3, -(-int(plan.single * 1.4) // len(all_dense))))
+        for source in fresh_sources or []:
+            fresh_chunks = [c for c in all_dense if c.source == source][: NEW_FILE_TESTS + 2]
+            answerable += self._answerable(req, fresh_chunks, NEW_FILE_TESTS)
+            used |= {c.chunk_id for c in fresh_chunks}
         rounds = 0
         while rounds < 3:
+            if carried and self._enough(answerable, multi, edge, refusals, conflict_cases, n_target):
+                break
             rounds += 1
             fresh = self._seed_chunks(used)
             pool = fresh or all_dense  # once every passage has been used, reuse them for different facts/kinds
@@ -379,7 +398,7 @@ class EvalSetGenerator:
             if any(v > 0 for v in remaining_ref.values()):
                 refusals += self._refusals(req, grounding, {k: max(0, v) for k, v in remaining_ref.items()})
             total = len(answerable) + len(multi) + len(edge) + len(refusals) + len(conflict_cases)
-            if total >= n_target and len(answerable) >= 8 and len(refusals) >= 3 and len(edge) + len(multi) >= 3:
+            if self._enough(answerable, multi, edge, refusals, conflict_cases, n_target):
                 break
             log.info("Eval generation round %d: %d cases so far, retrying for deficits", rounds, total)
 
@@ -396,12 +415,15 @@ class EvalSetGenerator:
         counters: dict[str, int] = {}
         for c in cases:
             p = prefix[c.category]
-            counters[p] = counters.get(p, 0) + 1
+            if c.case_id in kept_ids:
+                continue  # an old test keeps its number, so results can be compared
+            counters[p] = counters.get(p, max((int(i[1:]) for i in kept_ids if i.startswith(p)), default=0)) + 1
             c.case_id = f"{p}{counters[p]:02d}"
         report = {
             "target_cases": n_target,
             "plan": asdict(plan),
             "rounds": rounds,
+            "carried_over": len(kept_ids),
             "questions_per_passage": per_passage,
             "topped_up_from_surplus": topped_up,
             "llm_calls": self.calls,

@@ -73,7 +73,18 @@ CREATE TABLE IF NOT EXISTS agent_keys (
 );
 CREATE INDEX IF NOT EXISTS idx_agent_keys ON agent_keys(agent_id);
 """
-_ADDED = {"hosted_agents": {"release": "INTEGER", "files_changed": "INTEGER NOT NULL DEFAULT 0"}}  # columns newer than the table
+_SCHEMA += """
+CREATE TABLE IF NOT EXISTS message_votes (message_id INTEGER PRIMARY KEY, helpful INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS contacts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT NOT NULL, contact TEXT NOT NULL, note TEXT NOT NULL, chat_id TEXT, created_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_contacts_agent ON contacts(agent_id);
+CREATE TRIGGER IF NOT EXISTS votes_go_with_messages AFTER DELETE ON chat_messages BEGIN
+    DELETE FROM message_votes WHERE message_id = OLD.id;
+END;
+"""
+_ADDED = {"hosted_agents": {"release": "INTEGER", "files_changed": "INTEGER NOT NULL DEFAULT 0"},
+          "shares": {"contact": "INTEGER NOT NULL DEFAULT 0", "suggested": "TEXT NOT NULL DEFAULT '[]'"}}  # columns newer than the table
 
 LEASE_S = 45.0
 
@@ -171,6 +182,7 @@ class ServerDB:
         month_ago = time.time() - 30 * 86400
         self._run("DELETE FROM chat_messages WHERE chat_id IN (SELECT id FROM chats WHERE user_id='public' AND created_at < ?)", month_ago)
         self._run("DELETE FROM chats WHERE user_id='public' AND created_at < ?", month_ago)
+        self._run("DELETE FROM contacts WHERE created_at < ?", time.time() - 90 * 86400)
         self._run("DELETE FROM daily_counts WHERE day < ?", time.strftime("%Y-%m-%d", time.gmtime(time.time() - 7 * 86400)))
 
     # --------------------------------------------------------------- keys
@@ -238,7 +250,7 @@ class ServerDB:
     def forget_agent(self, agent_id: str) -> None:
         with self._conn() as c:
             c.execute("DELETE FROM chat_messages WHERE chat_id IN (SELECT id FROM chats WHERE agent_id=?)", (agent_id,))
-            for table in ("chats", "jobs", "agent_releases", "shares", "agent_keys", "hosted_agents"):
+            for table in ("chats", "jobs", "agent_releases", "shares", "agent_keys", "contacts", "hosted_agents"):
                 c.execute(f"DELETE FROM {table} WHERE agent_id=?", (agent_id,))
 
     def mark_files_changed(self, agent_id: str) -> None:
@@ -270,7 +282,7 @@ class ServerDB:
     # ------------------------------------------------------------ sharing
     @staticmethod
     def _share_row(row: dict | None) -> dict | None:
-        return {**row, "embed_sites": json.loads(row["embed_sites"])} if row else None
+        return {**row, "embed_sites": json.loads(row["embed_sites"]), "suggested": json.loads(row["suggested"])} if row else None
 
     def share(self, agent_id: str) -> dict | None:
         return self._share_row(self._one("SELECT * FROM shares WHERE agent_id=?", agent_id))
@@ -278,13 +290,40 @@ class ServerDB:
     def share_by_slug(self, slug: str) -> dict | None:
         return self._share_row(self._one("SELECT * FROM shares WHERE slug=?", slug))
 
-    def save_share(self, agent_id: str, enabled: bool, show_details: bool, daily_messages: int, embed: bool, embed_sites: list[str]) -> dict:
+    def save_share(self, agent_id: str, enabled: bool, show_details: bool, daily_messages: int, embed: bool, embed_sites: list[str],
+                   contact: bool = False, suggested: list[str] | None = None) -> dict:
         """The address is made once and kept, so switching a link off and on again does not break it."""
-        self._run("INSERT INTO shares (agent_id, slug, enabled, show_details, daily_messages, embed, embed_sites, created_at) VALUES (?,?,?,?,?,?,?,?) "
+        self._run("INSERT INTO shares (agent_id, slug, enabled, show_details, daily_messages, embed, embed_sites, contact, suggested, created_at) VALUES (?,?,?,?,?,?,?,?,?,?) "
                   "ON CONFLICT(agent_id) DO UPDATE SET enabled=excluded.enabled, show_details=excluded.show_details, daily_messages=excluded.daily_messages, "
-                  "embed=excluded.embed, embed_sites=excluded.embed_sites",
-                  agent_id, secrets.token_hex(8), int(enabled), int(show_details), daily_messages, int(embed), json.dumps(embed_sites), time.time())
+                  "embed=excluded.embed, embed_sites=excluded.embed_sites, contact=excluded.contact, suggested=excluded.suggested",
+                  agent_id, secrets.token_hex(8), int(enabled), int(show_details), daily_messages, int(embed), json.dumps(embed_sites),
+                  int(contact), json.dumps(suggested or []), time.time())
         return self.share(agent_id)  # type: ignore[return-value]
+
+    # --------------------------------------------- what people outside said
+    def outside_questions(self, agent_id: str, days: int, limit: int) -> list[dict]:
+        """Newest first: each question with what became of it, without anything about who asked."""
+        rows = self._all("""SELECT q.chat_id, q.body_json AS asked, a.body_json AS answer, q.created_at AS at, v.helpful FROM chats c
+                            JOIN chat_messages q ON q.chat_id = c.id AND q.role = 'user'
+                            JOIN chat_messages a ON a.id = (SELECT MIN(id) FROM chat_messages WHERE chat_id = c.id AND role = 'assistant' AND id > q.id)
+                            LEFT JOIN message_votes v ON v.message_id = a.id
+                            WHERE c.agent_id = ? AND c.user_id = 'public' AND q.created_at > ? ORDER BY q.id DESC LIMIT ?""", agent_id, time.time() - days * 86400, limit)
+        return [{"chat_id": r["chat_id"], "question": json.loads(r["asked"])["text"], "declined": bool(json.loads(r["answer"])["declined"]), "at": r["at"],
+                 "day": time.strftime("%Y-%m-%d", time.gmtime(r["at"])), "helpful": r["helpful"]} for r in rows]
+
+    def vote(self, agent_id: str, chat_id: str, message_id: int, helpful: bool) -> bool:
+        return self._run("INSERT INTO message_votes (message_id, helpful) SELECT m.id, ? FROM chat_messages m JOIN chats c ON c.id = m.chat_id "
+                         "WHERE m.id=? AND c.id=? AND c.agent_id=? AND c.user_id='public' AND m.role='assistant' ON CONFLICT(message_id) DO UPDATE SET helpful=excluded.helpful",
+                         int(helpful), message_id, chat_id, agent_id) > 0
+
+    def add_contact(self, agent_id: str, contact: str, note: str, chat_id: str | None) -> None:
+        self._run("INSERT INTO contacts (agent_id, contact, note, chat_id, created_at) VALUES (?,?,?,?,?)", agent_id, contact, note, chat_id, time.time())
+
+    def contacts(self, agent_id: str) -> list[dict]:
+        return self._all("SELECT * FROM contacts WHERE agent_id=? ORDER BY id DESC", agent_id)
+
+    def delete_contact(self, agent_id: str, contact_id: int) -> bool:
+        return self._run("DELETE FROM contacts WHERE agent_id=? AND id=?", agent_id, contact_id) > 0
 
     def add_agent_key(self, agent_id: str, name: str, daily_messages: int) -> tuple[str, dict]:
         token, kid = f"ak_{secrets.token_urlsafe(32)}", f"key_{uuid.uuid4().hex[:12]}"

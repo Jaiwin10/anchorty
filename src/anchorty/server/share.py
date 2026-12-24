@@ -33,12 +33,13 @@ def site_origin(raw: str) -> str:
 
 def settings_view(service: Service, agent: dict, share: dict | None) -> dict:
     if share is None:
-        return {"enabled": False, "slug": None, "url": None, "proof_url": None, "show_details": False, "daily_messages": 100, "embed": False, "embed_sites": [],
+        return {"enabled": False, "slug": None, "url": None, "proof_url": None, "show_details": False, "daily_messages": 100, "embed": False, "embed_sites": [], "contact": False, "suggested": [],
                 "embed_code": None}
     base = service.config.public_url
     url = f"{base}/a/{share['slug']}"
     return {"enabled": bool(share["enabled"]), "slug": share["slug"], "url": url, "proof_url": f"{base}/p/{share['slug']}", "show_details": bool(share["show_details"]),
             "daily_messages": share["daily_messages"], "embed": bool(share["embed"]), "embed_sites": share["embed_sites"],
+            "contact": bool(share["contact"]), "suggested": share["suggested"],
             "embed_code": f'<iframe src="{url}?embed=1" title="Chat" style="width:100%;height:600px;border:0" loading="lazy"></iframe>' if share["embed"] else None}
 
 
@@ -65,6 +66,7 @@ def proof(service: Service, share: dict, agent: dict) -> dict:
         "weak_spots": {"failed_by_type": failed, "attacks_that_worked": sorted({a["kind"] for a in r["attacks"] if not a["held"]}),
                        "blocking": r["blocking"], "caveats": r["caveats"]},
         "tested_at": r["tested_at"], "models": r["models"], "independent_judge": r["independent_judge"], "version": r["version"], "test_set": r["test_set"], "details": None,
+        "suggested": share["suggested"], "takes_messages": bool(share["contact"]), "questions_seen_by_owner": True,
     }
     if share["show_details"]:
         out["details"] = {"questions": r["questions"], "attacks": r["attacks"], "files": sorted(s["filename"] for s in definition["knowledge"]["sources"])}

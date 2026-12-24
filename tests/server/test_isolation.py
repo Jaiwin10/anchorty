@@ -15,7 +15,7 @@ BODIES = {
     "api-keys": {"name": "mine"},
 }
 
-OWNER_ONLY = ("/export", "/corrections", "/share", "/api-keys", "/changes")  # reads that exist only for the owner, examples included
+OWNER_ONLY = ("/insights", "/inbox", "/export", "/corrections", "/share", "/api-keys", "/changes")  # reads that exist only for the owner, examples included
 
 
 def _routes(app) -> list[tuple[str, str]]:  # noqa: ANN001
@@ -55,7 +55,7 @@ def setting(service, worker, new_agent):  # noqa: ANN001, ANN201
 
 def _call(c: TestClient, method: str, path: str, aid: str, chat: str):  # noqa: ANN202
     url = path.replace("{agent_id}", aid).replace("{chat_id}", chat).replace("{key}", "k").replace("{name}", "leave_policy.txt").replace("{version}", "1")
-    url = url.replace("{correction_id}", "k1").replace("{key_id}", "key_1")
+    url = url.replace("{correction_id}", "k1").replace("{key_id}", "key_1").replace("{contact_id}", "1")
     parts = path.split("{agent_id}/")[-1].split("/")[0]
     if method == "POST" and parts == "files":
         return c.post(url, files={"file": ("a.txt", b"some readable text in here")})

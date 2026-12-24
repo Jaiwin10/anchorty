@@ -25,7 +25,7 @@ from anchorty.pipeline.factory import load_artifact
 from anchorty.pipeline.library import export_bundle_zip
 from anchorty.pipeline.retest import load_corrections, new_correction, save_corrections
 from anchorty.schemas.requirements import Requirements
-from anchorty.server import files, releases, share, views
+from anchorty.server import files, insights, mcp, releases, share, views
 from anchorty.server import service as sv
 from anchorty.server.auth import GoogleSignIn, current_user, refuse_other_sites, session_cookie, set_session
 from anchorty.server.chat import MAX_MESSAGE_CHARS, Runtimes, paying_client, reply
@@ -96,6 +96,8 @@ class ShareIn(BaseModel):
     understood_quotes: bool = Field(False, description="The owner has confirmed that answers quote the files. Needed to switch the link on.")
     show_details: bool = False
     daily_messages: int = Field(100, ge=1, le=10_000)
+    contact: bool = Field(False, description="Visitors may leave a message when the agent cannot help")
+    suggested: list[Annotated[str, Field(min_length=3, max_length=160)]] = Field(default_factory=list, max_length=4, description="Questions offered to visitors")
     embed: bool = False
     embed_sites: list[str] = Field(default_factory=list, max_length=20, description="Websites that may embed it. Empty: any.")
 
@@ -725,7 +727,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
             may_publish(agent, user)
             if not body.understood_quotes:
                 raise ApiError(409, "confirm_quotes", "Answers quote your files word for word. Confirm that everyone with the link may read them.")
-        saved = db.save_share(agent["agent_id"], body.enabled, body.show_details, body.daily_messages, body.embed, body.embed_sites)
+        saved = db.save_share(agent["agent_id"], body.enabled, body.show_details, body.daily_messages, body.embed, body.embed_sites, body.contact, body.suggested)
         return share.settings_view(service, agent, saved)
 
     def may_publish(agent: dict, user: dict) -> None:
@@ -792,16 +794,42 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         shared, agent = share.open_share(service, slug)
         return outside_answer(agent, body, shared, f"share:{agent['agent_id']}", shared["daily_messages"])
 
-    @api.post("/ask")
-    def ask(request: Request, body: Message) -> dict:
-        """For other programs: `Authorization: Bearer ak_...`. Call it from a server; a key in a web page is public."""
+    def agent_of_key(request: Request) -> tuple[dict, dict]:
         scheme, _, token = request.headers.get("authorization", "").partition(" ")
         key = db.agent_key(token.strip()) if scheme.lower() == "bearer" and token else None
         agent = db.owner(key["agent_id"]) if key else None
         if key is None or agent is None or not agent["release"]:
             raise ApiError(401, "key_refused", "This API key is not valid.")
+        return key, agent
+
+    def ask_with_key(key: dict, agent: dict, body: Message) -> dict:
         chat_limit.use(key["id"])
         return outside_answer(agent, body, None, f"key:{key['id']}", key["daily_messages"])
+
+    @api.post("/ask")
+    def ask(request: Request, body: Message) -> dict:
+        """For other programs: `Authorization: Bearer ak_...`. Call it from a server; a key in a web page is public."""
+        return ask_with_key(*agent_of_key(request), body)
+
+    @api.post("/mcp", include_in_schema=False)
+    async def mcp_endpoint(request: Request) -> Response:
+        """Model Context Protocol, for Claude and other AI apps. Same keys as `/ask`."""
+        try:
+            key, agent = await run_in_threadpool(agent_of_key, request)
+        except ApiError as exc:
+            return JSONResponse(exc.body(), status_code=401, headers={"WWW-Authenticate": "Bearer"})
+        message = await mcp.read(request)
+        if isinstance(message, Response):
+            return message
+        reply_ = await run_in_threadpool(mcp.answer, service, agent, message, lambda q, chat_id: ask_with_key(key, agent, Message(text=q, chat_id=chat_id)))
+        return mcp.respond(reply_)
+
+    @api.get("/mcp", include_in_schema=False)
+    @api.delete("/mcp", include_in_schema=False)
+    def mcp_no_stream() -> Response:
+        return Response(status_code=405, headers={"Allow": "POST"})  # allowed by the protocol: there is nothing to push and no session to end
+
+    insights.add_routes(api, service, Mine, Readable)
 
     app.include_router(api)
     _serve_web(app, web_dir or PROJECT_ROOT / "web" / "dist")

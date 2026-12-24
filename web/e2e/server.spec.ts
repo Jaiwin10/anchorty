@@ -52,6 +52,59 @@ test('a guest with a key goes from a description to a tested agent, reloading ha
   const right = questions.filter((q: { passed: boolean }) => q.passed).length
   await expect(page.getByText(`It passed ${right} of ${questions.length} questions.`, { exact: false })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Test questions' }).getByRole('button')).toHaveCount(questions.length)
-  await page.screenshot({ path: 'test-results/look/real.png' })
+  expect(errors).toEqual([])
+})
+
+test('an agent is talked to, put right, given a new file, tested again and taken back', async ({ page }) => {
+  test.setTimeout(118_000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  const nav = (name: string) => page.getByRole('navigation', { name: 'This agent' }).getByRole('link', { name }).click()
+  const ask = async (text: string) => {
+    const answers = page.getByRole('log').locator('blockquote, [class*=declined]'), before = await answers.count()
+    await page.getByLabel('Your question').fill(text)
+    await page.keyboard.press('Enter')
+    await expect.poll(() => answers.count(), { timeout: 20_000 }).toBeGreaterThan(before)
+  }
+  await page.goto('/new')
+  await page.getByLabel('In a sentence or two').fill('I need an assistant that answers HR policy questions for shore staff.')
+  await page.getByLabel('Your key').fill('gsk_test_key_12345678')
+  await page.getByRole('button', { name: 'Save key' }).click()
+  await page.locator('input[type=file]').setInputFiles(FILES)
+  await page.getByRole('button', { name: 'Build it without asking me anything' }).click()
+
+  // the draft can be talked to while it is being tested
+  await page.getByRole('link', { name: 'Chat with the draft' }).click({ timeout: 40_000 })
+  await expect(page.getByText('Untested draft.')).toBeVisible()
+  await ask('How many days of annual leave do shore staff get?')
+  const watch = page.getByRole('link', { name: 'Watch the test' })
+  if (await watch.isVisible()) await watch.click()
+  else await page.goto(page.url().replace('/chat', '/build'))
+  await page.getByRole('link', { name: 'Chat with it' }).click({ timeout: 60_000 })
+  await expect(page.getByText('Untested draft.')).toBeHidden()
+
+  // settle a disagreement, straight from the server's list of them
+  const id = page.url().split('/').at(-2)!
+  const conflicts = await page.evaluate(async (a) => (await fetch(`/api/v1/agents/${a}/conflicts`)).json(), id)
+  if (conflicts.length) {
+    await page.goto(`/agents/${id}/conflicts/${encodeURIComponent(conflicts[0].key)}`)
+    await page.locator('label', { hasText: conflicts[0].statements[0].source }).first().click()
+    await expect(page.getByText(/It will answer/)).toBeVisible()
+  }
+  await nav('Files')
+  await page.getByLabel('Replace allowances.csv').setInputFiles(file('allowances_2027.csv', 'allowance,amount_usd,frequency\nMeal allowance,15,daily\nTravel allowance,350,monthly\nRemote work stipend,60,monthly\n'))
+  await expect(page.getByText('allowances_2027.csv').or(page.getByText('2027')).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Test the changes' }).click()
+  await page.getByRole('link', { name: 'See what changed' }).click({ timeout: 60_000 })
+  await expect(page.getByRole('region', { name: 'What the last change did' })).toBeVisible()
+  await nav('Results')
+  await expect(page.getByRole('group').first()).toBeVisible()
+  await nav('Versions')
+  await page.getByRole('button', { name: 'Go back to version 1' }).click()
+  await page.getByRole('button', { name: 'Go back', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Go back to version 2' })).toBeVisible()
+  await nav('Files')
+  await expect(page.getByLabel('Replace allowances.csv')).toBeAttached()
+  console.log(`conflicts found: ${conflicts.length}`)
   expect(errors).toEqual([])
 })

@@ -41,5 +41,6 @@ A file with "scan" in its name counts as unreadable. The recordings come from `s
 - `src/api/`: the server's shapes, the real client and the stand-in. Screens only know the `Api` interface.
 - `src/create/`: describe, questions, review.
 - `src/build/`: `buildState.ts` turns events into the state of a build. The words and the sea both come from that state, so neither can show something the server didn't report.
+- `src/agent/`: chat, conflicts, results, files and versions, inside `AgentFrame`.
 - `src/scene/`: the 3D sea, loaded only on the build page.
 - `src/ui/`, `src/look/`: shared pieces, colours, fonts and the felt texture.

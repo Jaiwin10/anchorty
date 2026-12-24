@@ -111,12 +111,14 @@ export function Chat() {
         </div>
       )}
       {problem && <Notice tone="warn" action={<Button kind="quiet" onClick={() => show(chat)}>Try again</Button>}>{problem}</Notice>}
-      <ul role="log" aria-label="Conversation" aria-busy={waiting} className={s.talk}>
-        {messages.map((m, i) => (m.role === 'user' ? <li key={m.id} className={`${s.mine} felt`}>{m.text}</li>
-          : <Answer key={m.id} reply={m} question={messages[i - 1]?.text ?? ''} agentId={id} canCorrect={agent.stage === 'ready' && !agent.example} />))}
-        {pending && <li className={`${s.mine} felt`}>{pending.text}</li>}
-        {waiting && <li className={s.wait}><img src="/art/octo-cream.webp" alt="" width="64" /> Looking through its files…</li>}
-      </ul>
+      <div role="log" aria-label="Conversation" aria-busy={waiting}>
+        <ul className={s.talk}>
+          {messages.map((m, i) => (m.role === 'user' ? <li key={m.id} className={`${s.mine} felt`}>{m.text}</li>
+            : <Answer key={m.id} reply={m} question={messages[i - 1]?.text ?? ''} agentId={id} canCorrect={agent.stage === 'ready' && !agent.example} />))}
+          {pending && <li className={`${s.mine} felt`}>{pending.text}</li>}
+          {waiting && <li className={s.wait}><img src="/art/octo-cream.webp" alt="" width="64" /> Looking through its files…</li>}
+        </ul>
+      </div>
       {pending?.error !== undefined && (
         <div className={s.failed}>
           <Notice tone="warn" action={!keyTrouble && <Button kind="quiet" onClick={() => void send(pending.text)}>Send again</Button>}><b>Not sent.</b> {sentence(pending.error)}{soon(pending.error)}</Notice>

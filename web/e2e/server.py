@@ -27,7 +27,7 @@ from anchorty.server.db import ServerDB  # noqa: E402
 from anchorty.server.service import Service  # noqa: E402
 from anchorty.server.worker import Worker  # noqa: E402
 
-PORT, THINKING_S = 8123, 0.7
+PORT, THINKING_S = 8123, 0.4
 
 
 class SlowClients(SimClients):

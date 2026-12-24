@@ -4,7 +4,7 @@
 .sea { position: relative; display: flex; gap: clamp(8px, 2vw, 28px); align-items: flex-start; padding-bottom: 26px; border-radius: 26px; background: linear-gradient(transparent calc(100% - 192px), #ecdaae calc(100% - 191px)); overflow: hidden; }
 .sea::before { content: ''; position: absolute; inset: 0 0 auto; height: 9px; border-radius: 5px; background: repeating-linear-gradient(-52deg, #e9d6a4 0 5px, #bda871 5px 7px); }
 .sea li { flex: 1; max-width: 230px; display: grid; justify-items: center; text-align: center; align-content: start; min-height: 528px; grid-template-rows: auto auto 1fr 46px; }
-.rope { width: 7px; height: calc(20px + var(--hang) * 236px); border-radius: 4px; background: repeating-linear-gradient(-38deg, #e9d6a4 0 5px, #bda871 5px 7px); }
+.rope { width: 7px; height: calc(20px + var(--hang) * 254px); border-radius: 4px; background: repeating-linear-gradient(-38deg, #e9d6a4 0 5px, #bda871 5px 7px); }
 .sea img { margin-top: -6px; }
 .sea .what { align-self: end; color: var(--navy); height: 116px; padding-top: 4px; font-size: 14px; }
 .sea .tools { color: var(--navy); height: 46px; }

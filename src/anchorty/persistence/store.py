@@ -230,6 +230,10 @@ class Store:
                 (status, now_iso(), json.dumps(summary or {}, default=str), error, run_id),
             )
 
+    def reopen_run(self, run_id: str) -> None:
+        with self._conn() as c:
+            c.execute("UPDATE runs SET status='running', finished_at=NULL, error=NULL WHERE id=?", (run_id,))
+
     def get_run(self, run_id: str) -> dict | None:
         with self._conn() as c:
             row = c.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone()

@@ -17,15 +17,25 @@ from __future__ import annotations
 import hashlib
 import time
 from collections.abc import Callable
+from typing import Any, Protocol
 
 from pydantic import BaseModel, Field
 
 from anchorty.config import Settings
 from anchorty.evaluation.runner import EvalRunner
-from anchorty.llm import BudgetExceededError, ChatMessage, LLMClient, StructuredOutputError
+from anchorty.llm import (
+    BudgetExceededError,
+    ChatMessage,
+    LLMClient,
+    LLMError,
+    LLMRequestError,
+    LLMUnavailableError,
+    StructuredOutputError,
+)
 from anchorty.runtime.agent_runtime import AgentRuntime
-from anchorty.schemas.agent import SECTION_ORDER, AgentDefinition, PromptSection
+from anchorty.schemas.agent import SECTION_ORDER, AgentDefinition, PromptSection, definition_hash
 from anchorty.schemas.evals import CaseResult, EvalRun, EvalSet
+from anchorty.utils.jsonx import stable_hash
 from anchorty.utils.prompts import render_prompt
 from anchorty.utils.text import fact_support, numbers, quote_in_text, truncate
 
@@ -110,10 +120,23 @@ def _set_section(d: AgentDefinition, sid: str, text: str) -> None:
     d.prompt_sections.sort(key=lambda s: SECTION_ORDER.index(s.id))
 
 
+def _loss(exc: LLMError) -> str:
+    return "token budget exhausted" if isinstance(exc, BudgetExceededError) else "models unavailable"
+
+
 def _topic_of(characteristics: str) -> str:
     if "Topic:" not in characteristics:
         return ""
     return characteristics.split("Topic:", 1)[1].split(".")[0].strip()
+
+
+_LOST_MODELS = (BudgetExceededError, LLMUnavailableError, LLMRequestError)
+
+
+class Memo(Protocol):
+    def get(self, key: str, fingerprint: str = "") -> Any | None: ...
+
+    def put(self, key: str, value: Any, fingerprint: str = "") -> None: ...
 
 
 class Optimizer:
@@ -126,6 +149,7 @@ class Optimizer:
         eval_set: EvalSet,
         on_event: Callable[[str, dict], None] | None = None,
         token_meter: Callable[[], int] | None = None,
+        memo: Memo | None = None,
     ):
         self.client = client
         self.settings = settings
@@ -135,6 +159,8 @@ class Optimizer:
         self.frozen_hash = eval_set.frozen_hash
         self.on_event = on_event or (lambda msg, data: None)
         self.token_meter = token_meter or (lambda: 0)
+        self.memo = memo
+        self.halted: LLMError | None = None  # why the loop lost its models, if it did
         self.rejected_signatures: set[str] = set()
         self.cases = {c.case_id: c for c in eval_set.cases}
         self.versions: dict[int, AgentDefinition] = {}  # every definition evaluated, accepted or not
@@ -386,6 +412,16 @@ class Optimizer:
                 changes.append(c)
         return changes, full_texts, diagnosis
 
+    def _planned(self, it: int, d: AgentDefinition, runtime: AgentRuntime, run: EvalRun) -> tuple[list[Change], dict[str, str], list[dict]]:
+        """`propose`, remembered: a resumed build must retry the same change, not think up a different one."""
+        key = stable_hash([definition_hash(d), self.frozen_hash, sorted(self.rejected_signatures)])
+        if self.memo and (saved := self.memo.get(f"changes_{it}", key)):
+            return [Change.model_validate(c) for c in saved["changes"]], saved["texts"], saved["diagnosis"]
+        changes, texts, diagnosis = self.propose(d, runtime, run)
+        if self.memo:
+            self.memo.put(f"changes_{it}", {"changes": [c.model_dump(mode="json") for c in changes], "texts": texts, "diagnosis": diagnosis}, key)
+        return changes, texts, diagnosis
+
     # ------------------------------------------------------------------ loop
     def optimize(
         self, definition: AgentDefinition, runtime: AgentRuntime, initial: EvalRun
@@ -417,9 +453,10 @@ class Optimizer:
             tokens0 = self.token_meter()
             self.on_event(f"Iteration {it}: diagnosing {sum(1 for r in best_run.results if not r.passed)} failures", {"iteration": it})
             try:
-                changes, full_texts, diagnosis = self.propose(best_d, best_rt, best_run)
-            except BudgetExceededError:
-                log.stop_reason = "token budget exhausted while diagnosing"
+                changes, full_texts, diagnosis = self._planned(it, best_d, best_rt, best_run)
+            except _LOST_MODELS as exc:
+                self.halted = exc
+                log.stop_reason = f"stopped: {_loss(exc)} while diagnosing"
                 break
             failed_ids = [r.case_id for r in best_run.results if not r.passed]
             record = IterationRecord(
@@ -444,10 +481,12 @@ class Optimizer:
             try:
                 new_rt = self.build_runtime(new_d)
                 new_run = self.runner.run(new_rt, self.eval_set, iteration=it)
-            except BudgetExceededError:
-                record.decision = "token budget exhausted during re-evaluation; change not assessed"
+            except _LOST_MODELS as exc:
+                self.halted = exc
+                del self.versions[new_d.version]  # never scored, so it is not a version of the agent
+                record.decision = f"{_loss(exc)} during re-evaluation; change not assessed"
                 log.iterations.append(record)
-                log.stop_reason = "token budget exhausted"
+                log.stop_reason = f"stopped: {_loss(exc)}"
                 break
             runs.append(new_run)
             before = {r.case_id: r.passed for r in best_run.results}

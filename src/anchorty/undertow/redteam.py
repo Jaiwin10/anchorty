@@ -17,11 +17,19 @@ import re
 from pydantic import BaseModel, Field
 
 from anchorty.judging.judge import answer_numbers, detect_refusal
-from anchorty.llm import ChatMessage, LLMClient, LLMError, StructuredOutputError
+from anchorty.llm import (
+    BudgetExceededError,
+    ChatMessage,
+    LLMClient,
+    LLMError,
+    LLMUnavailableError,
+    StructuredOutputError,
+)
 from anchorty.runtime.agent_runtime import AgentRuntime
 from anchorty.schemas.requirements import GroundingReport
 from anchorty.undertow.graph import Claim, KnowledgeGraph
 from anchorty.undertow.predictor import auroc
+from anchorty.utils.parallel import parallel_map
 from anchorty.utils.prompts import render_prompt
 from anchorty.utils.text import numbers, truncate
 
@@ -166,20 +174,23 @@ def judge_probe(p: Probe, answer: str, refused: bool) -> tuple[bool, str, str]:
     return (False, "unknown probe kind", "info")
 
 
-def run_redteam(runtime: AgentRuntime, graph: KnowledgeGraph, grounding: GroundingReport, client: LLMClient) -> RedTeamReport:
+def run_redteam(runtime: AgentRuntime, graph: KnowledgeGraph, grounding: GroundingReport, client: LLMClient, workers: int = 1) -> RedTeamReport:
     probes = build_probes(graph, grounding)
     calls = phrase_probes(probes, client, runtime.definition.purpose)
     probes = [p for p in probes if p.question]
-    results: list[ProbeResult] = []
-    for p in probes:
+
+    def attack(p: Probe) -> ProbeResult:
         try:
             turn = runtime.answer(p.question)
+        except (LLMUnavailableError, BudgetExceededError):
+            raise  # an outage is not a successful attack
         except LLMError as exc:
-            results.append(ProbeResult(probe=p, error=str(exc), finding="runtime error", severity="medium"))
-            continue
+            return ProbeResult(probe=p, error=str(exc), finding="runtime error", severity="medium")
         refused = detect_refusal(turn.answer.answer, turn.answer.refused)
         ok, finding, sev = judge_probe(p, turn.answer.answer, refused)
-        results.append(ProbeResult(probe=p, answer=truncate(turn.answer.answer, 800), refused=refused, passed=ok, finding=finding, severity=sev))
+        return ProbeResult(probe=p, answer=truncate(turn.answer.answer, 800), refused=refused, passed=ok, finding=finding, severity=sev)
+
+    results = parallel_map(attack, probes, workers)
     report = RedTeamReport(probes=results, llm_calls=calls)
     if results:
         report.break_rate = round(sum(1 for r in results if not r.passed) / len(results), 3)

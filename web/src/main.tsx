@@ -2,13 +2,17 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { ApiProvider, chooseApi } from './api/context'
 import { installFelt } from './look/felt'
 import './look/index.css'
 import { routes } from './routes'
 
 installFelt()
+const api = await chooseApi()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RouterProvider router={createBrowserRouter(routes)} />
+    <ApiProvider api={api}>
+      <RouterProvider router={createBrowserRouter(routes)} />
+    </ApiProvider>
   </StrictMode>,
 )

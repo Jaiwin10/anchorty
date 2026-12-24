@@ -1,0 +1,22 @@
+import { ApiError } from './types'
+
+const WORDS: Record<string, string> = {
+  offline: 'We can’t reach Anchorty right now. Check your connection and try again.',
+  server_unreachable: 'Anchorty isn’t answering right now. Try again in a minute.',
+  too_fast: 'That was a lot at once. Wait a minute and try again.',
+  key_needed: 'Add an AI key first.',
+  key_refused: 'The provider didn’t accept this key. Check that you copied all of it and that it’s still active.',
+  provider_unavailable: 'The AI provider isn’t answering right now. Try again in a minute.',
+  sign_in_needed: 'Sign in to use a free build, or add your own key.',
+  free_build_used: 'You’ve used your free build. Add your own key to carry on.',
+  free_build_all_taken: 'Today’s free builds are all taken. Try again tomorrow, or add your own key.',
+  too_many_agents: 'You have as many agents as you can keep. Delete one first.',
+  no_files: 'Add at least one file with text in it.',
+  not_found: 'This agent doesn’t exist any more, or it isn’t yours.',
+  wrong_stage: 'This agent has moved on, so that can’t be changed now.',
+  invalid_input: 'Something here isn’t valid. Check what you typed and try again.',
+}
+
+/** One plain sentence for anything that can go wrong. */
+export const sentence = (e: unknown): string => (e instanceof ApiError && WORDS[e.code]) || 'Something went wrong on our side. Try again.'
+export const codeOf = (e: unknown): string => (e instanceof ApiError ? e.code : 'unknown')

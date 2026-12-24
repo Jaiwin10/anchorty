@@ -1,3 +1,14 @@
-import type { RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
+import { Describe } from './create/Describe'
+import { Missing, Root } from './Root'
 
-export const routes: RouteObject[] = [{ path: '*', element: <h1>Anchorty</h1> }]
+export const routes: RouteObject[] = [
+  {
+    element: <Root />,
+    children: [
+      { path: '/', element: <Navigate to="/new" replace /> },
+      { path: '/new', element: <Describe /> },
+      { path: '*', element: <Missing /> },
+    ],
+  },
+]

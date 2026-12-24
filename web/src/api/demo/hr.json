@@ -606,8 +606,7 @@
   }
  ],
  "results": {
-  "version": 2,
-  "current": true,
+  "version": null,
   "verdict": "not_ready",
   "score": 0.825,
   "pass_rate": 0.7917,
@@ -1273,23 +1272,24 @@
     "severity": "info"
    }
   ],
-  "test_set": "7859dded2a846e48",
+  "test_set": 1,
   "tested_at": "2026-11-29T20:06:20+00:00",
   "unfinished": [],
   "models": [
-   [
-    "agent",
-    "openai/gpt-oss-120b"
-   ],
-   [
-    "agent",
-    "qwen3:8b"
-   ],
-   [
-    "judge",
-    "qwen/qwen3.8-27b"
-   ]
+   {
+    "role": "agent",
+    "model": "openai/gpt-oss-120b"
+   },
+   {
+    "role": "agent",
+    "model": "qwen3:8b"
+   },
+   {
+    "role": "judge",
+    "model": "qwen/qwen3.8-27b"
+   }
   ],
+  "independent_judge": false,
   "tokens_used": 231223
  }
 }

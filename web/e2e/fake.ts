@@ -13,7 +13,7 @@ export async function serve(page: Page, { total = 24, asked = total, long, agent
     progress: { phase: asked ? 'testing' : null, draft_ready: asked > 0, questions: asked ? { done: asked, total, results } : null, scores: done ? [0.8] : [], last_event_id: 50 }, ...agent,
   }
   const final: Results = {
-    version: 1, verdict: body.verdict, score: 0.8, pass_rate: 0.8, blocking: [], caveats: [], test_set: 'x', unfinished: [],
+    version: 1, verdict: body.verdict, score: 0.8, pass_rate: 0.8, blocking: [], caveats: [], test_set: 1, independent_judge: true, unfinished: [],
     by_type: { answers: { total, passed: results.filter((r) => r.passed).length } },
     questions: results.map((r) => ({ ...r, type: 'answers' as const, answer: 'It says so.', declined: false, citations: [{ source: 'leave_policy.pdf', quote: 'It says so.' }], expected: ['It says so'], expected_to_decline: false, why_failed: [] })),
     attacks: [],

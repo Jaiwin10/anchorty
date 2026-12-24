@@ -104,7 +104,10 @@ export interface Results {
   by_type: Partial<Record<TestedQuestion['type'], { total: number; passed: number }>>
   questions: TestedQuestion[]
   attacks: Attack[]
-  test_set: string
+  /** Scores from different test sets can't be compared. */
+  test_set: number
+  /** False when the judge was a model of the agent's own family. */
+  independent_judge: boolean
   unfinished: string[]
 }
 

@@ -102,10 +102,11 @@ export class Scene {
     this.input = input
     this.shown = fish(input.build)
     if ((this.school?.count ?? 0) !== this.shown.length) this.stock(this.shown.length)
+    const over = input.build.stage === 'ready' && this.knit < 1 // the build outran the picture
+    if (input.still || over) this.jump()
     if (input.still) {
       cancelAnimationFrame(this.frame)
       this.frame = 0
-      this.jump()
     } else if (!this.frame) {
       this.last = performance.now()
       this.frame = requestAnimationFrame(this.loop)
@@ -213,7 +214,8 @@ export class Scene {
     const ms = now - this.last
     this.last = now
     this.watchSpeed(ms)
-    this.step(Math.min(0.1, ms / 1000))
+    // Small steps keep the movement right, several of them keep a slow machine in time with the build.
+    for (let left = Math.min(0.6, ms / 1000); left > 0; left -= 0.1) this.step(Math.min(0.1, left))
     this.draw()
   }
   /** Fewer pixels when frames come too slowly. A long gap means the tab was hidden, which says nothing. */
@@ -239,7 +241,7 @@ export class Scene {
     if (state === 'failed') {
       const failed = this.shown.flatMap((f, j) => (f.state === 'failed' ? [j] : [])), size = fishSize(count, innerWidth)
       const room = panel && !narrow ? Math.min(half * 0.53 - 0.32, 1.7) : Math.min(half * 0.92, 2.6), spot = failedSpot(failed.indexOf(i), failed.length, room, size)
-      const floor = narrow ? (panel ? -0.3 : -0.86) : panel ? (ready ? -1.62 : -1.3) : -1.02
+      const floor = narrow ? (panel ? -0.3 : -0.86) : panel ? (ready ? -1.55 : -1.3) : -1.02
       return out.set(agent.x + spot.x, floor - spot.y + (still ? 0 : Math.sin(this.time * 1.2 + i) * 0.03), 1.05)
     }
     if (this.swimmers[i]!.dart > 0) return out.set(agent.x + (i % 2 ? 0.95 : -0.95), agent.y + 0.12, 1)

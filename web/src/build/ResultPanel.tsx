@@ -25,6 +25,7 @@ export function ResultPanel({ id, state, results, onOpen }: { id: string; state:
     <Sheet as="section" aria-label="Result" className={s.panel}>
       <h1>{captionFor(state).title}</h1>
       <p>{summary(results)}</p>
+      {!results.independent_judge && <p className={s.note}>It was judged by an AI from its own family, which can be lenient.</p>}
       <div className={s.types}>
         {(Object.keys(TYPES) as TestedQuestion['type'][]).map((type) => {
           const t = results.by_type[type]

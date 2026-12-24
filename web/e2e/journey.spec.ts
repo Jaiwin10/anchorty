@@ -7,7 +7,8 @@ const START = '/new?scenario=procurement&speed=12'
 const LONG = { timeout: 45_000 }
 
 async function accessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze()
+  const { violations } = await new AxeBuilder({ page: page as never }) // axe brings its own copy of the Playwright types
+    .analyze()
   expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
 }
 async function finished(page: Page) {

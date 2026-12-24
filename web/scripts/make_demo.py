@@ -28,7 +28,7 @@ def make(source: str) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         shutil.copytree(art, Path(tmp) / "artifacts")
         ws = Workspace(source, Path(tmp))
-        review, questions, results = views.review(ws), views.questions(ws), views.results(ws, {})
+        review, questions, results = views.review(ws), views.questions(ws), views.results(ws, None, 1)
     # The review shows what was checked, including gaps the recorded build then moved to "declines".
     runs = [read(art, f"eval_results/{p.name}") for p in sorted((art / "eval_results").glob("iteration_*.json"))]
     accepted = {i["agent_version"]: i["accepted"] for i in read(art, "scorecard.json")["iterations"]}

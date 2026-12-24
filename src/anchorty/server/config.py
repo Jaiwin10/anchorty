@@ -21,7 +21,7 @@ class ServerSettings(BaseModel):
     trusted_proxies: int = Field(0, ge=0, le=5, description="Reverse proxies in front of the app; decides which X-Forwarded-For entry is the visitor")
 
     free_builds_per_day: int = Field(0, ge=0)  # paid with the site's own key: nothing is spent until the owner raises this
-    free_chats_per_day: int = Field(20, ge=0)  # per user, for agents built from the free pool and for example agents
+    free_chats_per_day: int = Field(0, ge=0)  # per person, with the site's key: chats with example agents and with free-built ones
     build_slots: int = Field(2, ge=1, le=16)
     short_slots: int = Field(2, ge=1, le=8)
 

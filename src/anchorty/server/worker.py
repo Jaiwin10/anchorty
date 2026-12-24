@@ -2,6 +2,7 @@
 
   prepare       read the files, work out the clarifying questions
   requirements  turn the answers into requirements, check what the files can support
+  recheck       the owner edited the topics: check the files against them again
   build         everything else, resumable at any point
 
 Running out of AI allowance pauses an agent and tries again by itself. A refused key also pauses it, until the owner acts.
@@ -32,7 +33,7 @@ from anchorty.utils.logging import get_logger
 
 log = get_logger("server.worker")
 
-SHORT = ("prepare", "requirements")
+SHORT = ("prepare", "requirements", "recheck")
 MAX_ATTEMPTS = 5  # a job that keeps killing its worker is given up
 RETRY_DELAYS_S = (120, 300, 900, 1800, 3600)
 MAX_PAUSES = 48
@@ -98,6 +99,10 @@ class Worker:
         if job["attempts"] > MAX_ATTEMPTS:
             self._end(job, name, sv.FAILED, {"code": "worker_lost"})
             return
+        working = sv.WORKING[job["kind"]]
+        if agent["stage"] != working:  # a paused agent trying again by itself
+            self.s.db.set_stage(job["agent_id"], working)
+            self.s.announce(job["agent_id"], working)
         run_id = None
         try:
             settings, client = self.s.clients.for_agent(agent)
@@ -151,6 +156,11 @@ class Worker:
             self._end(job, name, sv.BUILDING, then="build")
         else:
             self._end(job, name, sv.REVIEW)
+
+    def _recheck(self, job: dict, name: str, agent: dict, factory: Factory, run_id: str) -> None:
+        ws = self.s.workspace(agent)
+        factory.assess_grounding(ws, factory.documents(ws), Requirements.model_validate(load_artifact(ws, "requirements.json")), run_id)
+        self._end(job, name, sv.REVIEW)
 
     def _build(self, job: dict, name: str, agent: dict, factory: Factory, run_id: str) -> None:
         ws = self.s.workspace(agent)

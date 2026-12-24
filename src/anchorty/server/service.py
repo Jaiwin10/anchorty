@@ -18,6 +18,8 @@ from anchorty.server.providers import Clients
 COLLECTING, READING, QUESTIONS, CHECKING, REVIEW = "collecting", "reading", "questions", "checking", "review"
 BUILDING, PAUSED, STOPPED, READY, FAILED = "building", "paused", "stopped", "ready", "failed"
 
+WORKING = {"prepare": READING, "requirements": CHECKING, "recheck": CHECKING, "build": BUILDING}  # job kind to stage
+
 
 @dataclass
 class Service:

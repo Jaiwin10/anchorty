@@ -8,6 +8,9 @@
   anchorty agents                                   list the agent library
   anchorty regress AGENT --docs NEWDIR              regression mode after a document change
   anchorty baseline AGENT --definition FILE         compare a hand-written agent on the same frozen eval set
+  anchorty serve [--host H --port P]                run the hosted service: web API plus a build worker
+  anchorty worker                                   run an extra build worker
+  anchorty secret-key                               create a value for ANCHORTY_SECRET_KEY
   anchorty import BUNDLE_DIR                        import a bundle (documents/ + artifacts/) into the library
 """
 
@@ -217,6 +220,25 @@ def cmd_import(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_serve(a: argparse.Namespace) -> int:
+    from anchorty.server.run import serve
+
+    return serve(a.host, a.port, with_worker=not a.no_worker)
+
+
+def cmd_worker(_: argparse.Namespace) -> int:
+    from anchorty.server.run import run_worker
+
+    return run_worker()
+
+
+def cmd_secret_key(_: argparse.Namespace) -> int:
+    from cryptography.fernet import Fernet
+
+    print(Fernet.generate_key().decode())
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="anchorty", description=f"{PRODUCT_NAME} - autonomous AI agent engineering platform")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -256,12 +278,17 @@ def main(argv: list[str] | None = None) -> int:
     i = sub.add_parser("import")
     i.add_argument("bundle")
     i.set_defaults(fn=cmd_import)
+    s = sub.add_parser("serve", help="run the hosted service")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8000)
+    s.add_argument("--no-worker", action="store_true", help="only the web process; run `anchorty worker` separately")
+    s.set_defaults(fn=cmd_serve)
+    sub.add_parser("worker", help="run a build worker").set_defaults(fn=cmd_worker)
+    sub.add_parser("secret-key", help="create a value for ANCHORTY_SECRET_KEY").set_defaults(fn=cmd_secret_key)
     args = p.parse_args(argv)
-    from anchorty.pipeline import FactoryError
-
     try:
         return int(args.fn(args) or 0)
-    except FactoryError as exc:
+    except RuntimeError as exc:
         print(exc, file=sys.stderr)
         return 1
 

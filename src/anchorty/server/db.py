@@ -284,6 +284,10 @@ class ServerDB:
     def renew_lease(self, job_id: int, worker: str) -> bool:
         return self._run("UPDATE jobs SET lease_until=? WHERE id=? AND worker=? AND status='running'", time.time() + LEASE_S, job_id, worker) > 0
 
+    def release_jobs(self, worker_prefix: str) -> None:
+        """Hand back everything a worker that is shutting down on purpose was doing. Not counted as a failed attempt."""
+        self._run("UPDATE jobs SET lease_until=0, attempts=attempts-1, worker=NULL WHERE status='running' AND substr(worker, 1, ?) = ?", len(worker_prefix), worker_prefix)
+
     def may_continue(self, job_id: int, worker: str) -> bool:
         """False once the user cancelled the job or another worker took it over."""
         row = self._one("SELECT cancel FROM jobs WHERE id=? AND worker=? AND status='running'", job_id, worker)
@@ -298,6 +302,12 @@ class ServerDB:
             if c.execute("UPDATE jobs SET status='cancelled' WHERE agent_id=? AND status='queued'", (agent_id,)).rowcount:
                 return "cancelled"
             return "stopping" if c.execute("UPDATE jobs SET cancel=1 WHERE agent_id=? AND status='running'", (agent_id,)).rowcount else None
+
+    def drop_waiting(self, agent_id: str) -> bool:
+        """Remove a job that waits for its next try. False if a worker has it already, which is then left alone."""
+        with self._conn() as c:
+            c.execute("UPDATE jobs SET status='cancelled' WHERE agent_id=? AND status='queued'", (agent_id,))
+            return c.execute("SELECT 1 FROM jobs WHERE agent_id=? AND status='running'", (agent_id,)).fetchone() is None
 
     def run_now(self, agent_id: str) -> bool:
         return self._run("UPDATE jobs SET run_after=? WHERE agent_id=? AND status='queued'", time.time(), agent_id) > 0

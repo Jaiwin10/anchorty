@@ -1,0 +1,3 @@
+.body { display: grid; gap: 12px; overflow-wrap: anywhere; }
+.body li { padding-left: 16px; position: relative; }
+.body li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 8px; height: 3px; border-radius: 2px; background: currentColor; }

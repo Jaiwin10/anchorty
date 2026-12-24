@@ -1,0 +1,16 @@
+.two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: start; }
+.two > section { display: grid; gap: 22px; justify-items: start; }
+.two > section > * { width: 100%; }
+.brief { margin-top: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
+.pay { font-size: 15px; }
+.pay button { font-size: 15px; }
+.next { font-size: 15px; color: var(--soft); }
+.key { display: grid; gap: 10px; background: var(--cream); border-radius: 20px; padding: 20px 24px; box-shadow: var(--lift); max-width: 520px; }
+.key label { font-weight: 600; }
+.key select { min-height: 46px; padding: 0 16px; border: 2px solid rgb(16 31 92 / 0.55); border-radius: 14px; background: var(--pale); }
+.room { margin-top: 10px; }
+.room li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 18px; padding: 6px 0; border-bottom: 2px dashed rgb(16 31 92 / 0.2); overflow-wrap: anywhere; }
+.papers { display: flex; flex-wrap: wrap; gap: 16px; }
+.limits { font-size: 15px; background: var(--cream); border-radius: 12px; padding: 6px 14px; width: fit-content !important; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }

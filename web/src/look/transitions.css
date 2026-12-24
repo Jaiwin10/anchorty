@@ -1,0 +1,17 @@
+/* One page to the next: a wavy waterline crosses the screen. Set off by ui/passage.ts. */
+::view-transition-group(root) { animation-duration: 0.85s; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-way='down']::view-transition-new(root), html[data-way='up']::view-transition-old(root) {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 70' preserveAspectRatio='none'%3E%3Cpath d='M0 28C150-8 300-8 450 24S750 62 900 28 1100 0 1200 28V70H0Z'/%3E%3C/svg%3E");
+  mask: var(--wave) 0 0 / 100% 70px no-repeat, linear-gradient(#000, #000) 0 0 / 100% 100% no-repeat;
+  animation: waterline 0.85s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+html[data-way='down']::view-transition-new(root) { z-index: 1; }
+html[data-way='up']::view-transition-old(root) { z-index: 1; animation-direction: reverse; }
+@keyframes waterline {
+  from { mask-position: 0 100vh, 0 calc(100vh + 69px); }
+  to { mask-position: 0 -71px, 0 -2px; mask-size: 100% 70px, 100% calc(100% + 4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

@@ -1,0 +1,9 @@
+.rope canvas { width: calc(100% + 100px); max-width: none; margin: 0 -50px; height: 110px; }
+.stops { position: relative; height: 24px; font-size: 15px; margin-top: -18px; }
+.stops li { position: absolute; opacity: 0.82; transition: opacity 0.4s; }
+.stops .done { opacity: 1; }
+.stops .now { opacity: 1; font-weight: 600; text-decoration: underline var(--lime) 3px; text-underline-offset: 6px; }
+@media (max-width: 760px) {
+  .stops li { display: none; }
+  .stops .now { display: block; left: 0 !important; }
+}

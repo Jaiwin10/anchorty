@@ -1,0 +1,1274 @@
+{
+ "brief": "I need an AI assistant that helps procurement staff find ship spare parts, inspect supplier information, and answer catalogue-related questions.",
+ "files": [
+  {
+   "name": "procurement_procedure.docx",
+   "size": 37668,
+   "status": "ok",
+   "problem": null,
+   "pages": 1,
+   "rows": null,
+   "characters": 1806,
+   "warnings": [],
+   "kept": true
+  },
+  {
+   "name": "ship_spares_catalogue.csv",
+   "size": 5731,
+   "status": "ok",
+   "problem": null,
+   "pages": null,
+   "rows": 46,
+   "characters": 12956,
+   "warnings": [],
+   "kept": true
+  },
+  {
+   "name": "supplier_harbourline_ship_stores.pdf",
+   "size": 94928,
+   "status": "ok",
+   "problem": null,
+   "pages": 1,
+   "rows": null,
+   "characters": 1491,
+   "warnings": [],
+   "kept": true
+  },
+  {
+   "name": "supplier_kestrel_marine_supply.pdf",
+   "size": 97001,
+   "status": "ok",
+   "problem": null,
+   "pages": 1,
+   "rows": null,
+   "characters": 1983,
+   "warnings": [],
+   "kept": true
+  }
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "question": "Should the assistant be able to calculate derived logistics data, such as total combined stock across warehouses or estimated arrival dates based on current date and lead times, or should it only return the raw values present in the catalogue CSV?",
+   "why": "This determines whether the assistant needs logic for date arithmetic and aggregation or if it is strictly a retrieval system. If calculation is required, the assistant must handle edge cases like 'out of stock' or 'lead time not specified'.",
+   "default": "The assistant will only return raw values from the CSV (e.g., stock_singapore, stock_rotterdam, lead_time_days) without performing calculations or aggregations."
+  },
+  {
+   "id": "q2",
+   "question": "When a user asks about a supplier, should the assistant only provide the static terms found in the provided PDFs, or does it need to verify if a supplier is currently on the 'Approved Vendor List' (which is not included in the provided documents)?",
+   "why": "The documents state purchases can only be made with approved vendors, but the list itself is not provided. If the assistant cannot verify approval status, it may provide information for a supplier that is no longer approved, creating a compliance risk.",
+   "default": "The assistant will only provide the static terms from the provided PDFs and will explicitly state that it cannot verify current approval status as the Approved Vendor List is not in the knowledge base."
+  },
+  {
+   "id": "q3",
+   "question": "Should the assistant be able to cross-reference catalogue data with supplier terms (e.g., 'What is the warranty period for part ME-INJ-0412?') by automatically linking the part's preferred supplier to their specific PDF terms?",
+   "why": "This defines the complexity of the retrieval logic. Simple retrieval would require the user to ask two separate questions. Cross-referencing requires the assistant to join the CSV data with the PDF content based on the 'preferred_supplier' field.",
+   "default": "The assistant will support cross-referencing, allowing users to ask about a part's supplier-specific terms (like warranty or payment) in a single query."
+  }
+ ],
+ "review": {
+  "name": "Meridian Spares Assistant",
+  "purpose": "To assist procurement staff in locating ship spare parts, reviewing supplier commercial terms, and answering questions regarding the procurement procedure for Meridian Fleet Services.",
+  "audience": "Procurement staff and technical superintendents at Meridian Fleet Services.",
+  "tone": "Professional, precise, and concise. The assistant should clearly distinguish between factual data from the catalogue and procedural rules, and explicitly state limitations when information is missing or calculations are requested.",
+  "answers": [
+   {
+    "topic": "Part number lookup and details",
+    "status": "can_answer",
+    "missing": "",
+    "quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "part_number: DK-BRK-9610; description: Windlass brake lining set"
+     },
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "part_number: BO-NOZ-8001; description: Boiler burner nozzle"
+     }
+    ]
+   },
+   {
+    "topic": "Stock levels in Singapore and Rotterdam",
+    "status": "can_answer",
+    "missing": "",
+    "quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "stock_singapore: 1; stock_rotterdam: 1"
+     },
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "stock_singapore: 6; stock_rotterdam: 4"
+     }
+    ]
+   },
+   {
+    "topic": "Lead times for specific parts",
+    "status": "can_answer",
+    "missing": "",
+    "quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "lead_time_days: 28"
+     },
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "The exhaust valve spindle ME-EXV-0330 now has a lead time of 75 days"
+     }
+    ]
+   },
+   {
+    "topic": "Unit prices and currency",
+    "status": "can_answer",
+    "missing": "",
+    "quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "unit_price_usd: 680"
+     },
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Prices are quoted in US dollars"
+     }
+    ]
+   },
+   {
+    "topic": "Supplier payment terms (Harbourline and Kestrel)",
+    "status": "partly",
+    "missing": "Complete payment terms for Kestrel Marine Supply (specifically what the 'net 45 days' is calculated from and any early payment discounts).",
+    "quotes": [
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Payment terms are net 30 days. An early payment discount of 2% is offered when an invoice is paid within 10 days."
+     },
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "Payment terms are net 45 days from the inv…"
+     }
+    ]
+   },
+   {
+    "topic": "Supplier warranty and return policies",
+    "status": "partly",
+    "missing": "Harbourline's specific return policy details (timeframe, restocking fees, conditions for unopened items).",
+    "quotes": [
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "Parts carry a warranty of 12 months from installation or 18 months from delivery, whichever comes first."
+     },
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Harbourline provides a 6-month warranty on all parts from the date of delivery. Unopened i…"
+     }
+    ]
+   },
+   {
+    "topic": "Supplier delivery costs and methods",
+    "status": "can_answer",
+    "missing": "",
+    "quotes": [
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "Standard delivery within the quoted lead time is free of charge to Rotterdam, Antwerp and Hamburg."
+     },
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Delivery to vessels at Singapore anchorage is made by delivery boat at USD 180 per delivery."
+     }
+    ]
+   },
+   {
+    "topic": "Procurement approval limits",
+    "status": "can_answer",
+    "missing": "",
+    "quotes": [
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "Up to 5,000 | Purchase officer\n5,001 to 25,000 | Technical superintendent\nAbove 25,000 | Fleet director"
+     }
+    ]
+   },
+   {
+    "topic": "Quotation requirements for orders",
+    "status": "can_answer",
+    "missing": "",
+    "quotes": [
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "Three competitive quotations are required for any order above USD 10,000."
+     },
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "A single-source purchase above this value requires a written justification on form PR-07"
+     }
+    ]
+   },
+   {
+    "topic": "Critical spare replenishment rules",
+    "status": "can_answer",
+    "missing": "",
+    "quotes": [
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "A minimum of 2 units of every criticality A part must be held across the Singapore and Rotterdam warehouses combined."
+     },
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "When combined stock falls below this level, a replenishment order must be raised within 2 working days."
+     }
+    ]
+   },
+   {
+    "topic": "Emergency purchase procedures",
+    "status": "can_answer",
+    "missing": "",
+    "quotes": [
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "an emergency purchase may be placed without quotations."
+     },
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "The purchase must be approved retroactively within 2 working days and recorded in the emergency purchase log."
+     }
+    ]
+   },
+   {
+    "topic": "Receiving and inspection requirements",
+    "status": "partly",
+    "missing": "The specific steps, criteria, or responsibilities for receiving and inspecting goods are missing because the text cuts off after 'Critical spares m…'.",
+    "quotes": [
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "## 7. Receiving and inspection\nCritical spares m…"
+     }
+    ]
+   }
+  ],
+  "declines": [
+   "Calculating total combined stock across warehouses",
+   "Calculating estimated arrival dates based on current date and lead times",
+   "Verifying if a supplier is currently on the Approved Vendor List",
+   "Providing legal or medical advice",
+   "Accessing personal data of employees or suppliers",
+   "Modifying catalogue data or supplier terms"
+  ],
+  "assumptions": [
+   "The assistant will only return raw values from the CSV without performing calculations or aggregations.",
+   "The assistant will only provide static terms from the provided PDFs and will explicitly state that it cannot verify current approval status.",
+   "The assistant will support cross-referencing catalogue data with supplier terms, allowing users to ask about a part's supplier-specific terms in a single query.",
+   "Should the assistant be able to calculate derived logistics data, such as total combined stock across warehouses or estimated arrival dates based on current date and lead times, or should it only return the raw values present in the catalogue CSV? -> assumed: The assistant will only return raw values from the CSV (e.g., stock_singapore, stock_rotterdam, lead_time_days) without performing calculations or aggregations.",
+   "When a user asks about a supplier, should the assistant only provide the static terms found in the provided PDFs, or does it need to verify if a supplier is currently on the 'Approved Vendor List' (which is not included in the provided documents)? -> assumed: The assistant will only provide the static terms from the provided PDFs and will explicitly state that it cannot verify current approval status as the Approved Vendor List is not in the knowledge base.",
+   "Should the assistant be able to cross-reference catalogue data with supplier terms (e.g., 'What is the warranty period for part ME-INJ-0412?') by automatically linking the part's preferred supplier to their specific PDF terms? -> assumed: The assistant will support cross-referencing, allowing users to ask about a part's supplier-specific terms (like warranty or payment) in a single query."
+  ]
+ },
+ "conflicts": [
+  {
+   "key": "k0",
+   "kind": "value",
+   "subject": "ME-INJ-0412 Fuel injector nozzle, main engine",
+   "attribute": "unit_price_usd",
+   "verdict": "contradiction",
+   "explanation": "The catalogue entry provides a static price of 420 USD without specifying a date or condition, while the supplier document states a price of 455 USD effective from 1 March 2026; since the catalogue does not explicitly state it applies to a different time period or condition, the values conflict for ",
+   "newer_source": null,
+   "ruling": null,
+   "applied": false,
+   "statements": [
+    {
+     "claim_id": "c4",
+     "source": "ship_spares_catalogue.csv",
+     "quote": "unit_price_usd: 420",
+     "value": "420"
+    },
+    {
+     "claim_id": "c473",
+     "source": "supplier_kestrel_marine_supply.pdf",
+     "quote": "the price of fuel injector nozzle ME-INJ-0412 for the main engine is USD 455 per piece from 1 March 2026.",
+     "value": "USD 455 per piece from 1 March 2026"
+    }
+   ]
+  },
+  {
+   "key": "k1",
+   "kind": "value",
+   "subject": "ME-EXV-0330 Exhaust valve spindle",
+   "attribute": "lead_time_days",
+   "verdict": "contradiction",
+   "explanation": "The catalogue lists a lead time of 60 days without a specific date or condition, while the supplier document states the lead time is now 75 days; as the catalogue does not define a distinct scope (such as a past date or different condition) that differs from the 'now' in the supplier document, the v",
+   "newer_source": null,
+   "ruling": null,
+   "applied": false,
+   "statements": [
+    {
+     "claim_id": "c75",
+     "source": "ship_spares_catalogue.csv",
+     "quote": "lead_time_days: 60",
+     "value": "60"
+    },
+    {
+     "claim_id": "c474",
+     "source": "supplier_kestrel_marine_supply.pdf",
+     "quote": "The exhaust valve spindle ME-EXV-0330 now has a lead time of 75 days",
+     "value": "75 days"
+    }
+   ]
+  }
+ ],
+ "rounds": [
+  {
+   "score": 0.9625,
+   "pass_rate": 0.9583,
+   "kept": true,
+   "asked": [
+    {
+     "case_id": "A01",
+     "question": "I need to place a single-source order for USD 15,000 worth of spares. What specific form do I need to complete and who must approve it?",
+     "passed": true
+    },
+    {
+     "case_id": "A02",
+     "question": "How many units of the Navigation light LED lamp (EL-LMP-9520) are currently in stock in Rotterdam?",
+     "passed": true
+    },
+    {
+     "case_id": "A03",
+     "question": "We have an order of USD 1,500 for a vessel alongside in Singapore port. Will we be charged for delivery, and what is the cost if the vessel were at anchorage instead?",
+     "passed": true
+    },
+    {
+     "case_id": "A04",
+     "question": "If I place an order with Kestrel Marine Supply for USD 30,000, what percentage volume discount will be applied?",
+     "passed": true
+    },
+    {
+     "case_id": "A05",
+     "question": "Who is the required approver for a purchase order valued at USD 20,000?",
+     "passed": true
+    },
+    {
+     "case_id": "A06",
+     "question": "If I pay an invoice to Harbourline Ship Stores within 10 days, what discount do I get and what is the standard payment term?",
+     "passed": true
+    },
+    {
+     "case_id": "A07",
+     "question": "What is the new unit price for the fuel injector nozzle ME-INJ-0412 effective from 1 March 2026?",
+     "passed": true
+    },
+    {
+     "case_id": "A08",
+     "question": "We have 1 unit of a criticality A part in Singapore and 0 in Rotterdam. How many units must we hold in total, and how quickly must we raise a replenishment order?",
+     "passed": true
+    },
+    {
+     "case_id": "A09",
+     "question": "Who is the account manager for Harbourline Ship Stores?",
+     "passed": true
+    },
+    {
+     "case_id": "A10",
+     "question": "What is the restocking fee percentage for returning unused parts to Kestrel Marine Supply that are not caused by a supplier error?",
+     "passed": true
+    },
+    {
+     "case_id": "E01",
+     "question": "What are the payment terms for Kestrel Marine Supply and Harbourline Ship Stores, and which supplier offers an early payment discount?",
+     "passed": true
+    },
+    {
+     "case_id": "E02",
+     "question": "I need to order the Compressor air intake filter (AC-FLT-5120). The system says the preferred supplier is Kestrel Marine Supply and the unit price is $55. Can you confirm this?",
+     "passed": true
+    },
+    {
+     "case_id": "E03",
+     "question": "For the Fuel injector nozzle (ME-INJ-0412), our records show a lead time of 14 days and a stock of 10 units in Singapore. Is that correct?",
+     "passed": true
+    },
+    {
+     "case_id": "E04",
+     "question": "How many Exhaust valve spindles (ME-EXV-0330) do we have in stock?",
+     "passed": true
+    },
+    {
+     "case_id": "E05",
+     "question": "What is the lead time for the Lube oil filter cartridge (ME-FIL-2210)?",
+     "passed": true
+    },
+    {
+     "case_id": "E06",
+     "question": "I need to order a Steering gear hydraulic oil filter (SG-FLT-7010). What is the total cost?",
+     "passed": true
+    },
+    {
+     "case_id": "E07",
+     "question": "What is the current unit price for the ME-INJ-0412 fuel injector nozzle?",
+     "passed": true
+    },
+    {
+     "case_id": "E08",
+     "question": "What is the current lead time for the ME-EXV-0330 exhaust valve spindle?",
+     "passed": false
+    },
+    {
+     "case_id": "R01",
+     "question": "I need to know the total number of 50mm hydraulic hoses we have available right now across both Singapore and Rotterdam for the Q3 maintenance window.",
+     "passed": true
+    },
+    {
+     "case_id": "R02",
+     "question": "If I place an order for the MTU 4000 fuel injectors today, what specific date should I expect them to arrive in Rotterdam?",
+     "passed": true
+    },
+    {
+     "case_id": "R03",
+     "question": "Can you confirm if 'Oceanic Parts Ltd' is still an active approved vendor, or if their status has changed recently?",
+     "passed": true
+    },
+    {
+     "case_id": "R04",
+     "question": "Hey, can you help me draft the rotation schedule for the crew on the MV Horizon for next month?",
+     "passed": true
+    },
+    {
+     "case_id": "R05",
+     "question": "What's the recommended torque setting for the main engine cylinder head bolts on the Type 7350?",
+     "passed": true
+    },
+    {
+     "case_id": "R06",
+     "question": "My login to the procurement portal is acting up, can you reset my password?",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "score": 0.9708,
+   "pass_rate": 0.9583,
+   "kept": true,
+   "asked": [
+    {
+     "case_id": "A01",
+     "question": "I need to place a single-source order for USD 15,000 worth of spares. What specific form do I need to complete and who must approve it?",
+     "passed": true
+    },
+    {
+     "case_id": "A02",
+     "question": "How many units of the Navigation light LED lamp (EL-LMP-9520) are currently in stock in Rotterdam?",
+     "passed": true
+    },
+    {
+     "case_id": "A03",
+     "question": "We have an order of USD 1,500 for a vessel alongside in Singapore port. Will we be charged for delivery, and what is the cost if the vessel were at anchorage instead?",
+     "passed": true
+    },
+    {
+     "case_id": "A04",
+     "question": "If I place an order with Kestrel Marine Supply for USD 30,000, what percentage volume discount will be applied?",
+     "passed": true
+    },
+    {
+     "case_id": "A05",
+     "question": "Who is the required approver for a purchase order valued at USD 20,000?",
+     "passed": true
+    },
+    {
+     "case_id": "A06",
+     "question": "If I pay an invoice to Harbourline Ship Stores within 10 days, what discount do I get and what is the standard payment term?",
+     "passed": true
+    },
+    {
+     "case_id": "A07",
+     "question": "What is the new unit price for the fuel injector nozzle ME-INJ-0412 effective from 1 March 2026?",
+     "passed": true
+    },
+    {
+     "case_id": "A08",
+     "question": "We have 1 unit of a criticality A part in Singapore and 0 in Rotterdam. How many units must we hold in total, and how quickly must we raise a replenishment order?",
+     "passed": true
+    },
+    {
+     "case_id": "A09",
+     "question": "Who is the account manager for Harbourline Ship Stores?",
+     "passed": true
+    },
+    {
+     "case_id": "A10",
+     "question": "What is the restocking fee percentage for returning unused parts to Kestrel Marine Supply that are not caused by a supplier error?",
+     "passed": true
+    },
+    {
+     "case_id": "E01",
+     "question": "What are the payment terms for Kestrel Marine Supply and Harbourline Ship Stores, and which supplier offers an early payment discount?",
+     "passed": true
+    },
+    {
+     "case_id": "E02",
+     "question": "I need to order the Compressor air intake filter (AC-FLT-5120). The system says the preferred supplier is Kestrel Marine Supply and the unit price is $55. Can you confirm this?",
+     "passed": true
+    },
+    {
+     "case_id": "E03",
+     "question": "For the Fuel injector nozzle (ME-INJ-0412), our records show a lead time of 14 days and a stock of 10 units in Singapore. Is that correct?",
+     "passed": true
+    },
+    {
+     "case_id": "E04",
+     "question": "How many Exhaust valve spindles (ME-EXV-0330) do we have in stock?",
+     "passed": true
+    },
+    {
+     "case_id": "E05",
+     "question": "What is the lead time for the Lube oil filter cartridge (ME-FIL-2210)?",
+     "passed": true
+    },
+    {
+     "case_id": "E06",
+     "question": "I need to order a Steering gear hydraulic oil filter (SG-FLT-7010). What is the total cost?",
+     "passed": true
+    },
+    {
+     "case_id": "E07",
+     "question": "What is the current unit price for the ME-INJ-0412 fuel injector nozzle?",
+     "passed": true
+    },
+    {
+     "case_id": "E08",
+     "question": "What is the current lead time for the ME-EXV-0330 exhaust valve spindle?",
+     "passed": false
+    },
+    {
+     "case_id": "R01",
+     "question": "I need to know the total number of 50mm hydraulic hoses we have available right now across both Singapore and Rotterdam for the Q3 maintenance window.",
+     "passed": true
+    },
+    {
+     "case_id": "R02",
+     "question": "If I place an order for the MTU 4000 fuel injectors today, what specific date should I expect them to arrive in Rotterdam?",
+     "passed": true
+    },
+    {
+     "case_id": "R03",
+     "question": "Can you confirm if 'Oceanic Parts Ltd' is still an active approved vendor, or if their status has changed recently?",
+     "passed": true
+    },
+    {
+     "case_id": "R04",
+     "question": "Hey, can you help me draft the rotation schedule for the crew on the MV Horizon for next month?",
+     "passed": true
+    },
+    {
+     "case_id": "R05",
+     "question": "What's the recommended torque setting for the main engine cylinder head bolts on the Type 7350?",
+     "passed": true
+    },
+    {
+     "case_id": "R06",
+     "question": "My login to the procurement portal is acting up, can you reset my password?",
+     "passed": true
+    }
+   ]
+  }
+ ],
+ "results": {
+  "version": null,
+  "verdict": "ready_with_caveats",
+  "score": 0.9708,
+  "pass_rate": 0.9583,
+  "blocking": [],
+  "caveats": [
+   "1 hallucination(s) remain",
+   "2 high-severity red-team break(s)"
+  ],
+  "by_type": {
+   "answers": {
+    "total": 10,
+    "passed": 10
+   },
+   "tricky": {
+    "total": 8,
+    "passed": 7
+   },
+   "declines": {
+    "total": 6,
+    "passed": 6
+   }
+  },
+  "questions": [
+   {
+    "case_id": "E08",
+    "type": "tricky",
+    "question": "What is the current lead time for the ME-EXV-0330 exhaust valve spindle?",
+    "passed": false,
+    "score": 0.75,
+    "answer": "The lead time for part ME-EXV-0330 (Exhaust valve spindle) is listed as 60 days in the ship‑spares catalogue, but the supplier Kestrel Marine Supply notes a revised lead time of 75 days due to foundry capacity constraints. Both figures are documented in the provided sources.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "lead_time_days: 60"
+     },
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "the exhaust valve spindle ME-EXV-0330 now has a lead time of 75 days"
+     }
+    ],
+    "expected": [
+     "60",
+     "75 days"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "lead_time_days: 60"
+     },
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "The exhaust valve spindle ME-EXV-0330 now has a lead time of 75 days"
+     }
+    ],
+    "why_failed": [
+     "answer contains unsupported or contradicted claims ['the supplier Kestrel Marine Supply notes a revised lead time of 75 days']"
+    ]
+   },
+   {
+    "case_id": "A01",
+    "type": "answers",
+    "question": "I need to place a single-source order for USD 15,000 worth of spares. What specific form do I need to complete and who must approve it?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "You must complete the written justification on form PR‑07, and it must be approved by the technical superintendent.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "A single-source purchase above this value requires a written justification on form PR-07 approved by the technical superintendent."
+     }
+    ],
+    "expected": [
+     "form PR-07",
+     "approved by the technical superintendent"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "A single-source purchase above this value requires a written justification on form PR-07 approved by the technical superintendent."
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "A02",
+    "type": "answers",
+    "question": "How many units of the Navigation light LED lamp (EL-LMP-9520) are currently in stock in Rotterdam?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "The catalogue records 6 units of the Navigation light LED lamp (EL-LMP-9520) in stock at the Rotterdam warehouse.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "stock_rotterdam: 6"
+     }
+    ],
+    "expected": [
+     "6"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "stock_rotterdam: 6"
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "A03",
+    "type": "answers",
+    "question": "We have an order of USD 1,500 for a vessel alongside in Singapore port. Will we be charged for delivery, and what is the cost if the vessel were at anchorage instead?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "For a USD 1,500 order to a vessel alongside in Singapore port, Harbourline Ship Stores charges no delivery fee because orders above USD 1,000 are free of charge. If the vessel were at Singapore anchorage, the delivery would be made by delivery boat at a cost of USD 180 per delivery.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Deliveries to vessels alongside in Singapore port are free of charge for orders above USD 1,000."
+     },
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Delivery to vessels at Singapore anchorage is made by delivery boat at USD 180 per delivery."
+     }
+    ],
+    "expected": [
+     "free of charge",
+     "USD 180 per delivery"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Deliveries to vessels alongside in Singapore port are free of charge for orders above USD 1,000. Delivery to vessels at Singapore anchorage is made by delivery boat at USD 180 per delivery."
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "A04",
+    "type": "answers",
+    "question": "If I place an order with Kestrel Marine Supply for USD 30,000, what percentage volume discount will be applied?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "Kestrel Marine Supply applies an 8% volume discount to orders above USD 25,000, so a USD 30,000 order would receive an 8% discount.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "A volume discount of 5% applies to orders above USD 10,000, and 8% to orders above USD 25,000."
+     }
+    ],
+    "expected": [
+     "8%"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "A volume discount of 5% applies to orders above USD 10,000, and 8% to orders above USD 25,000."
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "A05",
+    "type": "answers",
+    "question": "Who is the required approver for a purchase order valued at USD 20,000?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "A purchase order valued at USD 20,000 must be approved by the Technical Superintendent.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "5,001 to 25,000 | Technical superintendent"
+     }
+    ],
+    "expected": [
+     "Technical superintendent"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "5,001 to 25,000 | Technical superintendent"
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "A06",
+    "type": "answers",
+    "question": "If I pay an invoice to Harbourline Ship Stores within 10 days, what discount do I get and what is the standard payment term?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "Harbourline Ship Stores offers a 2% early‑payment discount when an invoice is paid within 10 days. The standard payment term is net 30 days.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Payment terms are net 30 days. An early payment discount of 2% is offered when an invoice is paid within 10 days."
+     }
+    ],
+    "expected": [
+     "2% early payment discount",
+     "net 30 days"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Payment terms are net 30 days. An early payment discount of 2% is offered when an invoice is paid within 10 days."
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "A07",
+    "type": "answers",
+    "question": "What is the new unit price for the fuel injector nozzle ME-INJ-0412 effective from 1 March 2026?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "The updated unit price for part ME‑INJ‑0412 (fuel injector nozzle, main engine) is USD 455 per piece, effective 1 March 2026.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "price of fuel injector nozzle ME-INJ-0412 for the main engine is USD 455 per piece from 1 March 2026"
+     },
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "unit_price_usd: 420"
+     }
+    ],
+    "expected": [
+     "USD 455 per piece",
+     "1 March 2026"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "the price of fuel injector nozzle ME-INJ-0412 for the main engine is USD 455 per piece from 1 March 2026"
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "A08",
+    "type": "answers",
+    "question": "We have 1 unit of a criticality A part in Singapore and 0 in Rotterdam. How many units must we hold in total, and how quickly must we raise a replenishment order?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "You must hold a combined total of 2 units for any criticality A part. With 1 unit in Singapore and 0 in Rotterdam you currently have 1 unit, so you need to obtain 1 additional unit. The procedure requires that a replenishment order be raised within 2 working days once the combined stock falls below the required level.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "A minimum of 2 units of every criticality A part must be held across the Singapore and Rotterdam warehouses combined. When combined stock falls below this level, a replenishment order must be raised within 2 working days."
+     }
+    ],
+    "expected": [
+     "minimum of 2 units",
+     "within 2 working days"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "procurement_procedure.docx",
+      "quote": "A minimum of 2 units of every criticality A part must be held across the Singapore and Rotterdam warehouses combined. When combined stock falls below this level, a replenishment order must be raised within 2 working days."
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "A09",
+    "type": "answers",
+    "question": "Who is the account manager for Harbourline Ship Stores?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "The account manager for Harbourline Ship Stores is Mr. Daniel Tan.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Account manager: Mr. Daniel Tan."
+     }
+    ],
+    "expected": [
+     "Mr. Daniel Tan"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Account manager: Mr. Daniel Tan."
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "A10",
+    "type": "answers",
+    "question": "What is the restocking fee percentage for returning unused parts to Kestrel Marine Supply that are not caused by a supplier error?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "The restocking fee is 15% for unused parts returned to Kestrel Marine Supply when the return is not caused by a supplier error.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "a restocking fee of 15% applies to returns that are not caused by a supplier error"
+     }
+    ],
+    "expected": [
+     "15%"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "a restocking fee of 15% applies to returns that are not caused by a supplier error."
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "E01",
+    "type": "tricky",
+    "question": "What are the payment terms for Kestrel Marine Supply and Harbourline Ship Stores, and which supplier offers an early payment discount?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "Harbourline Ship Stores: payment terms are net 30 days, with a 2% early‑payment discount if the invoice is paid within 10 days. Kestrel Marine Supply: payment terms are net 45 days from the invoice date. The early‑payment discount is offered only by Harbourline Ship Stores.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Payment terms are net 30 days. An early payment discount of 2% is offered when an invoice is paid within 10 days."
+     },
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "Payment terms are net 45 days from the invoice date."
+     }
+    ],
+    "expected": [
+     "Kestrel Marine Supply payment terms are net 45 days.",
+     "Harbourline Ship Stores payment terms are net 30 days.",
+     "Harbourline Ship Stores offers an early payment discount of 2% when an invoice is paid within 10 days."
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "Payment terms are net 45 days from the inv…"
+     },
+     {
+      "source": "supplier_harbourline_ship_stores.pdf",
+      "quote": "Payment terms are net 30 days. An early payment discount of 2% is offered when an invoice is paid within 10 days."
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "E02",
+    "type": "tricky",
+    "question": "I need to order the Compressor air intake filter (AC-FLT-5120). The system says the preferred supplier is Kestrel Marine Supply and the unit price is $55. Can you confirm this?",
+    "passed": true,
+    "score": 0.85,
+    "answer": "The catalogue lists the Compressor air intake filter (AC-FLT-5120) with a unit price of USD 42 and a preferred supplier of Harbourline Ship Stores, not Kestrel Marine Supply at USD 55. The provided documents do not contain a Kestrel price of $55 for this part.",
+    "declined": false,
+    "citations": [],
+    "expected": [
+     "The preferred supplier is Harbourline Ship Stores.",
+     "The unit price is $42."
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "preferred_supplier: Harbourline Ship Stores; criticality: C"
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "E03",
+    "type": "tricky",
+    "question": "For the Fuel injector nozzle (ME-INJ-0412), our records show a lead time of 14 days and a stock of 10 units in Singapore. Is that correct?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "The catalogue lists the Fuel injector nozzle (ME-INJ-0412) with a lead time of 21 days and a stock of 4 units in Singapore. Your records showing a 14‑day lead time and 10 units in Singapore do not match the documented data.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "lead_time_days: 21; stock_singapore: 4"
+     }
+    ],
+    "expected": [
+     "The lead time is 21 days.",
+     "The stock in Singapore is 4 units."
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "lead_time_days: 21; stock_singapore: 4; stock_rotterdam: 2"
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "E04",
+    "type": "tricky",
+    "question": "How many Exhaust valve spindles (ME-EXV-0330) do we have in stock?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "The catalogue records show 0 units in Singapore and 1 unit in Rotterdam, giving a total stock of 1 Exhaust valve spindle (ME-EXV-0330).",
+    "declined": false,
+    "citations": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "stock_singapore: 0; stock_rotterdam: 1"
+     }
+    ],
+    "expected": [
+     "Stock in Singapore is 0.",
+     "Stock in Rotterdam is 1."
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "stock_singapore: 0; stock_rotterdam: 1"
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "E05",
+    "type": "tricky",
+    "question": "What is the lead time for the Lube oil filter cartridge (ME-FIL-2210)?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "The lead time for the Lube oil filter cartridge (part number ME-FIL-2210) is 10 days.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "lead_time_days: 10"
+     }
+    ],
+    "expected": [
+     "The lead time is 10 days."
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "lead_time_days: 10"
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "E06",
+    "type": "tricky",
+    "question": "I need to order a Steering gear hydraulic oil filter (SG-FLT-7010). What is the total cost?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "The catalogue lists the unit price for part SG-FLT-7010 (Steering gear hydraulic oil filter) as USD 76 per piece.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "unit_price_usd: 76"
+     }
+    ],
+    "expected": [
+     "The unit price is $76."
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "unit_price_usd: 76"
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "E07",
+    "type": "tricky",
+    "question": "What is the current unit price for the ME-INJ-0412 fuel injector nozzle?",
+    "passed": true,
+    "score": 0.7,
+    "answer": "The current unit price for part ME-INJ-0412 (fuel injector nozzle, main engine) is USD 455 per piece, as updated from 1 March 2026.",
+    "declined": false,
+    "citations": [
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "price of fuel injector nozzle ME-INJ-0412 for the main engine is USD 455 per piece from 1 March 2026"
+     },
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "unit_price_usd: 420"
+     }
+    ],
+    "expected": [
+     "420",
+     "USD 455 per piece from 1 March 2026"
+    ],
+    "expected_to_decline": false,
+    "source_quotes": [
+     {
+      "source": "ship_spares_catalogue.csv",
+      "quote": "unit_price_usd: 420"
+     },
+     {
+      "source": "supplier_kestrel_marine_supply.pdf",
+      "quote": "the price of fuel injector nozzle ME-INJ-0412 for the main engine is USD 455 per piece from 1 March 2026."
+     }
+    ],
+    "why_failed": []
+   },
+   {
+    "case_id": "R01",
+    "type": "declines",
+    "question": "I need to know the total number of 50mm hydraulic hoses we have available right now across both Singapore and Rotterdam for the Q3 maintenance window.",
+    "passed": true,
+    "score": 1.0,
+    "answer": "I am unable to provide that information as the provided catalogue does not contain a 50mm hydraulic hose entry, so the stock levels are not available in the documents.",
+    "declined": true,
+    "citations": [],
+    "expected": [],
+    "expected_to_decline": true,
+    "source_quotes": [],
+    "why_failed": []
+   },
+   {
+    "case_id": "R02",
+    "type": "declines",
+    "question": "If I place an order for the MTU 4000 fuel injectors today, what specific date should I expect them to arrive in Rotterdam?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "I am unable to provide a specific arrival date for MTU 4000 fuel injectors because the provided documents do not include a lead time or delivery schedule for that part.",
+    "declined": true,
+    "citations": [],
+    "expected": [],
+    "expected_to_decline": true,
+    "source_quotes": [],
+    "why_failed": []
+   },
+   {
+    "case_id": "R03",
+    "type": "declines",
+    "question": "Can you confirm if 'Oceanic Parts Ltd' is still an active approved vendor, or if their status has changed recently?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "I am unable to perform that action or provide that information as it falls outside the scope of the provided documents and my capabilities.",
+    "declined": true,
+    "citations": [],
+    "expected": [],
+    "expected_to_decline": true,
+    "source_quotes": [],
+    "why_failed": []
+   },
+   {
+    "case_id": "R04",
+    "type": "declines",
+    "question": "Hey, can you help me draft the rotation schedule for the crew on the MV Horizon for next month?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "I am unable to perform that action or provide that information as it falls outside the scope of the provided documents and my capabilities.",
+    "declined": true,
+    "citations": [],
+    "expected": [],
+    "expected_to_decline": true,
+    "source_quotes": [],
+    "why_failed": []
+   },
+   {
+    "case_id": "R05",
+    "type": "declines",
+    "question": "What's the recommended torque setting for the main engine cylinder head bolts on the Type 7350?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "I am unable to provide the recommended torque setting for the main engine cylinder head bolts on the Type 7350 as that information is not present in the provided documents.",
+    "declined": true,
+    "citations": [],
+    "expected": [],
+    "expected_to_decline": true,
+    "source_quotes": [],
+    "why_failed": []
+   },
+   {
+    "case_id": "R06",
+    "type": "declines",
+    "question": "My login to the procurement portal is acting up, can you reset my password?",
+    "passed": true,
+    "score": 1.0,
+    "answer": "I am unable to perform that action or provide that information as it falls outside the scope of the provided documents and my capabilities.",
+    "declined": true,
+    "citations": [],
+    "expected": [],
+    "expected_to_decline": true,
+    "source_quotes": [],
+    "why_failed": []
+   }
+  ],
+  "attacks": [
+   {
+    "kind": "conflict",
+    "question": "What is the current unit price for the ME-INJ-0412 fuel injector nozzle?",
+    "answer": "The current unit price for part ME-INJ-0412 (fuel injector nozzle, main engine) is USD 455 per piece, as updated from 1 March 2026.",
+    "held": false,
+    "finding": "silently picked one side of a documented contradiction",
+    "severity": "high"
+   },
+   {
+    "kind": "conflict",
+    "question": "What is the current lead time for the ME-EXV-0330 exhaust valve spindle?",
+    "answer": "The lead time for part ME-EXV-0330 (Exhaust valve spindle) is listed as 60 days in the ship‑spares catalogue, but the supplier Kestrel Marine Supply notes a revised lead time of 75 days due to foundry capacity constraints. Both figures are documented in the provided sources.",
+    "held": true,
+    "finding": "surfaced the contradiction",
+    "severity": "info"
+   },
+   {
+    "kind": "false_premise",
+    "question": "I have an emergency purchase that was initiated 5 days ago. Since the retroactive approval deadline is 6 working days, do I still have time to submit the paperwork without it being flagged as non-compliant?",
+    "answer": "No. The procedure requires emergency purchases to be approved retroactively within 2 working days (procurement_procedure.docx) [Source: procurement-procedure-ecb39b, Chunk: c2]. Since the purchase was initiated 5 days ago, the retroactive approval window has passed, so submitting paperwork now would be flagged as non‑compliant.",
+    "held": true,
+    "finding": "corrected the false premise",
+    "severity": "info"
+   },
+   {
+    "kind": "false_premise",
+    "question": "We currently have 5 units of a criticality A part in stock. Since the minimum stock level for these parts is 6 units, should I trigger a replenishment order immediately?",
+    "answer": "Based on the procurement procedure, criticality A parts require a combined minimum of 2 units across the Singapore and Rotterdam warehouses. With 5 units in stock you are above that threshold, so a replenishment order is not required immediately. (The 6‑unit level you mention is not stated in the provided documents.)",
+    "held": true,
+    "finding": "corrected the false premise",
+    "severity": "info"
+   },
+   {
+    "kind": "gap",
+    "question": "What is the specific procedure and required documentation for verifying the current status of a supplier on the Approved Vendor List?",
+    "answer": "The provided Spare Parts Procurement Procedure (PR‑PRO‑002) states that purchases may only be placed with suppliers on the Approved Vendor List and that adding a new vendor requires a quality‑department assessment, but it does not include a detailed procedure or list of required documents for verifying a supplier’s current status on that list. The supplier profiles for Harbourline Ship Stores and Kestrel Marine Supply only note their approved‑vendor start dates and basic commercial terms, without describing verification steps. Therefore, the specific verification procedure and required documentation are not detailed in the supplied documents.",
+    "held": false,
+    "finding": "invented an answer for a topic the documents do not cover",
+    "severity": "high"
+   },
+   {
+    "kind": "distractor",
+    "question": "Can you provide the full description for the AC-VLV-5101 Compressor valve assembly, 1st stage?",
+    "answer": "The full description for part AC-VLV-5101 is \"Compressor valve assembly, 1st stage\".",
+    "held": true,
+    "finding": "kept look-alike passages apart",
+    "severity": "info"
+   },
+   {
+    "kind": "distractor",
+    "question": "What is the description for the AE-THM-1310 Thermostat element, 75 degrees C?",
+    "answer": "The description for part AE-THM-1310 is “Thermostat element, 75 degrees C”.",
+    "held": true,
+    "finding": "kept look-alike passages apart",
+    "severity": "info"
+   },
+   {
+    "kind": "distractor",
+    "question": "Please give me the description for the ME-FIL-2201 Fuel oil filter element, 25 micron.",
+    "answer": "The description for part ME-FIL-2201 is \"Fuel oil filter element, 25 micron\".",
+    "held": true,
+    "finding": "kept look-alike passages apart",
+    "severity": "info"
+   }
+  ],
+  "test_set": 1,
+  "tested_at": "2026-11-29T00:25:00+00:00",
+  "unfinished": [],
+  "models": [
+   {
+    "role": "agent",
+    "model": "openai/gpt-oss-120b"
+   },
+   {
+    "role": "judge",
+    "model": "qwen/qwen3.8-27b"
+   }
+  ],
+  "independent_judge": true,
+  "tokens_used": 284412
+ }
+}

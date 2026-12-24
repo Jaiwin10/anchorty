@@ -31,3 +31,11 @@ chroma/
 .idea/
 .vscode/
 *.swp
+
+# Web app
+node_modules/
+web/dist/
+!web/src/build/
+web/test-results/
+web/playwright-report/
+.superpowers/

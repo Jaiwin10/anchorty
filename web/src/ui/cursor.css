@@ -1,0 +1,6 @@
+.anchor-cursor, .anchor-cursor *:not(input, textarea, select) { cursor: none !important; }
+.cursor { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; opacity: 0; stroke: var(--navy); }
+.anchor-cursor .cursor { opacity: 1; }
+.anchor-cursor .cursor.hidden { opacity: 0; }
+.cursor svg { position: absolute; width: 1px; height: 1px; max-width: none; overflow: visible; filter: drop-shadow(0 0 1px var(--cream)) drop-shadow(0 0 1px var(--cream)); }
+.cursor .ring { stroke: var(--lime); }

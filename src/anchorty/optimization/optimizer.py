@@ -30,6 +30,7 @@ from anchorty.llm import (
     LLMError,
     LLMRequestError,
     LLMUnavailableError,
+    RunCancelledError,
     StructuredOutputError,
 )
 from anchorty.runtime.agent_runtime import AgentRuntime
@@ -121,6 +122,8 @@ def _set_section(d: AgentDefinition, sid: str, text: str) -> None:
 
 
 def _loss(exc: LLMError) -> str:
+    if isinstance(exc, RunCancelledError):
+        return "cancelled by the user"
     return "token budget exhausted" if isinstance(exc, BudgetExceededError) else "models unavailable"
 
 
@@ -511,7 +514,9 @@ class Optimizer:
                 self.rejected_signatures |= {c.signature for c in changes}
             record.remaining_failures = [r.case_id for r in best_run.results if not r.passed]
             log.iterations.append(record)
-            self.on_event(f"Iteration {it}: {record.decision}", {"iteration": it, "score": new_run.score})
+            self.on_event(f"Iteration {it}: {record.decision}",
+                          {"type": "repair", "iteration": it, "score": new_run.score, "previous_score": record.score_before, "kept": record.accepted,
+                           "fixed": len(record.fixed_cases), "broke": len(record.regressed_cases)})
         if not log.stop_reason:
             log.stop_reason = f"reached the maximum of {max_iter} optimisation iterations"
         log.final_score = best_run.score

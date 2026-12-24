@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -22,6 +22,7 @@ class RunContext:
     # so once a pinned role has been answered, its model is never swapped: losing it stops the run instead.
     pin_roles: set[str] = field(default_factory=set)
     pins: dict[str, tuple[str, str]] = field(default_factory=dict)
+    should_stop: Callable[[], bool] | None = None  # asked before every model call
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def add_usage(self, tokens: int, cached: bool) -> None:

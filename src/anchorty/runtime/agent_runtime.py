@@ -7,6 +7,7 @@ retrieved. Every turn returns a full execution trace for the UI, the judge and U
 
 from __future__ import annotations
 
+import copy
 import json
 import time
 from dataclasses import dataclass, field
@@ -109,6 +110,12 @@ class AgentRuntime:
             tools=tools,
         )
         return self.definition.render_system_prompt() + "\n\n" + protocol
+
+    def with_client(self, client: LLMClient) -> AgentRuntime:
+        """The same loaded agent, paid for by another key."""
+        other = copy.copy(self)
+        other.client = client
+        return other
 
     @property
     def system_prompt(self) -> str:

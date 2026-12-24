@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, SecretStr, field_validator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-ProviderName = Literal["groq", "gemini", "ollama"]
+ProviderName = Literal["groq", "gemini", "openai", "openrouter", "ollama"]
 
 # Fields the UI may change and persist. Anything not listed here (notably secrets) is env-only.
 OVERRIDABLE_FIELDS = {
@@ -30,6 +30,10 @@ OVERRIDABLE_FIELDS = {
     "generator_model",
     "agent_model",
     "judge_model",
+    "openai_model",
+    "openai_judge_model",
+    "openrouter_model",
+    "openrouter_judge_model",
     "gemini_model",
     "gemini_judge_model",
     "gemini_rpm",
@@ -75,6 +79,15 @@ class Settings(BaseModel):
     gemini_judge_model: str = "gemini-3.8-flash"
     gemini_rpm: int = Field(15, ge=1, le=10000)
     gemini_tpm: int = Field(250_000, ge=500, le=10_000_000)
+
+    openai_api_key: SecretStr | None = None
+    openai_model: str = "gpt-5-mini"
+    openai_judge_model: str = "gpt-5-mini"
+    openrouter_api_key: SecretStr | None = None
+    openrouter_model: str = "openai/gpt-oss-120b"
+    openrouter_judge_model: str = "qwen/qwen3-32b"
+    paid_rpm: int = Field(300, ge=1, le=10000)  # OpenAI and OpenRouter; their own limits still answer with 429
+    paid_tpm: int = Field(200_000, ge=500, le=10_000_000)
 
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3:8b"
@@ -127,7 +140,8 @@ class Settings(BaseModel):
         """Settings safe to display or export (secrets masked)."""
         d = self.model_dump(mode="json")
         d["groq_api_key"] = "configured" if self.has_groq_key() else "not set"
-        d["gemini_api_key"] = "configured" if self.gemini_api_key else "not set"
+        for k in ("gemini_api_key", "openai_api_key", "openrouter_api_key"):
+            d[k] = "configured" if getattr(self, k) else "not set"
         return d
 
 
@@ -147,6 +161,12 @@ _ENV_MAP = {
     "ANCHORTY_GEMINI_JUDGE_MODEL": "gemini_judge_model",
     "ANCHORTY_GEMINI_RPM": "gemini_rpm",
     "ANCHORTY_GEMINI_TPM": "gemini_tpm",
+    "OPENAI_API_KEY": "openai_api_key",
+    "ANCHORTY_OPENAI_MODEL": "openai_model",
+    "ANCHORTY_OPENAI_JUDGE_MODEL": "openai_judge_model",
+    "OPENROUTER_API_KEY": "openrouter_api_key",
+    "ANCHORTY_OPENROUTER_MODEL": "openrouter_model",
+    "ANCHORTY_OPENROUTER_JUDGE_MODEL": "openrouter_judge_model",
     "OLLAMA_BASE_URL": "ollama_base_url",
     "ANCHORTY_OLLAMA_MODEL": "ollama_model",
     "ANCHORTY_OLLAMA_JUDGE_MODEL": "ollama_judge_model",

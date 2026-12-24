@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS events (
     data_json TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS idx_events_run ON events(run_id, id);
+CREATE INDEX IF NOT EXISTS idx_events_agent ON events(agent_id, id);
 CREATE TABLE IF NOT EXISTS llm_calls (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id TEXT,
@@ -298,6 +299,12 @@ class Store:
         out = [{**dict(r), "data": json.loads(r["data_json"])} for r in rows]
         return list(reversed(out))
 
+    def next_events(self, agent_id: str, after_id: int, limit: int) -> list[dict]:
+        """The oldest events after `after_id`, for following along. (`list_events` returns the newest ones instead.)"""
+        with self._conn() as c:
+            rows = c.execute("SELECT * FROM events WHERE agent_id=? AND id > ? ORDER BY id LIMIT ?", (agent_id, after_id, limit)).fetchall()
+        return [{**dict(r), "data": json.loads(r["data_json"])} for r in rows]
+
     # ------------------------------------------------------------- telemetry
     def record_llm_call(self, **row: Any) -> None:
         cols = [
@@ -349,6 +356,10 @@ class Store:
                 "INSERT OR REPLACE INTO llm_cache (key, created_at, response_json) VALUES (?,?,?)",
                 (key, now_iso(), json.dumps(response)),
             )
+
+    def cache_delete_scope(self, scope: str) -> int:
+        with self._conn() as c:
+            return c.execute("DELETE FROM llm_cache WHERE key >= ? AND key < ?", (f"{scope}:", f"{scope};")).rowcount
 
     def cache_clear(self) -> int:
         with self._conn() as c:

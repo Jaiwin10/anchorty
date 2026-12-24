@@ -7,6 +7,7 @@ from anchorty.llm.base import (
     LLMRequestError,
     LLMResponse,
     LLMUnavailableError,
+    RunCancelledError,
     StructuredOutputError,
 )
 from anchorty.llm.client import LLMClient, get_client
@@ -22,6 +23,7 @@ __all__ = [
     "LLMRequestError",
     "LLMResponse",
     "LLMUnavailableError",
+    "RunCancelledError",
     "RunContext",
     "StructuredOutputError",
     "current_run",

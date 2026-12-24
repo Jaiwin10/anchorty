@@ -1,6 +1,6 @@
 # Anchorty: interface design
 
-Status: awaiting approval. Date: 2026-12-24. Builds on [the approved functionality design](2026-12-24-hosted-agent-builder-design.md).
+Status: approved 2026-12-24. Date: 2026-12-24. Builds on [the approved functionality design](2026-12-24-hosted-agent-builder-design.md).
 
 - Prototype of the opening and the live build: https://claude.ai/artifact/Q5aFBreAAE4gWvLP7NasEw (private to the owner)
 - Every other screen: https://claude.ai/artifact/XKgv7JU8nXqZjqSmt2Y9RG (private to the owner)

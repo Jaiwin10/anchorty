@@ -58,7 +58,7 @@ def overruled(graph: KnowledgeGraph, rulings: dict[str, Ruling]) -> list[tuple[C
 
 def instruction(c: Conflict, r: Ruling) -> str:
     about = f"{truncate(c.subject, 60)} / {truncate(c.attribute, 40)}"
-    said = {cl.claim_id: f"'{truncate(statement(cl, c.kind), 200)}' ({cl.source})" for cl in c.claims}
+    said = {cl.claim_id: f"'{truncate(statement(cl, c.kind), 500)}' ({cl.source})" for cl in c.claims}
     winner = r.winner(c)
     if winner is None:
         return f"{about}: both statements are correct and apply in different situations: {' and '.join(said.values())}. Give both and say when each applies."

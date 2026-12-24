@@ -74,3 +74,13 @@ def test_routes_every_role_to_gemini(settings, store):
     client = LLMClient(settings=settings.model_copy(update={"llm_provider": "gemini", "fallback_provider": "none"}), store=store)
     routes = client.describe_routes()
     assert routes["agent"] == ["gemini:gemini-3.5-flash-lite"] and routes["judge"] == ["gemini:gemini-3.8-flash"]
+
+
+def test_hidden_reasoning_is_reserved_in_the_rate_limit():
+    p, sent, _ = _provider((200, OK))
+    reserved = []
+    limiter = p._limiter("g")
+    acquire = limiter.acquire
+    limiter.acquire = lambda n: (reserved.append(n), acquire(n))[1]
+    p.chat(MSGS, "g", 0.0, 100, False)
+    assert reserved[0] >= sent[0]["generationConfig"]["maxOutputTokens"]

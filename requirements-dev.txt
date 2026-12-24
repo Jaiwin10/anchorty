@@ -1,5 +1,6 @@
 -r requirements.txt
 -r requirements-server.txt
 pytest==9.2.0
+reportlab==5.2.0  # writes the demo and test PDFs
 ruff==0.17.6
 pytest-xdist==3.9.0

@@ -66,7 +66,7 @@ class GeminiProvider:
     def chat(self, messages: list[ChatMessage], model: str, temperature: float, max_tokens: int, json_mode: bool) -> LLMResponse:
         headers = self._headers()
         body = self._payload(messages, temperature, max_tokens, json_mode)
-        est = int(sum(len(m.content) for m in messages) / 3.5) + max_tokens
+        est = int(sum(len(m.content) for m in messages) / 3.5) + max_tokens + THINKING_ALLOWANCE
         limiter = self._limiter(model)
         backoff, no_reply = 2.0, 0
         for attempt in range(1, MAX_ATTEMPTS + 1):

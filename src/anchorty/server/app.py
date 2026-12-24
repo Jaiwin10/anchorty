@@ -3,6 +3,7 @@
 # No postponed annotations here: FastAPI must be able to see the dependencies defined inside `create_app`.
 import asyncio
 import json
+import threading
 import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -454,8 +455,18 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     @api.put("/agents/{agent_id}/review")
     def edit_review(agent: Mine, body: Review) -> dict:
         """Saves the owner's edits. New topics are checked against the files, which takes a moment (stage `checking`)."""
-        if agent["stage"] != sv.REVIEW:
-            raise wrong_stage(agent)
+        with reviewing:
+            return save_review(still_in_review(agent), body)
+
+    reviewing = threading.Lock()  # an edit and an approval at the same moment must not mix
+
+    def still_in_review(agent: dict) -> dict:
+        now = db.agent(agent["agent_id"], agent["user_id"])
+        if now is None or now["stage"] != sv.REVIEW:
+            raise wrong_stage(now or agent)
+        return now
+
+    def save_review(agent: dict, body: Review) -> dict:
         ws = service.workspace(agent)
         req = Requirements.model_validate(load_artifact(ws, "requirements.json"))
         known = {t["topic"] for t in (load_artifact(ws, "grounding_report.json") or {}).get("topics", [])}
@@ -476,13 +487,13 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     @api.post("/agents/{agent_id}/build")
     def build(agent: Mine) -> dict:
         """Approve the review and build."""
-        if agent["stage"] != sv.REVIEW:
-            raise wrong_stage(agent)
-        ws = service.workspace(agent)
-        req = Requirements.model_validate(load_artifact(ws, "requirements.json"))
-        req.approved_by_human = True
-        write_json(ws.artifact("requirements.json"), req)
-        return advance(agent, (sv.REVIEW,), sv.BUILDING, "build")
+        with reviewing:
+            agent = still_in_review(agent)
+            ws = service.workspace(agent)
+            req = Requirements.model_validate(load_artifact(ws, "requirements.json"))
+            req.approved_by_human = True
+            write_json(ws.artifact("requirements.json"), req)
+            return advance(agent, (sv.REVIEW,), sv.BUILDING, "build")
 
     # ------------------------------------------------------ while building
     @api.post("/agents/{agent_id}/stop")
@@ -744,13 +755,15 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         return Response(status_code=204)
 
     # ------------------------------------------------- for people outside
-    def outside_answer(agent: dict, body: Message, shared: dict | None) -> dict:
+    def outside_answer(agent: dict, body: Message, shared: dict | None, allowance: str, per_day: int) -> dict:
         """One reply to someone who is not the owner, paid for with the owner's key and never explaining the owner's problems."""
         history: list[dict] = []
         if body.chat_id:
             if db.chat(body.chat_id, agent["agent_id"], share.PUBLIC) is None:
                 raise not_found("chat")
             history = db.messages(body.chat_id)
+        if not db.count_today(allowance, per_day):  # only counted once the request is known to make sense
+            raise ApiError(429, "daily_limit", "This agent has reached its limit for today. Try again tomorrow.")
         ws = releases.serving(service, agent)
         try:
             if agent["funding"] != "own":
@@ -766,10 +779,6 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         message_id = db.add_message(chat_id, "assistant", answer)
         return {"chat_id": chat_id, "message": {"id": message_id, "role": "assistant", **share.public_message(answer, shared)}}
 
-    def daily(subject: str, limit: int) -> None:
-        if not db.count_today(subject, limit):
-            raise ApiError(429, "daily_limit", "This agent has reached its limit for today. Try again tomorrow.")
-
     @api.get("/public/{slug}")
     def get_proof(slug: str, request: Request) -> dict:
         """The proof page. Everything on it was measured; nothing is written by the owner except name and purpose."""
@@ -780,8 +789,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     def public_chat(slug: str, request: Request, body: Message) -> dict:
         public_limit.use(visitor_address(request, cfg.trusted_proxies))
         shared, agent = share.open_share(service, slug)
-        daily(f"share:{agent['agent_id']}", shared["daily_messages"])
-        return outside_answer(agent, body, shared)
+        return outside_answer(agent, body, shared, f"share:{agent['agent_id']}", shared["daily_messages"])
 
     @api.post("/ask")
     def ask(request: Request, body: Message) -> dict:
@@ -792,8 +800,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         if key is None or agent is None or not agent["release"]:
             raise ApiError(401, "key_refused", "This API key is not valid.")
         chat_limit.use(key["id"])
-        daily(f"key:{key['id']}", key["daily_messages"])
-        return outside_answer(agent, body, None)
+        return outside_answer(agent, body, None, f"key:{key['id']}", key["daily_messages"])
 
     app.include_router(api)
     _serve_web(app, web_dir or PROJECT_ROOT / "web" / "dist")

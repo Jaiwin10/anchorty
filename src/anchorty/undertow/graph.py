@@ -32,6 +32,7 @@ log = get_logger("undertow.graph")
 DISTRACTOR_SIM = 0.80
 CHUNKS_PER_CALL = 6
 MIN_PASSAGE_CHARS = 40
+MAX_QUOTE_CHARS = 1000  # the prompt asks for 25 words; a longer sentence must not lose the "not" at its end
 MAX_CANDIDATES = 48
 CANDIDATES_PER_CALL = 8
 MAX_POSTINGS = 400  # a word shared by more subjects than this says nothing about two of them being the same
@@ -223,6 +224,12 @@ def statement(claim: Claim, kind: str) -> str:
     return claim.quote if kind == "rule" and claim.quote else claim.value
 
 
+def _names_an_id(column: str) -> bool:
+    """`Part No`, `item_id`, `partNumber`, but not `Notes` or `Width`."""
+    words = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", column).lower()
+    return bool(re.search(r"(?<![a-z])(?:(?:part|item|article|order|ref|product)?(?:id|no|nr|number|code)|sku|part)(?![a-z])", words))
+
+
 def _csv_claims(index: KnowledgeIndex) -> list[Claim]:
     claims: list[Claim] = []
     for ch in index.chunks:
@@ -234,7 +241,7 @@ def _csv_claims(index: KnowledgeIndex) -> list[Claim]:
             fields = [(k.strip(), v.strip()) for k, v in fields if v.strip()]
             if len(fields) < 2:
                 continue
-            ident = next((v for k, v in fields if any(c.isdigit() for c in v) and re.search(r"(id|no|number|code|sku|part)", k, re.I)), fields[0][1])
+            ident = next((v for k, v in fields if any(c.isdigit() for c in v) and _names_an_id(k)), fields[0][1])
             name = next((v for k, v in fields if re.search(r"(name|description|item)", k, re.I)), "")
             subject = f"{ident} {name}".strip()
             for k, v in fields:
@@ -290,7 +297,7 @@ def extract_claims(index: KnowledgeIndex, client: LLMClient, per_chunk: int = 4,
                     report["dropped_unverified"] += 1
                     continue
                 claims.append(Claim(claim_id=f"c{len(claims)}", chunk_id=ch.chunk_id, source=ch.source, subject=subject, attribute=attr or "value",
-                                    value=value, quote=quote[:300], origin="llm"))
+                                    value=value, quote=quote[:MAX_QUOTE_CHARS], origin="llm"))
     report["llm_claims"] = sum(1 for c in claims if c.origin == "llm")
     return claims, report
 

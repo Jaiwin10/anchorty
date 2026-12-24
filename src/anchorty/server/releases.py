@@ -87,18 +87,27 @@ def restore(service: Service, agent: dict, n: int) -> None:
     if this version was not tested with them, it counts as needing a retest."""
     ws = service.workspace(agent)
     src = folder(ws.root, n)
-    for name in ("documents", "artifacts"):
-        fresh, old = ws.root / f"{name}.new", ws.root / f"{name}.old"
-        for p in (fresh, old):
+    names = ("documents", "artifacts")
+    fresh, old = ({x: ws.root / f"{x}.{end}" for x in names} for end in ("new", "old"))
+    for p in (*fresh.values(), *old.values()):
+        shutil.rmtree(p, ignore_errors=True)
+    _link_tree(src / "documents", fresh["documents"])
+    shutil.copytree(src / "artifacts", fresh["artifacts"])
+    # everything that can take long or fail for lack of space is done; files and results change together or not at all
+    try:
+        for x in names:
+            os.replace(ws.root / x, old[x])
+            os.replace(fresh[x], ws.root / x)
+        service.db.set_release(ws.agent_id, n)
+    except BaseException:
+        for x in names:
+            if old[x].exists():
+                shutil.rmtree(ws.root / x, ignore_errors=True)
+                os.replace(old[x], ws.root / x)
+        raise
+    finally:
+        for p in (*fresh.values(), *old.values()):
             shutil.rmtree(p, ignore_errors=True)
-        if name == "documents":
-            _link_tree(src / name, fresh)
-        else:
-            shutil.copytree(src / name, fresh)
-        os.replace(ws.root / name, old)
-        os.replace(fresh, ws.root / name)
-        shutil.rmtree(old, ignore_errors=True)
-    service.db.set_release(ws.agent_id, n)
 
 
 def corrections(ws: Workspace) -> list[dict]:
@@ -136,7 +145,10 @@ def compare(old: Workspace, new: Workspace) -> dict:
         out = {}
         for r in run["results"]:
             expected = cases.get(r["case_id"], {}).get("expected_facts", [])
-            out[normalize(" | ".join([r["question"], r["expected_behavior"], *expected]))] = {
+            key = normalize(" | ".join([r["question"], r["expected_behavior"], *expected]))
+            while key in out:  # asked twice: count it twice
+                key += " again"
+            out[key] = {
                 "case_id": r["case_id"], "question": r["question"], "passed": r["passed"], "answer": (r["answer"] or {}).get("answer")}
         return out
 

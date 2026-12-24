@@ -146,3 +146,38 @@ def test_free_builds_do_not_include_retests(ready, service):
     assert _code(c.post(f"{url}/resume")) == (402, "key_needed")
     assert c.put(f"{url}/pay-with", json={"pay_with": "groq"}).json()["pays"] == "own"
     assert c.post(f"{url}/resume").status_code == 200
+
+
+@pytest.mark.parametrize("fails_at", ["artifacts", "database"])
+def test_a_restore_that_fails_halfway_changes_nothing(ready, worker, service, monkeypatch, fails_at):
+    import os
+
+    from anchorty.server import releases
+
+    c, url = ready
+    c.post(f"{url}/files", params={"replaces": "leave_policy.txt"}, files={"file": ("leave_policy.txt", LEAVE.replace("24 days", "27 days").encode())})
+    c.post(f"{url}/resume")
+    drain(worker)
+    agent = service.db.owner(url.rsplit("/", 1)[-1])
+    root = service.workspace(agent).root
+
+    def everything() -> dict:
+        return {str(p.relative_to(root)): p.read_bytes() for d in ("documents", "artifacts") for p in sorted((root / d).rglob("*")) if p.is_file()}
+
+    before, real = everything(), os.replace
+
+    def broken(src, dst):  # noqa: ANN001, ANN202
+        if str(src).endswith("artifacts.new"):
+            raise OSError("disk trouble")
+        return real(src, dst)
+
+    if fails_at == "artifacts":
+        monkeypatch.setattr(releases.os, "replace", broken)
+    else:
+        monkeypatch.setattr(service.db, "set_release", lambda *_: (_ for _ in ()).throw(OSError("locked")))
+    with pytest.raises(OSError):
+        releases.restore(service, agent, 1)
+    monkeypatch.undo()
+    assert everything() == before and not list(root.glob("*.new")) and not list(root.glob("*.old"))
+    assert c.get(url).json()["version"] == 2
+    assert c.post(f"{url}/versions/1/restore").json()["version"] == 1

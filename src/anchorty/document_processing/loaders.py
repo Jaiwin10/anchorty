@@ -7,7 +7,6 @@ error so the UI and reports can show them instead of silently dropping documents
 from __future__ import annotations
 
 import io
-import unicodedata
 import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -83,21 +82,14 @@ def _doc_id(filename: str, digest: str) -> str:
 
 
 def _load_pdf(data: bytes) -> tuple[list[Page], list[str]]:
-    import pymupdf
+    from anchorty.document_processing.pdf_text import read_pdf
 
     pages, warnings = [], []
-    with pymupdf.open(stream=data, filetype="pdf") as pdf:
-        if pdf.needs_pass:
-            raise ValueError("PDF is password-protected")
-        for i, page in enumerate(pdf, start=1):
-            # text blocks = visual paragraphs; joining a block's lines undoes PDF hard-wrapping. NFKC folds ligatures (ﬀ -> ff).
-            blocks = [b for b in page.get_text("blocks", sort=True) if b[6] == 0]
-            paras = [" ".join(unicodedata.normalize("NFKC", b[4]).split()) for b in blocks]
-            text = "\n\n".join(p for p in paras if p).strip()
-            if text:
-                pages.append(Page(i, text))
-            else:
-                warnings.append(f"page {i} has no extractable text (scanned image?)")
+    for i, text in enumerate(read_pdf(data), start=1):
+        if text:
+            pages.append(Page(i, text))
+        else:
+            warnings.append(f"page {i} has no extractable text (scanned image?)")
     return pages, warnings
 
 

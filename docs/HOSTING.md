@@ -50,6 +50,5 @@ Mounted volumes must be writable by user id 10001.
 Rate limits are per process and reset on restart. There is no protection against large attacks; put a service such as
 Cloudflare in front if you expect them. Uploaded files are not encrypted on disk beyond what your host provides.
 
-## Licences
-PDF reading uses PyMuPDF, which is AGPL-licensed: running it as a public service obliges you to offer your source code under
-compatible terms, or to buy a licence. This repository has no licence file yet. Decide this before launch.
+## Licence
+Anchorty is MIT licensed (see [LICENSE](../LICENSE)). Its dependencies keep their own licences.

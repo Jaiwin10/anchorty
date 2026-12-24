@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import io
 
-import pymupdf
 import pytest
 
 from anchorty.document_processing import chunk_documents, load_bytes
@@ -39,12 +38,13 @@ def test_extract_json_variants():
 
 
 def _pdf_bytes(text: str) -> bytes:
-    doc = pymupdf.open()
-    page = doc.new_page()
-    page.insert_textbox(pymupdf.Rect(50, 50, 550, 800), text, fontsize=11)
-    out = doc.tobytes()
-    doc.close()
-    return out
+    from reportlab.pdfgen.canvas import Canvas
+
+    buf = io.BytesIO()
+    c = Canvas(buf)
+    c.drawString(50, 750, text)
+    c.save()
+    return buf.getvalue()
 
 
 def test_pdf_docx_txt_csv_loaders():

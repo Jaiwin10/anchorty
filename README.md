@@ -152,7 +152,6 @@ For a demonstration, start from a clean workspace that contains only the two com
 ANCHORTY_DATA_DIR=data/showcase streamlit run app.py         # then open Guided walkthrough
 ```
 
-On an Intel Mac, PyMuPDF must come from a prebuilt wheel: `pip install --only-binary pymupdf -r requirements-dev.txt`.
 The first embedding call downloads the all-MiniLM-L6-v2 ONNX model (~80 MB) into `~/.cache/chroma`.
 
 **CLI**
@@ -317,3 +316,7 @@ Step-by-step instructions: [deployment/STREAMLIT_CLOUD.md](deployment/STREAMLIT_
 - Undertow's predictor starts from documented prior weights; its learned weights improve only as observations accumulate.
 - Hosted storage is ephemeral: agents built on Streamlit Cloud disappear on restart unless exported as bundles.
 - Scanned (image-only) PDFs are reported as having no extractable text; OCR is not included.
+
+## Licence
+
+[MIT](LICENSE). Use it, change it and build on it; keep the copyright notice.

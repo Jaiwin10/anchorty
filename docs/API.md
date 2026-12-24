@@ -39,7 +39,7 @@ round. `verdict` is always one of `untested`, `testing`, `ready`, `ready_with_ca
 
 ## Following a build
 1. `GET /agents/{id}` returns the current state, including `progress` (phase, every question answered so far, scores; after a repair
-   that was thrown away, the answers of the version that was kept) and `progress.last_event_id`.
+   that was thrown away, the answers of the version that was kept; starts afresh with a retest) and `progress.last_event_id`.
 2. Open `GET /agents/{id}/events?after=LAST_EVENT_ID` as an `EventSource`. It reconnects by itself and misses nothing.
 
 | `type` | Fields | Meaning |
@@ -125,7 +125,9 @@ Needs a tested agent, a signed-in owner and the owner's own key.
 
 ## Results and chat
 - `GET /agents/{id}/results?version=`, `/report` (Markdown), `/export` (zip).
-- `POST /agents/{id}/chat` `{text, chat_id?}`. The reply has `text, declined, citations, tested, conflicts` (undecided conflicts behind this answer).
+- `client_id` (a UUID made by the sender) can go with every chat message, also public ones and `/ask`. Sending it again within a day returns
+  the stored answer without asking or counting twice; while it is being answered that is `409 still_answering`.
+- `POST /agents/{id}/chat` `{text, chat_id?, client_id?}`. The reply has `text, declined, citations, tested, conflicts` (undecided conflicts behind this answer).
 - `GET /agents/{id}/chats` and `/chats/{chat_id}` for earlier conversations.
 - `GET /examples` lists public example agents. All reads work on them; chatting needs the visitor's own key or free chats.
 

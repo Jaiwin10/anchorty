@@ -90,12 +90,19 @@ CREATE TABLE IF NOT EXISTS trials (
 );
 CREATE INDEX IF NOT EXISTS idx_trials_agent ON trials(agent_id);
 """
+_SCHEMA += """
+CREATE TABLE IF NOT EXISTS sent_messages (
+    agent_id TEXT NOT NULL, sender TEXT NOT NULL, client_id TEXT NOT NULL, chat_id TEXT, message_id INTEGER, created_at REAL NOT NULL,
+    PRIMARY KEY (agent_id, sender, client_id)
+);
+"""
 _ADDED = {"hosted_agents": {"release": "INTEGER", "files_changed": "INTEGER NOT NULL DEFAULT 0", "watch": "TEXT NOT NULL DEFAULT 'off'",
                            "next_check": "REAL NOT NULL DEFAULT 0", "model": "TEXT NOT NULL DEFAULT ''"},
           "agent_releases": {"model": "TEXT NOT NULL DEFAULT ':'"},
           "shares": {"contact": "INTEGER NOT NULL DEFAULT 0", "suggested": "TEXT NOT NULL DEFAULT '[]'"}}  # columns newer than the table
 
 LEASE_S = 45.0
+ANSWER_S = 300.0  # an answer that takes longer than this has been lost
 
 
 def today() -> str:
@@ -192,6 +199,7 @@ class ServerDB:
         self._run("DELETE FROM chat_messages WHERE chat_id IN (SELECT id FROM chats WHERE user_id='public' AND created_at < ?)", month_ago)
         self._run("DELETE FROM chats WHERE user_id='public' AND created_at < ?", month_ago)
         self._run("DELETE FROM contacts WHERE created_at < ?", time.time() - 90 * 86400)
+        self._run("DELETE FROM sent_messages WHERE created_at < ?", time.time() - 86400)
         self._run("DELETE FROM daily_counts WHERE day < ?", time.strftime("%Y-%m-%d", time.gmtime(time.time() - 7 * 86400)))
 
     # --------------------------------------------------------------- keys
@@ -259,7 +267,7 @@ class ServerDB:
     def forget_agent(self, agent_id: str) -> None:
         with self._conn() as c:
             c.execute("DELETE FROM chat_messages WHERE chat_id IN (SELECT id FROM chats WHERE agent_id=?)", (agent_id,))
-            for table in ("chats", "jobs", "agent_releases", "shares", "agent_keys", "contacts", "trials", "hosted_agents"):
+            for table in ("chats", "jobs", "agent_releases", "shares", "agent_keys", "contacts", "trials", "sent_messages", "hosted_agents"):
                 c.execute(f"DELETE FROM {table} WHERE agent_id=?", (agent_id,))
 
     def mark_files_changed(self, agent_id: str) -> None:
@@ -521,6 +529,26 @@ class ServerDB:
     def add_message(self, chat_id: str, role: str, body: dict) -> int:
         with self._conn() as c:
             return int(c.execute("INSERT INTO chat_messages (chat_id, role, body_json, created_at) VALUES (?,?,?,?)", (chat_id, role, json.dumps(body), time.time())).lastrowid or 0)
+
+    def claim_message(self, agent_id: str, sender: str, client_id: str) -> dict | None:
+        """None if this message is new and now ours to answer; otherwise what became of it (`message_id` is null while it is being answered)."""
+        now = time.time()
+        with self._conn() as c:
+            c.execute("DELETE FROM sent_messages WHERE agent_id=? AND sender=? AND client_id=? AND message_id IS NULL AND created_at < ?", (agent_id, sender, client_id, now - ANSWER_S))
+            if c.execute("INSERT OR IGNORE INTO sent_messages (agent_id, sender, client_id, created_at) VALUES (?,?,?,?)", (agent_id, sender, client_id, now)).rowcount:
+                return None
+            return dict(c.execute("SELECT * FROM sent_messages WHERE agent_id=? AND sender=? AND client_id=?", (agent_id, sender, client_id)).fetchone())
+
+    def settle_message(self, agent_id: str, sender: str, client_id: str, chat_id: str | None, message_id: int | None) -> None:
+        """Remember the answer, or forget the attempt if there was none, so that it can be made again."""
+        if message_id is None:
+            self._run("DELETE FROM sent_messages WHERE agent_id=? AND sender=? AND client_id=?", agent_id, sender, client_id)
+        else:
+            self._run("UPDATE sent_messages SET chat_id=?, message_id=? WHERE agent_id=? AND sender=? AND client_id=?", chat_id, message_id, agent_id, sender, client_id)
+
+    def message(self, message_id: int) -> dict | None:
+        r = self._one("SELECT * FROM chat_messages WHERE id=?", message_id)
+        return {"id": r["id"], "role": r["role"], **json.loads(r["body_json"])} if r else None
 
     def messages(self, chat_id: str) -> list[dict]:
         return [{"id": r["id"], "role": r["role"], "created_at": r["created_at"], **json.loads(r["body_json"])}

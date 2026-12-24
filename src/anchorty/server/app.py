@@ -144,6 +144,7 @@ class KeyIn(BaseModel):
 class Message(BaseModel):
     text: str = Field(..., min_length=1, max_length=MAX_MESSAGE_CHARS)
     chat_id: str | None = None
+    client_id: str | None = Field(None, pattern=r"^[A-Za-z0-9-]{20,64}$", description="A random id made by the sender, like a UUID. The same id again returns the same answer")
 
     @field_validator("text")
     @classmethod
@@ -729,6 +730,28 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     @api.post("/agents/{agent_id}/chat")
     def chat(agent: Readable, body: Message, user: MemberOrGuest) -> dict:
         chat_limit.use(user["id"])
+        return once(agent, user["id"], body, lambda: own_answer(agent, body, user), lambda m: m)
+
+    def once(agent: dict, sender: str, body: Message, answer: Callable[[], dict], show: Callable[[dict], dict]) -> dict:
+        """Sending the same message again, because the reply got lost, neither asks nor bills twice."""
+        if body.client_id is None:
+            return answer()
+        earlier = db.claim_message(agent["agent_id"], sender, body.client_id)
+        if earlier is None:
+            done: dict | None = None
+            try:
+                done = answer()
+                return done
+            finally:
+                db.settle_message(agent["agent_id"], sender, body.client_id, done and done["chat_id"], done and done["message"]["id"])
+        if earlier["message_id"] is None:
+            raise ApiError(409, "still_answering", "This message is being answered. Ask again in a moment.")
+        stored = db.message(earlier["message_id"])
+        if stored is None:
+            raise not_found("message")
+        return {"chat_id": earlier["chat_id"], "message": show(stored)}
+
+    def own_answer(agent: dict, body: Message, user: dict) -> dict:
         history: list[dict] = []
         if body.chat_id:
             if db.chat(body.chat_id, agent["agent_id"], user["id"]) is None:
@@ -802,6 +825,10 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
 
     # ------------------------------------------------- for people outside
     def outside_answer(agent: dict, body: Message, shared: dict | None, allowance: str, per_day: int) -> dict:
+        return once(agent, allowance, body, lambda: new_outside_answer(agent, body, shared, allowance, per_day),
+                    lambda m: {"id": m["id"], "role": m["role"], **share.public_message(m, shared)})
+
+    def new_outside_answer(agent: dict, body: Message, shared: dict | None, allowance: str, per_day: int) -> dict:
         """One reply to someone who is not the owner, paid for with the owner's key and never explaining the owner's problems."""
         history: list[dict] = []
         if body.chat_id:

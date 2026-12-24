@@ -2,6 +2,8 @@ import { ApiError, type Agent, type Api, type BuildEvent, type Conflict, type Fo
 
 const BASE = '/api/v1'
 const RETRY_MS = 3000
+/** The server ends each stream after a while and the browser opens the next. Only a longer silence is worth mentioning. */
+const PATIENCE_MS = 6000
 const enc = encodeURIComponent
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -50,15 +52,20 @@ export class HttpApi implements Api {
   conflicts = (id: string) => call<Conflict[]>('GET', `/agents/${enc(id)}/conflicts`)
 
   follow(id: string, after: number, on: Follower): () => void {
-    let last = after, stream: EventSource, retry: ReturnType<typeof setTimeout> | undefined, stopped = false
+    let last = after, stream: EventSource, retry: ReturnType<typeof setTimeout> | undefined, worry: ReturnType<typeof setTimeout> | undefined, stopped = false
     const stop = () => {
       stopped = true
       clearTimeout(retry)
+      clearTimeout(worry)
       stream.close()
     }
     const open = () => {
       stream = new EventSource(`${BASE}/agents/${enc(id)}/events?after=${last}`)
-      stream.addEventListener('open', () => on.online(true))
+      stream.addEventListener('open', () => {
+        clearTimeout(worry)
+        worry = undefined
+        on.online(true)
+      })
       stream.addEventListener('message', (m) => {
         const e = JSON.parse((m as MessageEvent<string>).data) as BuildEvent
         last = Math.max(last, e.id)
@@ -70,7 +77,7 @@ export class HttpApi implements Api {
       })
       stream.addEventListener('error', () => {
         if (stopped) return
-        on.online(false)
+        worry ??= setTimeout(() => on.online(false), PATIENCE_MS)
         // A browser reconnects by itself, except after an answer such as 502, when it closes the stream for good.
         if (stream.readyState === EventSource.CLOSED) {
           clearTimeout(retry)

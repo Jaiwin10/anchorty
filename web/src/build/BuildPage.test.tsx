@@ -27,7 +27,6 @@ test('it plays to the result, with totals from the data', async () => {
   show()
   expect(await screen.findByRole('heading', { name: 'Not ready yet' }, LONG)).toBeVisible()
   expect(screen.getByText(/19 of 24 questions/)).toBeVisible()
-  expect(screen.getByText('Not ready')).toBeVisible()
   expect(screen.getByText('4 of 6')).toBeVisible()
 })
 
@@ -40,6 +39,16 @@ test('opening a build halfway through shows where it is, without replaying it', 
   expect(await screen.findByText('1 of 2 passed so far, out of 80')).toBeVisible()
   expect(scene.startAt).toBe('now')
   expect(Number(screen.getByRole('progressbar').getAttribute('aria-valuenow'))).toBeGreaterThan(44)
+})
+
+test('once every question has been asked the total is said once', async () => {
+  const { api, show } = await make('hr', 1)
+  let on!: Follower
+  api.follow = (_i, _a, f) => { on = f; return () => {} }
+  show()
+  await waitFor(() => expect(on).toBeDefined())
+  act(() => { on.event({ id: 900, type: 'phase', phase: 'testing' }); on.event({ id: 901, type: 'question', done: 1, total: 1, case_id: 'a', question: 'A?', passed: true }) })
+  expect(screen.getByText('1 of 1 passed')).toBeVisible()
 })
 
 test('waiting in line says how many are ahead', async () => {
@@ -102,6 +111,17 @@ test('a lost connection says so and keeps what was there', async () => {
   expect(screen.getByText('1 of 1 passed so far, out of 24')).toBeVisible()
   act(() => on.online(true))
   expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('a paused build never claims to be running, whatever the connection', async () => {
+  const { api, id, show } = await make('paused')
+  await reaches(api, id, 'paused')
+  let on!: Follower
+  api.follow = (_i, _a, f) => { on = f; return () => {} }
+  show()
+  await waitFor(() => expect(on).toBeDefined())
+  act(() => on.online(false))
+  expect(screen.queryByText(/still running/)).toBeNull()
 })
 
 test('skipping the animation moves the picture, not the progress', async () => {

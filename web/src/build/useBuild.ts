@@ -3,8 +3,14 @@ import { useApi } from '../api/context'
 import type { Agent, BuildEvent, Results } from '../api/types'
 import { emptyBuild, fromAgent, reduceBuild, type BuildState } from './buildState'
 
-type Action = { snapshot: Agent } | { event: BuildEvent }
-const step = (s: BuildState, a: Action): BuildState => ('snapshot' in a ? fromAgent(a.snapshot) : reduceBuild(s, a.event))
+type Action = { snapshot: Agent } | { event: BuildEvent } | { results: Results }
+function step(s: BuildState, a: Action): BuildState {
+  if ('snapshot' in a) return fromAgent(a.snapshot)
+  if ('event' in a) return reduceBuild(s, a.event)
+  // The results are the final word. A snapshot can end with the answers of a repair that was thrown away.
+  const final = a.results.questions.map(({ case_id, question, passed }) => ({ case_id, question, passed }))
+  return { ...s, asked: final, kept: final, total: final.length }
+}
 const EARLY = ['reading', 'checking', 'drafting']
 
 /** A build, live: the state on arrival, then every event since. */
@@ -45,7 +51,11 @@ export function useBuild(id: string) {
   useEffect(() => {
     if (!finished) return setResults(undefined)
     let left = false
-    api.results(id).then((r) => { if (!left) setResults(r) }).catch(() => {})
+    api.results(id).then((r) => {
+      if (left) return
+      dispatch({ results: r })
+      setResults(r)
+    }).catch(() => {})
     return () => { left = true }
   }, [api, id, finished])
 

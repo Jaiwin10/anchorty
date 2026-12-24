@@ -24,7 +24,7 @@ const STUCK = ['paused', 'stopped', 'failed']
 export function BuildPage() {
   const { id = '' } = useParams(), navigate = useNavigate(), api = useApi(), still = useStill()
   const { state, agent, loaded, online, gone, error, arrived, results, resume, retry } = useBuild(id)
-  const [files, setFiles] = useState<string[]>([]), [conflicts, setConflicts] = useState<Conflict[]>([]), [picked, setPicked] = useState<string>(), [skipped, setSkipped] = useState(false)
+  const [files, setFiles] = useState<string[]>([]), [conflicts, setConflicts] = useState<Conflict[]>([]), [picked, setPicked] = useState<string>(), [skipped, setSkipped] = useState(false), [under, setUnder] = useState(false)
   const scene = useRef<SceneHandle>(null)
   const finished = state.stage === 'ready', stuck = STUCK.includes(state.stage)
   const caption = agent?.waiting_behind && !state.phase
@@ -57,8 +57,8 @@ export function BuildPage() {
   const hover = (e: PointerEvent<HTMLElement>) => { e.currentTarget.toggleAttribute('data-hot', !!scene.current?.fishAt(e.clientX, e.clientY)) }
 
   return (
-    <div className={`${s.page} ${state.progress > 0.09 || finished ? s.under : ''}`}>
-      {loaded && <SceneView ref={scene} startAt={arrived === 'live' ? 'beginning' : 'now'} build={state} files={files} still={still} panel={finished && !!results} picked={picked} />}
+    <div className={`${s.page} ${under ? s.under : ''}`}>
+      {loaded && <SceneView ref={scene} startAt={arrived === 'live' ? 'beginning' : 'now'} build={state} files={files} still={still} panel={finished && !!results} picked={picked} onUnder={setUnder} />}
       <div className={s.sea} data-testid="sea" onClick={tap} onPointerMove={hover} />
       <header className={s.top}>
         <Link to="/" className={s.brand}>anchorty</Link>
@@ -69,19 +69,21 @@ export function BuildPage() {
       </header>
       {loaded && (
         <main className={s.main}>
-          {!online && !finished && <div className={s.offline}><Notice tone="warn">Connection lost. Your build is still running.</Notice></div>}
           {finished ? results && <ResultPanel id={id} state={state} results={results} onOpen={setPicked} />
             : stuck && agent ? <StoppedPanel agent={agent} why={whyStopped(state.reason, asked.length)} onResume={resume} />
             : (
-              <div className={s.say} aria-live="polite" aria-atomic="true">
-                <h1 key={caption.title}>{caption.title}</h1>
-                <p key={caption.body}>{caption.body}</p>
+              <div className={s.say}>
+                {!online && <Notice tone="warn">Connection lost. Your build is still running.</Notice>}
+                <div aria-live="polite" aria-atomic="true">
+                  <h1 key={caption.title}>{caption.title}</h1>
+                  <p key={caption.body}>{caption.body}</p>
+                </div>
               </div>
             )}
-          {!finished && asked.length > 0 && (
+          {!finished && !stuck && asked.length > 0 && (
             <div className={s.tally}>
               <span className={s.number} aria-hidden="true">{passed(state)}</span>
-              <p>{passed(state)} of {asked.length} passed so far, out of {state.total}</p>
+              <p>{`${passed(state)} of ${asked.length} passed${asked.length < state.total ? ` so far, out of ${state.total}` : ''}`}</p>
               <details>
                 <summary>Questions so far</summary>
                 <ul aria-label="Test questions" className={`${s.list} felt`}>

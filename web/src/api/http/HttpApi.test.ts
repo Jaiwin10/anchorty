@@ -50,7 +50,7 @@ test('creating an agent sends the names the server expects', async () => {
   expect(JSON.parse(String(f.mock.calls[0]?.[1]?.body))).toEqual({ brief: 'A helpful brief', pay_with: 'groq', unattended: true })
 })
 
-test('following starts after the given event, reports the connection and stops when asked', () => {
+test('following starts after the given event and stops when asked', () => {
   vi.stubGlobal('EventSource', FakeStream)
   const on = { event: vi.fn(), online: vi.fn(), gone: vi.fn() }
   const stop = new HttpApi().follow('a1', 12, on)
@@ -58,13 +58,30 @@ test('following starts after the given event, reports the connection and stops w
   expect(s.url).toBe('/api/v1/agents/a1/events?after=12')
   s.message({ id: 13, type: 'draft_ready' })
   expect(on.event).toHaveBeenCalledWith({ id: 13, type: 'draft_ready' })
-  s.dispatchEvent(new Event('error'))
-  s.dispatchEvent(new Event('open'))
-  expect(on.online.mock.calls).toEqual([[false], [true]])
   s.dispatchEvent(new Event('gone'))
   expect(on.gone).toHaveBeenCalledOnce()
   expect(s.closed).toBe(true)
   stop()
+})
+
+test('a short break is not reported, a long one is, and so is its end', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('EventSource', FakeStream)
+  const online = vi.fn(), stop = new HttpApi().follow('a1', 0, { event: vi.fn(), online, gone: vi.fn() }), s = FakeStream.last
+  s.dispatchEvent(new Event('open'))
+  s.dispatchEvent(new Event('error')) // the server ends every stream after a while, and the browser opens the next one
+  vi.advanceTimersByTime(3000)
+  s.dispatchEvent(new Event('open'))
+  vi.advanceTimersByTime(20000)
+  expect(online).not.toHaveBeenCalledWith(false)
+  s.dispatchEvent(new Event('error'))
+  s.dispatchEvent(new Event('error'))
+  vi.advanceTimersByTime(7000)
+  expect(online).toHaveBeenLastCalledWith(false)
+  s.dispatchEvent(new Event('open'))
+  expect(online).toHaveBeenLastCalledWith(true)
+  stop()
+  vi.useRealTimers()
 })
 
 test('a stream the browser gives up on is opened again after the last event received', () => {

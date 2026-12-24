@@ -26,6 +26,9 @@ const MOST_FILES = 5, DOTS = 5200
 /** The sea, the anchor, the agent and its test questions. It only ever moves towards the state it is given. */
 export class Scene {
   onLost?: () => void
+  /** Told when the view goes below or above the surface, so words can change colour with it. */
+  onUnder?: (under: boolean) => void
+  private under?: boolean
   private renderer: WebGLRenderer
   private stage = new Stage()
   private backdrop = new Stage()
@@ -235,7 +238,7 @@ export class Scene {
     const ready = depthFor(build) === 1
     if (state === 'failed') {
       const failed = this.shown.flatMap((f, j) => (f.state === 'failed' ? [j] : [])), size = fishSize(count, innerWidth)
-      const room = panel && !narrow ? Math.min(half * 0.5, 1.7) : Math.min(half * 0.92, 2.6), spot = failedSpot(failed.indexOf(i), failed.length, room, size)
+      const room = panel && !narrow ? Math.min(half * 0.53 - 0.32, 1.7) : Math.min(half * 0.92, 2.6), spot = failedSpot(failed.indexOf(i), failed.length, room, size)
       const floor = narrow ? (panel ? -0.3 : -0.86) : panel ? (ready ? -1.62 : -1.3) : -1.02
       return out.set(agent.x + spot.x, floor - spot.y + (still ? 0 : Math.sin(this.time * 1.2 + i) * 0.03), 1.05)
     }
@@ -269,6 +272,7 @@ export class Scene {
     this.depth = Math.max(this.depth, mix(this.depth, cameraFor(deep), 1 - Math.exp(-dt * 0.9)))
     if (cameraFor(deep) < this.depth - 0.05 && build.progress < 0.2) this.depth = mix(this.depth, cameraFor(deep), 1 - Math.exp(-dt * 0.9)) // a new build began
     const wet = ease(0.03, 0.1, this.depth)
+    if (this.under !== this.depth > 0.075) this.onUnder?.((this.under = this.depth > 0.075))
     this.back.uCam!.value = this.depth
     this.back.uGlow!.value = seen ? wet : 0
     this.shared.uLit!.value = seen ? mix(0.25, 2.1, wet) : 0
@@ -276,7 +280,7 @@ export class Scene {
     // anchor
     this.aside = mix(this.aside, panel ? 1 : 0, 1 - Math.exp(-dt * 2.5))
     const landed = ease(0.965, 1, this.depth), ax = narrow ? 0 : half * 0.47 * this.aside
-    const size = narrow ? 0.38 : 0.66, ay = (narrow ? mix(0.6, 1, this.aside) : 0.96) - (narrow ? 0 : landed * 0.3)
+    const size = narrow ? 0.34 : 0.66, ay = (narrow ? mix(0.44, 1, this.aside) : 0.96) - (narrow ? 0 : landed * 0.3)
     this.anchor.position.set(ax, ay + sway(1.1, 0.035) * (1 - landed), 0)
     this.anchor.scale.setScalar(size)
     this.anchor.rotation.set((my - 0.5) * 0.22, (still ? -0.35 : Math.sin(this.time * 0.6) * 0.3 - 0.3) + (mx - 0.5) * 0.7, sway(0.9, 0.045))
@@ -303,7 +307,7 @@ export class Scene {
     const scale = narrow ? 0.72 : 0.98, oy = (narrow ? mix(-0.1, 0.42, this.aside) : -0.42) - (narrow ? 0 : landed * 0.36)
     this.agentAt.set(this.anchor.position.x, oy + sway(1.3, 0.05) * (1 - landed), 0.45)
     const cloud = this.dots.material.uniforms, fade = 1 - ease(0.55, 1, this.knit)
-    this.dots.visible = released && fade > 0
+    this.dots.visible = released && fade > 0 && !(still && !build.draftReady)
     cloud.uGather!.value = this.gather
     cloud.uAlpha!.value = fade
     cloud.uSize!.value = scale

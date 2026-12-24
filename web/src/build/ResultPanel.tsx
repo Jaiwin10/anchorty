@@ -1,7 +1,6 @@
 import type { Results, TestedQuestion } from '../api/types'
 import { ButtonLink } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
-import { VerdictTag } from '../ui/VerdictTag'
 import { captionFor } from './captions'
 import type { BuildState } from './buildState'
 import s from './ResultPanel.module.css'
@@ -24,7 +23,6 @@ export function summary(r: Results): string {
 export function ResultPanel({ id, state, results, onOpen }: { id: string; state: BuildState; results: Results; onOpen(key: string): void }) {
   return (
     <Sheet as="section" aria-label="Result" className={s.panel}>
-      <VerdictTag verdict={state.verdict} />
       <h1>{captionFor(state).title}</h1>
       <p>{summary(results)}</p>
       <div className={s.types}>

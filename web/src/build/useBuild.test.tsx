@@ -36,6 +36,15 @@ test('it starts from the snapshot and follows from there', async () => {
   expect(result.current.arrived).toBe('finished')
   await waitFor(() => expect(follow).toHaveBeenCalledWith(id, last, expect.anything()))
 })
+test('a finished build shows the answers of the version that was kept, even when a later try was thrown away', async () => {
+  const { api, watch, id } = await run('hr', 2000)
+  await waitFor(async () => expect((await api.agent(id)).stage).toBe('ready'), { timeout: 3000 })
+  const { result } = watch() // opened afterwards, so only the snapshot is known, and that ends with the discarded round
+  await waitFor(() => expect(result.current.results).toBeDefined())
+  expect(passed(result.current.state)).toBe(19)
+  expect(fish(result.current.state)).toHaveLength(24)
+})
+
 test('it says when the connection drops and comes back, and stops following when left', async () => {
   const { api, watch } = await run('hr', 1)
   let on: Follower | undefined

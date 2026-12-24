@@ -12,7 +12,7 @@ test('an agent opens on its chat, and the navigation shows where you are', async
   const { id, show, u } = await anAgent()
   const app = show()
   await waitFor(() => expect(app.address()).toBe(`/agents/${id}/chat`))
-  expect(within(await nav()).getByRole('link', { name: 'Chat' })).toHaveAttribute('aria-current', 'page')
+  await waitFor(async () => expect(within(await nav()).getByRole('link', { name: 'Chat' })).toHaveAttribute('aria-current', 'page'))
   await u.click(within(await nav()).getByRole('link', { name: 'Files' }))
   expect(app.address()).toBe(`/agents/${id}/files`)
   expect(within(await nav()).getByRole('link', { name: 'Files' })).toHaveAttribute('aria-current', 'page')

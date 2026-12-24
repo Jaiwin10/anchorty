@@ -1,0 +1,47 @@
+import { useState, type FormEvent } from 'react'
+import { useApi } from '../api/context'
+import { sentence } from '../api/errors'
+import { Button } from '../ui/Button'
+import { Field } from '../ui/Field'
+import s from './Chat.module.css'
+import { useAgentScreen } from './useAgentScreen'
+
+/** Turns a wrong answer into a question for the next test. */
+export function Correct({ question }: { question: string }) {
+  const api = useApi(), { agent, refresh } = useAgentScreen()
+  const [state, setState] = useState<'closed' | 'open' | 'saved'>('closed'), [kind, setKind] = useState<'answer' | 'decline'>('answer')
+  const [text, setText] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState<string>()
+  if (question.length < 8 || question.length > 500) return null // the server's limits for a test question
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      await api.correct(agent.id, kind === 'answer' ? { question, kind, right_answer: text.trim() } : { question, kind })
+      setState('saved')
+      await refresh().catch(() => {})
+    } catch (err) {
+      setError(sentence(err))
+    }
+    setBusy(false)
+  }
+  if (state === 'saved') return <p role="status">Thanks. It becomes a question the next time the agent is tested.</p>
+  if (state === 'closed') return <Button kind="quiet" className={s.wrong} onClick={() => setState('open')}>This is wrong</Button>
+  return (
+    <form className={s.correct} onSubmit={save}>
+      <fieldset>
+        <legend>What should it have done?</legend>
+        <label><input type="radio" name="kind" checked={kind === 'answer'} onChange={() => setKind('answer')} /> Given another answer</label>
+        <label><input type="radio" name="kind" checked={kind === 'decline'} onChange={() => { setKind('decline'); setError(undefined) }} /> It should have declined</label>
+      </fieldset>
+      {kind === 'answer' && <Field label="The right answer" maxLength={600} value={text} onChange={(e) => setText(e.target.value)} hint="It has to be in your files." error={error} />}
+      {kind === 'decline' && error && <p role="alert">{error}</p>}
+      <div className={s.row}>
+        <Button type="submit" busy={busy} disabled={kind === 'answer' && text.trim().length < 2}>{kind === 'answer' ? 'Save the right answer' : 'Save this'}</Button>
+        <Button kind="quiet" onClick={() => setState('closed')}>Never mind</Button>
+      </div>
+    </form>
+  )
+}

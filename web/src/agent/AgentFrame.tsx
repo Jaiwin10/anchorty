@@ -84,7 +84,7 @@ function Standing({ agent, onStarted }: { agent: Agent; onStarted(): void }) {
     return (
       <div className={s.standing}>
         <Notice tone="info" action={watch(moving ? 'Watch the test' : 'See why')}>
-          <b>Untested draft.</b> {!moving ? 'Its test has stopped.' : q ? `${q.done} of ${q.total} test questions answered so far.` : 'Its test hasn’t started yet.'}
+          <b>Untested draft.</b> {q ? `${q.done} of ${q.total} test questions answered so far.` : moving && 'Its test hasn’t started yet.'} {!moving && 'Its test has stopped.'}
         </Notice>
       </div>
     )

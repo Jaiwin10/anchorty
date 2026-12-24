@@ -40,9 +40,10 @@ export function BuildPage() {
   const elsewhere = agent && addressOf({ ...agent, stage: state.stage })
   useEffect(() => { if (elsewhere && elsewhere !== `/agents/${id}/build`) navigate(elsewhere, { replace: true }) }, [elsewhere, id, navigate])
   useEffect(() => { if (loaded && arrived === 'live') api.files(id).then((f) => setFiles(f.map((x) => x.name))).catch(() => {}) }, [api, id, loaded, arrived])
-  const disputed = state.conflicts.length > 0
+  const disputed = state.conflicts.length > 0 || state.draftReady // a page opened later doesn't get the event
   useEffect(() => { if (disputed) api.conflicts(id).then(setConflicts).catch(() => {}) }, [api, id, disputed])
 
+  const undecided = conflicts.find((c) => !c.ruling)
   const school = useMemo(() => fish(state), [state]), asked = school.filter((f) => f.state !== 'waiting')
   const card = school.find((f) => f.key === picked)
   const close = useCallback(() => setPicked(undefined), [])
@@ -68,6 +69,7 @@ export function BuildPage() {
       <header className={s.top}>
         <Link to="/" className={s.brand}>anchorty</Link>
         <div className={s.row}>
+          {!finished && undecided && <ButtonLink kind="quiet" to={`/agents/${id}/conflicts/${encodeURIComponent(undecided.key)}`}>Your files disagree</ButtonLink>}
           {state.draftReady && !finished && <ButtonLink kind="quiet" to={`/agents/${id}/chat`}>Chat with the draft</ButtonLink>}
           {loaded && !finished && !stuck && !still && !skipped && <Button kind="quiet" onClick={() => { scene.current?.jump(); setSkipped(true) }}>Skip the animation</Button>}
         </div>

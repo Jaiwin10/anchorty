@@ -276,3 +276,16 @@ test('the verdict is announced', async () => {
   await screen.findByRole('heading', { name: 'Not ready yet' }, LONG)
   await waitFor(() => expect(screen.getByRole('status', { name: 'Build news' })).toHaveTextContent('Not ready yet'))
 })
+
+test('a disagreement found during the build can be settled from there, until it is', async () => {
+  const { api, id, show } = await make('paused')
+  await reaches(api, id, 'paused')
+  const app = show()
+  const [c] = await api.conflicts(id)
+  expect(await screen.findByRole('link', { name: 'Your files disagree' })).toHaveAttribute('href', `/agents/${id}/conflicts/${c!.key}`)
+  app.unmount()
+  await api.rule(id, c!.key, { choice: 'both' })
+  show()
+  await screen.findByRole('button', { name: 'Try again now' })
+  expect(screen.queryByRole('link', { name: 'Your files disagree' })).toBeNull()
+})

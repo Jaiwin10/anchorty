@@ -18,6 +18,7 @@ from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
 
 import httpx
 
+from anchorty.document_processing.html_text import decode_page
 from anchorty.server.errors import ApiError
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -109,6 +110,8 @@ def fetch(url: str, resolve: Callable[[str, int], list[str]] = lookup, transport
                             raise _refuse("too_large", "This page is too large.", max_bytes=MAX_BYTES)
                         if time.monotonic() > deadline:
                             raise _refuse("page_unreachable", "This website took too long to answer.")
+                    if kind != "application/pdf" and r.charset_encoding:  # only said here, so it has to go into the file
+                        data = decode_page(bytes(data), r.charset_encoding).encode()
                     return Fetched(url, _name(url, _TYPES[kind]), bytes(data))
             except (httpx.HTTPError, httpx.InvalidURL) as exc:
                 raise _refuse("page_unreachable", "This website could not be reached.") from exc

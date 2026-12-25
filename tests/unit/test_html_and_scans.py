@@ -193,6 +193,7 @@ def test_answers_that_fold_out_keep_their_questions():
 @pytest.mark.parametrize(("html", "text"), [
     ("Annual leave: <del>22</del> <s>23</s> 24 days", "Annual leave: 24 days"),  # crossed out no longer applies
     ("24<sup>1</sup> days", "24^1 days"),  # a footnote, and not 241 days
+    ("24<sup class=note><a href='#1'>1</a></sup> days", "24^1 days"),
     ("10<sup>6</sup>", "10^6"),
     ("the 24<sup>th</sup> of May, 30 m<sup>2</sup>", "the 24th of May, 30 m2"),
     ("Urlaubs&shy;anspruch", "Urlaubsanspruch"),
@@ -213,16 +214,24 @@ def test_tables():
     assert rows("<table><tr><th rowspan=2>Grade<th colspan=2>Leave<tr><th>Paid<th>Unpaid<tr><td rowspan=2>G1<td>24<td>5<tr><td>25<td>6<tr><td>G2<td><td>7</table>") == [
         "Grade | Leave | Leave", "Grade | Paid | Unpaid", "G1 | 24 | 5", "G1 | 25 | 6", "G2 |  | 7"]  # merged cells keep every number with its grade
     assert rows("<table><tr><td>G1<td>24 days<p>pro rata</p><td><ul><li>a<li>b</ul></table>") == ["G1 | 24 days; pro rata | a; b"]
+    condition = "only after twelve months of service, " * 9 + "unless the contract says otherwise"
+    assert rows(f"<table><tr><td rowspan=2>{condition}<td>24<tr><td>25</table>") == [f"{condition} | 24", f"{condition} | 25"]  # never cut short
+    assert rows("<table><tr><td>A<td rowspan=3>x<tr><td>B<tr><td>C<td>y</table>") == ["A | x", "B | x", "C | x | y"]
+    assert rows("<table><tr><td>A<td>B<td rowspan=3>x<tr><td>C<tr><td>D<td>E</table>") == ["A | B | x", "", "C", "", "D | E | x"]  # a row that ends early
+    assert rows("<table><tr><td>Ratio |<td>a |<tr><td>1<td><td></table>") == ["Ratio | | a |", "", "1"]
+    assert rows(f"<table><tr><td rowspan={'9' * 5000}>G1<td colspan=0>24<tr><td>25</table>") == ["G1 | 24", "G1 | 25"]
     layout = read_html(f"<table><tr><td><p>Menu</p><td><h1>Leave</h1><p>{LONG}</p><p>{LONG}</p><table><tr><td>G1<td>24</table></table>".encode())
     assert "## Leave\n\n" in layout and "\n\nG1 | 24" in layout  # a table that only arranges the page
 
 
 @pytest.mark.parametrize("page", [b"<ul>" + b"<li>x<li>y" * 60_000, b"<svg>" + b"<b>" * 60_000 + b"</i>" * 60_000, b"<table>" * 60_000 + b"x<p>" * 60_000,
-                                  b"<table><tr><td rowspan=99999 colspan=99999>" + b"y" * 600 + b"<tr><td>x<td>y" * 30_000])
+                                  b"<table><tr><td rowspan=99999 colspan=99999>" + b"y" * 600 + b"<tr><td>x<td>y" * 30_000,
+                                  b"<table>" + (b"<tr>" + (b"<td rowspan=20 colspan=20>" + b"y" * 90) * 6) * 3000,
+                                  b"<meta charset=punycode>" + b"\xff" + b"a-b" * 200_000])
 def test_hostile_pages_do_not_hold_up_the_server(page):
     start = time.perf_counter()
-    read_html(page)
-    assert time.perf_counter() - start < 4
+    text = read_html(page)
+    assert time.perf_counter() - start < 4 and len(text) < 12_000_000
 
 
 def test_a_page_that_takes_too_long_is_refused(monkeypatch):
@@ -232,7 +241,23 @@ def test_a_page_that_takes_too_long_is_refused(monkeypatch):
     assert load_bytes("x.html", LONG.encode()).status == "error"
 
 
-def test_old_encodings_are_read_as_a_browser_would():
-    page = '<meta charset="iso-8859-1"><p>The rule says \u201c24 days\u201d \u2013 not more.</p>'
-    assert "\u201c24 days\u201d \u2013 not more" in read_html(page.encode("cp1252"))
-    assert read_html(b"\xef\xbb\xbf<p>24 days</p>") == "24 days"
+@pytest.mark.parametrize(("page", "text"), [
+    ('<meta charset="iso-8859-1"><p>“24 days” – not more</p>'.encode("cp1252"), "“24 days” – not more"),
+    ('<meta http-equiv="Content-Type" content="text/html; charset=windows-1251"><p>24 дня отпуска</p>'.encode("cp1251"), "24 дня отпуска"),
+    ('<meta charset="shift_jis"><p>年次有給休暇は24日</p>'.encode("shift_jis"), "年次有給休暇は24日"),
+    ('<meta charset="iso-2022-jp"><p>年次有給休暇は24日</p>'.encode("iso2022_jp"), "年次有給休暇は24日"),
+    ('<meta charset="iso-8859-1"><p>Größe – 24 Tage</p>'.encode(), "Größe – 24 Tage"),  # says one thing and is another
+    (b'<meta charset="utf-16"><p>24 days</p>', "24 days"),
+    ("<p>24 days</p>".encode("utf-16"), "24 days"),
+    (b"\xef\xbb\xbf<p>24 days</p>", "24 days"),
+    (("<p>" + "Größe – 24 Tage. " * 200).encode() + b"\xff</p>", ("Größe – 24 Tage. " * 200 + "\ufffd").strip()),  # one broken letter
+    ('<meta charset="unheard-of"><p>Größe</p>'.encode("cp1252"), "Größe"),
+])
+def test_encodings_are_read_as_a_browser_would(page, text):
+    assert read_html(page) == text
+
+
+def test_a_text_file_from_an_older_windows_program_keeps_its_dashes():
+    doc = load_bytes("leave.txt", "Leave is 10–20 days, “pro rata”.".encode("cp1252"))
+    assert doc.text == "Leave is 10–20 days, “pro rata”." and doc.warnings
+    assert load_bytes("leave.txt", b"\xef\xbb\xbfLeave is 24 days.").text == "Leave is 24 days."

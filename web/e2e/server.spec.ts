@@ -44,10 +44,12 @@ test('a guest with a key goes from a description to a tested agent, reloading ha
   await page.getByRole('button', { name: 'Build this agent' }).click()
 
   await expect(page.getByText(/passed so far, out of/)).toBeVisible({ timeout: 40_000 })
-  const at = Number(await page.getByRole('progressbar').getAttribute('aria-valuenow'))
+  // a fast build can be over at any moment, and the bar with it
+  const progress = async () => Number(await page.getByRole('progressbar').getAttribute('aria-valuenow', { timeout: 1000 }).catch(() => 100))
+  const at = await page.getByRole('progressbar').isVisible() ? await progress() : 0
   await page.reload()
   await expect(page.getByRole('progressbar').or(page.getByRole('heading', { name: RESULT }))).toBeVisible()
-  if (await page.getByRole('progressbar').isVisible()) expect(Number(await page.getByRole('progressbar').getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(at)
+  expect(await progress()).toBeGreaterThanOrEqual(at)
 
   await expect(page.getByRole('heading', { name: RESULT })).toBeVisible({ timeout: 60_000 })
   const { questions } = await page.evaluate(async (id) => (await fetch(`/api/v1/agents/${id}/results`)).json(), agent.id)

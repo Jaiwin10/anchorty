@@ -125,7 +125,8 @@ def test_page_titles():
     assert first("<title>Leave rules | Acme</title><h1>Leave Rules</h1><p>x</p>") == "## Leave Rules"
     assert first("<body><svg><title>Logo</title></svg><h1>Rules</h1><p>Text of the rules.</p>") == "## Rules"
     assert "Secret" not in read_html(b"<body><div hidden><title>Secret</title></div><h1>Rules</h1><p>Text of the rules.</p>")
-    assert "hidden" not in read_html(b'<p style="DISPLAY: None">hidden words</p><p>shown</p>')
+    for style in (b"DISPLAY: None", b"color: red; display:\n\tnone"):
+        assert "hidden" not in read_html(b'<p style="' + style + b'">hidden words</p><p>shown</p>')
 
 
 @needs_ocr

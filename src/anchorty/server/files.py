@@ -111,7 +111,7 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, repl
 def list_files(folder: Path) -> list[dict]:
     pages = web_pages(folder)
     return [describe(load_path(p), p.stat().st_size, pages.get(p.name, {}).get("url")) | {"kept": True, "gone": bool(pages.get(p.name, {}).get("gone")),
-            "unread_since": (pages.get(p.name, {}).get("unread") or {}).get("since")} for p in visible(folder)]
+            "unread_since": pages.get(p.name, {}).get("unread_since")} for p in visible(folder)]
 
 
 def remove_file(folder: Path, name: str) -> bool:

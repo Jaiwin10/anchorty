@@ -348,6 +348,32 @@ def test_what_could_not_be_told_is_told_the_next_day(days, service, monkeypatch)
     assert days("page_gone")[:2] == (1, 1)
 
 
+def test_two_looks_at_once_tell_it_once(days, service, monkeypatch):
+    stored, nested = service.store.add_event, []
+
+    def slow(*a, **k) -> None:  # noqa: ANN002, ANN003
+        if not nested:  # another look starts while this one is about to tell
+            nested.append(1)
+            days("page_gone", later=0)
+        stored(*a, **k)
+
+    monkeypatch.setattr(service.store, "add_event", slow)
+    assert days("page_gone")[1] == 1 and nested
+
+
+def test_nothing_is_told_about_a_file_its_owner_removed_meanwhile(web_agent, site, service, monkeypatch):
+    c, url = web_agent
+    aid = url.rsplit("/", 1)[-1]
+
+    def removed_meanwhile(_url: str) -> fetching.Fetched:
+        assert c.delete(f"{url}/files/{PAGE}").status_code == 204
+        raise ApiError(422, "page_gone", "no")
+
+    monkeypatch.setattr(pages, "fetch", removed_meanwhile)
+    pages.check(service, service.db.owner(aid))
+    assert not [e for e in service.store.next_events(aid, 0, 10_000) if (e.get("data") or {}).get("type") == "pages_changed"]
+
+
 def test_a_change_is_kept_even_if_telling_about_it_fails(web_agent, site, service, monkeypatch):
     c, url = web_agent
     site[URL] = _html(LEAVE.replace("24 days", "27 days"))

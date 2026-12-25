@@ -38,16 +38,20 @@ def _note(folder: Path, name: str, **facts: object) -> bool:
 
 
 def _silent_for_days(folder: Path, name: str) -> bool:
-    """A website that is down for a day is no news, but one that stays silent is. True from then on, until its owner was told."""
-    now, unread = time.time(), files.web_pages(folder).get(name, {}).get("unread") or {}
-    if now - unread.get("last", 0) > 2 * CHECK_EVERY_S:  # nobody looked in between, so this silence is a new one
-        unread = {"since": now}
-    _note(folder, name, unread={**unread, "last": now})
-    return now - unread["since"] > PATIENCE_S and not unread.get("told")
+    """A website that is down for a day is no news, but one that stays silent is."""
+    now, page = time.time(), files.web_pages(folder).get(name, {})
+    since = page.get("unread_since")
+    if since and now - page.get("unread_last", 0) <= 2 * CHECK_EVERY_S:
+        _note(folder, name, unread_last=now)
+        return now - since > PATIENCE_S
+    _note(folder, name, unread_since=now, unread_last=now, unread_told=False)  # nobody looked in between, so this silence is a new one
+    return False
 
 
 def _tell(service: Service, agent_id: str, folder: Path, changed: list[str], gone: list[str], silent: list[str]) -> None:
-    """Each thing once, but it only counts as told when the message was really stored."""
+    """Each thing once, also if two checks overlap: whoever makes the note first does the telling, and takes it back if that fails."""
+    gone = [n for n in gone if _note(folder, n, gone_told=True)]
+    silent = [n for n in silent if _note(folder, n, unread_told=True)]
     if not (changed or gone or silent):
         return
     try:
@@ -55,11 +59,10 @@ def _tell(service: Service, agent_id: str, folder: Path, changed: list[str], gon
                                 data={"type": "pages_changed", "changed": changed, "gone": gone, "unreadable": silent})
     except Exception:  # the retest that a change needs is worth more than the message about it
         log.exception("Could not tell the owner of %s about their web pages", agent_id)
-        return
-    for name in gone:
-        _note(folder, name, gone_told=True)
-    for name in silent:
-        _note(folder, name, unread={**files.web_pages(folder).get(name, {}).get("unread", {}), "told": True})
+        for name in gone:
+            _note(folder, name, gone_told=False)
+        for name in silent:
+            _note(folder, name, unread_told=False)
 
 
 def check(service: Service, agent: dict) -> dict:
@@ -77,18 +80,17 @@ def check(service: Service, agent: dict) -> dict:
                 service.db.mark_files_changed(agent["agent_id"])  # first: a retest too many is better than a change nobody hears of
                 if files.renew_page(folder, name, page["url"], now.data, digest):
                     changed.append(name)
-            _note(folder, name, unread=None)
+            _note(folder, name, unread_since=None, unread_told=False)
         except ApiError as exc:
             if exc.code == "page_gone":
                 gone.append(name)
-                _note(folder, name, gone=True, unread=None)
+                _note(folder, name, gone=True, unread_since=None, unread_told=False)
             else:
                 failed.append(name)
         except Exception:  # the other pages still count, and what already changed must be told and tested
             log.exception("Checking %s of %s failed", name, agent["agent_id"])
             failed.append(name)
-    known = files.web_pages(folder)
-    _tell(service, agent["agent_id"], folder, changed, [n for n in gone if not known.get(n, {}).get("gone_told")], [n for n in failed if _silent_for_days(folder, n)])
+    _tell(service, agent["agent_id"], folder, changed, gone, [n for n in failed if _silent_for_days(folder, n)])
     return {"changed": changed, "gone": gone, "failed": failed}
 
 

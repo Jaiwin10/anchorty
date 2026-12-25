@@ -281,7 +281,7 @@ def main(argv: list[str] | None = None) -> int:
     i.set_defaults(fn=cmd_import)
     s = sub.add_parser("serve", help="run the hosted service")
     s.add_argument("--host", default="127.0.0.1")
-    s.add_argument("--port", type=int, default=int(os.environ.get("PORT") or 8000))  # hosting platforms choose the port this way
+    s.add_argument("--port", type=int, default=os.environ.get("PORT") or 8000)  # hosting platforms choose the port this way
     s.add_argument("--no-worker", action="store_true", help="only the web process; run `anchorty worker` separately")
     s.set_defaults(fn=cmd_serve)
     w = sub.add_parser("worker", help="run a build worker")

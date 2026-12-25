@@ -114,7 +114,7 @@ def add_routes(api: APIRouter, service: Service, Mine: object, Readable: object)
 
     @api.post("/public/{slug}/feedback", status_code=204)
     def feedback(slug: str, request: Request, body: Feedback) -> Response:
-        votes.use(visitor_address(request, cfg.trusted_proxies))
+        votes.use(visitor_address(request, cfg))
         _, agent = share.open_share(service, slug)
         if not db.vote(agent["agent_id"], body.chat_id, body.message_id, body.helpful):
             raise not_found("message")
@@ -126,7 +126,7 @@ def add_routes(api: APIRouter, service: Service, Mine: object, Readable: object)
         shared, agent = share.open_share(service, slug)
         if not shared["contact"]:
             raise ApiError(409, "contact_off", "The owner of this agent does not take messages here.")
-        letters.use(visitor_address(request, cfg.trusted_proxies))
+        letters.use(visitor_address(request, cfg))
         if body.chat_id and db.chat(body.chat_id, agent["agent_id"], share.PUBLIC) is None:
             raise not_found("chat")
         if len(db.contacts(agent["agent_id"])) >= MAX_WAITING:

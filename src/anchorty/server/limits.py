@@ -11,6 +11,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from anchorty.server.config import ServerSettings
 from anchorty.server.errors import ApiError
 
 MAX_SUBJECTS = 20_000
@@ -38,11 +39,13 @@ class RateLimit:
             uses.append(now)
 
 
-def visitor_address(request: Request, trusted_proxies: int) -> str:
+def visitor_address(request: Request, cfg: ServerSettings) -> str:
     """The visitor's address. X-Forwarded-For is only believed for as many hops as we have proxies: the rest is typed in by anyone."""
+    if cfg.visitor_header and (named := request.headers.get(cfg.visitor_header, "").strip()):
+        return named
     hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
-    if trusted_proxies and len(hops) >= trusted_proxies:
-        return hops[-trusted_proxies]
+    if cfg.trusted_proxies and len(hops) >= cfg.trusted_proxies:
+        return hops[-cfg.trusted_proxies]
     return request.client.host if request.client else "unknown"
 
 

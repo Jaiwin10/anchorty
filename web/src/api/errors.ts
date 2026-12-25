@@ -38,6 +38,7 @@ const WORDS: Record<string, string> = {
   not_tested_yet: 'It hasn’t finished a test yet.',
   too_many_corrections: 'That’s as many corrections as one agent can hold. Remove one first.',
   too_large: 'This file is too large.',
+  storage_full: 'This site has no room for more files right now. Try again later.',
   too_many_files: 'That’s as many files as one agent can have.',
   no_files: 'Add at least one file with text in it.',
   not_found: 'This agent doesn’t exist any more, or it isn’t yours.',

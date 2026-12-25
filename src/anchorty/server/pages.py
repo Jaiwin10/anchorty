@@ -35,11 +35,14 @@ def check(service: Service, agent: dict) -> dict:
         try:
             now = fetch(page["url"])
             digest = files.text_hash(name, now.data)
-            if digest != page["text"] and files.load_bytes(name, now.data).ok and files.renew_page(folder, name, page["url"], now.data, digest):
+            if digest == page["text"]:
+                continue
+            if not files.load_bytes(name, now.data).ok:  # nothing to read on it any more: the old text is worth keeping
+                failed.append(name)
+            elif files.renew_page(folder, name, page["url"], now.data, digest):
                 changed.append(name)
-        except ApiError as exc:  # a website that is down for a day is not a change
-            if exc.code == "page_gone":
-                gone.append(name)
+        except ApiError as exc:  # a website that is down for a day is not a change, but whoever asked should know
+            (gone if exc.code == "page_gone" else failed).append(name)
         except Exception:  # the other pages still count, and what already changed must be told and tested
             log.exception("Checking %s of %s failed", name, agent["agent_id"])
             failed.append(name)

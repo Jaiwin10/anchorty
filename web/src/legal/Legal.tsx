@@ -44,11 +44,12 @@ export function Privacy() {
         <li><b>Your AI keys:</b> encrypted, and never shown again. Only the last four characters stay readable.</li>
         <li><b>Messages to shared agents:</b> the questions, the answers, whether someone found an answer helpful, and any contact details a visitor chooses to leave.</li>
       </ul>
-      <p>Your internet address is only used for a short while to stop abuse, and isn’t saved with your work. There are no adverts and no visitor tracking.</p>
+      <p>Your internet address is used to stop abuse and isn’t saved with your work. There are no adverts and no visitor tracking.</p>
       <h2>Who else gets it</h2>
       <ul>
         <li><b>The AI company you pick</b> (Groq, Google Gemini, OpenAI or OpenRouter) gets the parts of your files and the questions it needs to answer. Its own privacy rules apply to those.</li>
         <li><b>Google</b> knows that you signed in here, if you do.</li>
+        <li><b>The company whose servers this site runs on</b> stores everything for us, and may keep internet addresses in its logs for a while.</li>
         <li><b>Anyone with the link</b> to an agent you share can ask it questions and read word-for-word quotes from its files.</li>
         <li><b>The owner of a shared agent</b> can read questions its visitors asked if the agent couldn’t answer them or the answer wasn’t helpful, one by one without the rest of the conversation. They also get messages left for them.</li>
       </ul>

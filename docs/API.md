@@ -22,7 +22,7 @@ any working stage ─► paused (continues by itself at reason.retry_at, or wait
 |---|---|
 | Create | `POST /agents` `{brief, pay_with: groq\|gemini\|openai\|openrouter\|free, unattended}` |
 | Edit before starting | `PUT /agents/{id}` `{brief?, unattended?}`, only while `collecting` |
-| Files, one at a time | `POST /agents/{id}/files` (form field `file`). `status` is `ok`, `empty`, `error` or `unsupported`; only `ok` files are kept |
+| Files, one at a time | `POST /agents/{id}/files` (form field `file`). `status` is `ok`, `empty`, `error` or `unsupported`; only `ok` files are kept. `507 storage_full` means that the site's disk is nearly full |
 | A web page as a file | `POST /agents/{id}/pages` `{url, replaces?}`. Same answer as an upload, with `url`. Refusals: `bad_address`, `page_gone`, `page_refused`, `page_unreachable`, `wrong_type`, `too_large` |
 | Begin | `POST /agents/{id}/start` |
 | Questions | `GET /agents/{id}/questions`, then `POST` `{answers: {q1: "..."}}`. Unanswered ones use their default |

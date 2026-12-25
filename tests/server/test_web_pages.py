@@ -429,6 +429,7 @@ def test_a_picture_that_was_always_there_holds_nothing_up(watched_pdf, monkeypat
     rule = "Shore staff get 24 days of paid annual leave.\n"
     watched_pdf(_pdf(rule * 4, cover=True), add=True)
     assert watched_pdf(_pdf(rule, cover=True))[0]["changed"] == ["rules.pdf"]
+    assert watched_pdf(_pdf(picture="white"))[0]["failed"] == ["rules.pdf"]  # as many pictures as before, but the text is gone
 
 
 @pytest.mark.skipif(not ocr.available(), reason="rapidocr is not installed")

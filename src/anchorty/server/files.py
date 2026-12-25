@@ -76,7 +76,8 @@ def says_something_new(name: str, before: bytes, data: bytes) -> bool:
     if data == before:
         return False
     old, new = load_bytes(name, before), load_bytes(name, data)
-    lost = len(new.unread_pages) > len(old.unread_pages) and new.char_count < old.char_count * (0.5 if ocr.available() else 0.9)
+    only_pictures = {p.number for p in new.pages} <= set(new.unread_pages)
+    lost = (len(new.unread_pages) > len(old.unread_pages) or new.unread_pages and only_pictures) and new.char_count < old.char_count * (0.5 if ocr.available() else 0.9)
     if lost or not (new.ok or _to_read_later(new)):
         raise ApiError(422, "no_readable_text", "There is nothing to read on this page any more.")
     return new.text != old.text or _looks(new, data) != _looks(old, before)

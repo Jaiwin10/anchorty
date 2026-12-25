@@ -64,6 +64,16 @@ def test_the_owner_gets_the_conversation_as_it_was_when_the_message_was_sent(sha
     assert c.get(f"{url}/inbox").json() == before and [m["role"] for m in before[0]["conversation"]] == ["user", "assistant"]
 
 
+def test_an_older_database_learns_to_keep_conversations(service):
+    from anchorty.server.db import ServerDB
+
+    service.db._run("ALTER TABLE contacts DROP COLUMN conversation_json")
+    service.db._run("INSERT INTO contacts (agent_id, contact, note, created_at) VALUES ('a', 'old@example.com', '', 1)")
+    db = ServerDB(service.store, service.config.secret_key.get_secret_value())
+    db.add_contact("a", "new@example.com", "", None)
+    assert [c["conversation_json"] for c in db.contacts("a")] == ["[]", "[]"]
+
+
 def test_visitors_are_told_and_offered_questions(shared):
     c, url, visitor, public = shared
     page = visitor.get(public).json()

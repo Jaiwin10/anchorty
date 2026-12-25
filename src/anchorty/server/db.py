@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS sent_messages (
 _ADDED = {"hosted_agents": {"release": "INTEGER", "files_changed": "INTEGER NOT NULL DEFAULT 0", "watch": "TEXT NOT NULL DEFAULT 'off'",
                            "next_check": "REAL NOT NULL DEFAULT 0", "model": "TEXT NOT NULL DEFAULT ''"},
           "agent_releases": {"model": "TEXT NOT NULL DEFAULT ':'"},
+          "contacts": {"conversation_json": "TEXT NOT NULL DEFAULT '[]'"},
           "shares": {"contact": "INTEGER NOT NULL DEFAULT 0", "suggested": "TEXT NOT NULL DEFAULT '[]'"}}  # columns newer than the table
 
 LEASE_S = 45.0

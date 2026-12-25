@@ -223,3 +223,10 @@ test('pages left unread by the last test say when they will be read', async () =
   show('files')
   expect(await screen.findByText('40 scanned pages not read yet. The next test reads up to 60.')).toBeVisible()
 })
+
+test('scanned pages that couldn’t be read are counted', async () => {
+  const { api, show } = await anAgent()
+  api.files = async () => [{ name: 'big.pdf', size: 1, status: 'ok', characters: 900, kept: true, scanned_pages: 0, failed_pages: 2 }]
+  show('files')
+  expect(await screen.findByText('900 characters. 2 scanned pages couldn’t be read. The next test tries again.')).toBeVisible()
+})

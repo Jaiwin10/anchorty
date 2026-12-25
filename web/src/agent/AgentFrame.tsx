@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
-import type { Agent, Me, PageNews as PageNewsEvent, Provider, SourceFile } from '../api/types'
+import { ApiError, type Agent, type Me, type PageNews as PageNewsEvent, type Provider, type SourceFile } from '../api/types'
 import { useAgent } from '../api/useAgent'
 import { shortAddress } from '../create/address'
 import { KeyForm, PROVIDERS, usableKey } from '../create/PayWith'
@@ -106,12 +106,11 @@ function Standing({ agent, news, onStarted, onChanged }: { agent: Agent; news?: 
     setError(undefined)
     try {
       const { stage } = await api.resume(agent.id)
-      if (stage !== 'ready') return onStarted()
-      setError('It’s trying another AI model right now. Test your changes once that’s over, or stop it under AI models.')
-      setBusy(false)
+      if (stage === 'ready') throw new ApiError('busy')
+      onStarted()
     } catch (e) {
       if (codeOf(e) === 'key_needed') setAskKey(true)
-      setError(sentence(e))
+      setError(codeOf(e) === 'busy' ? 'It’s trying another AI model right now. Test your changes once that’s over, or stop it under AI models.' : sentence(e))
       setBusy(false)
     }
   }

@@ -25,6 +25,7 @@ from anchorty.schemas.agent import AgentDefinition
 from anchorty.schemas.evals import CaseResult, EvalRun, EvalSet
 from anchorty.server import service as sv
 from anchorty.server.errors import ApiError, not_found
+from anchorty.server.providers import KEY_TROUBLE
 from anchorty.server.releases import serving
 from anchorty.server.service import Service
 from anchorty.server.views import final_run
@@ -91,6 +92,9 @@ def run_trial(service: Service, agent: dict, trial: dict, should_stop) -> None: 
         halt = describe(exc, "trial")
         if halt.kind == "cancelled":
             status = "stopped"
+        elif KEY_TROUBLE.search(halt.detail):
+            db.set_key_status(agent["user_id"], agent["provider"], "refused")
+            status, result = "failed", {"code": "key_refused"}
         else:
             status, result = "failed", {"code": {"daily_quota": "allowance_used_up", "budget": "token_budget_spent"}.get(halt.kind, "provider_unavailable")}
     if status != "failed":

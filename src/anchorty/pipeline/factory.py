@@ -220,7 +220,7 @@ class Factory:
             self._event(run_id, ws, "ingest", f"read scanned page {done} of {total} ({name})", level="progress", data={"type": "scan", "file": name, "done": done, "total": total})
 
         for name, pages in ocr.read_scans(ws.documents_dir, tell).items():
-            self._event(run_id, ws, "ingest", f"{name}: {pages} scanned page(s) not read, the limit is {ocr.MAX_PAGES}", level="warning")
+            self._event(run_id, ws, "ingest", f"{name}: {pages} scanned page(s) could not be read or were over the limit of {ocr.MAX_PAGES}", level="warning")
 
     def documents(self, ws: Workspace) -> list[LoadedDocument]:
         return load_folder(ws.documents_dir)

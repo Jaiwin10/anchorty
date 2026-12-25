@@ -27,26 +27,28 @@ def add_page(service: Service, agent: dict, url: str, replaces: str = "") -> dic
 
 
 def check(service: Service, agent: dict) -> dict:
-    """Look at every page of one agent. Returns the names of changed and vanished files."""
+    """Look at every page of one agent. Returns the names of changed and vanished files, and of those that could not be checked or saved."""
     folder: Path = service.workspace(agent).documents_dir
     known = files.web_pages(folder)
-    changed, gone = [], []
+    changed, gone, failed = [], [], []
     for name, page in known.items():
         try:
             now = fetch(page["url"])
-        except ApiError as exc:
+            digest = files.text_hash(name, now.data)
+            if digest != page["text"] and files.load_bytes(name, now.data).ok and files.renew_page(folder, name, page["url"], now.data, digest):
+                changed.append(name)
+        except ApiError as exc:  # a website that is down for a day is not a change
             if exc.code == "page_gone":
                 gone.append(name)
-            continue  # a website that is down for a day is not a change
-        digest = files.text_hash(name, now.data)
-        if digest != page["text"] and files.load_bytes(name, now.data).ok and files.renew_page(folder, name, page["url"], now.data, digest):
-            changed.append(name)
+        except Exception:  # the other pages still count, and what already changed must be told and tested
+            log.exception("Checking %s of %s failed", name, agent["agent_id"])
+            failed.append(name)
     if changed:
         service.db.mark_files_changed(agent["agent_id"])
     if changed or gone:
         service.store.add_event(None, "pages", f"{len(changed)} changed, {len(gone)} gone", data={"type": "pages_changed", "changed": changed, "gone": gone},
                                 agent_id=agent["agent_id"])
-    return {"changed": changed, "gone": gone}
+    return {"changed": changed, "gone": gone, "failed": failed}
 
 
 def check_due(service: Service, stop: threading.Event | None = None) -> int:

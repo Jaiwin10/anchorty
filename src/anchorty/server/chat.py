@@ -16,8 +16,8 @@ from anchorty.schemas.agent import AgentDefinition, definition_hash
 from anchorty.server.db import ServerDB
 from anchorty.server.errors import ApiError
 from anchorty.server.files import web_pages
+from anchorty.server.providers import KEY_TROUBLE
 from anchorty.server.releases import tested_model
-from anchorty.server.worker import _KEY_TROUBLE
 from anchorty.undertow.graph import KnowledgeGraph
 from anchorty.undertow.rulings import load_rulings
 from anchorty.utils.text import quote_in_text
@@ -84,7 +84,7 @@ def reply(ws: Workspace, runtime: AgentRuntime, tested: bool, message: str, hist
             turn = runtime.answer(message, past)
     except LLMUnavailableError as exc:
         halt = describe(exc, "chat")
-        if _KEY_TROUBLE.search(halt.detail):
+        if KEY_TROUBLE.search(halt.detail):
             raise ApiError(409, "key_refused", "The AI provider refused this key.") from exc
         if halt.kind == "daily_quota":
             raise ApiError(429, "allowance_used_up", "The AI allowance of this key is used up for now.", retry_after=halt.retry_after) from exc

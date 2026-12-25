@@ -124,6 +124,7 @@ def test_page_titles():
     assert first("<title>Home Improvement Guide</title><h2>Home</h2><p>Paint first.</p>") == "## Home Improvement Guide"
     assert first("<title>Leave rules | Acme</title><h1>Leave Rules</h1><p>x</p>") == "## Leave Rules"
     assert first("<body><svg><title>Logo</title></svg><h1>Rules</h1><p>Text of the rules.</p>") == "## Rules"
+    assert "Secret" not in read_html(b"<body><div hidden><title>Secret</title></div><h1>Rules</h1><p>Text of the rules.</p>")
     assert "hidden" not in read_html(b'<p style="DISPLAY: None">hidden words</p><p>shown</p>')
 
 
@@ -141,9 +142,11 @@ def test_one_unreadable_page_does_not_cost_the_others(tmp_path, monkeypatch):
             return got
 
     monkeypatch.setattr(ocr, "_Reader", Reader)
-    ocr.read_scans(tmp_path)
+    assert ocr.read_scans(tmp_path) == {"a.png": 1}
     a, b = load_folder(tmp_path)
-    assert a.status == "empty" and a.unread_pages == [] and b.ok
+    assert a.unread_pages == [1] and b.ok
+    texts = iter(["This time the first one is read as well."])
+    assert ocr.read_scans(tmp_path) == {} and all(d.ok for d in load_folder(tmp_path))
 
 
 @needs_ocr

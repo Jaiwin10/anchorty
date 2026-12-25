@@ -8,12 +8,12 @@
   build         everything else, resumable at any point
 
 Running out of AI allowance pauses an agent and tries again by itself. A refused key also pauses it, until the owner acts.
+Only a trial never pauses: its agent keeps working, so the trial ends with the reason and the owner can start it again.
 """
 
 from __future__ import annotations
 
 import os
-import re
 import socket
 import threading
 import time
@@ -31,7 +31,7 @@ from anchorty.schemas.requirements import GroundingReport, IntakeAnalysis, Requi
 from anchorty.server import pages
 from anchorty.server import service as sv
 from anchorty.server.db import LEASE_S
-from anchorty.server.providers import NoKeyError
+from anchorty.server.providers import KEY_TROUBLE, NoKeyError
 from anchorty.server.releases import freeze
 from anchorty.server.service import Service
 from anchorty.server.trials import run_trial
@@ -45,7 +45,6 @@ _RANK = {"not_ready": 0, "ready_with_caveats": 1, "ready": 2}
 MAX_ATTEMPTS = 5  # a job that keeps killing its worker is given up
 RETRY_DELAYS_S = (120, 300, 900, 1800, 3600)
 MAX_PAUSES = 48
-_KEY_TROUBLE = re.compile(r"rejected the API key|API_KEY is not set", re.I)
 
 
 class Worker:
@@ -227,7 +226,7 @@ class Worker:
             self._end(job, name, sv.STOPPED, {"code": "stopped_by_user"})
         elif halt.kind == "budget":
             self._end(job, name, sv.STOPPED, {"code": "token_budget_spent", "budget": self.s.settings.run_token_budget})
-        elif _KEY_TROUBLE.search(halt.detail):
+        elif KEY_TROUBLE.search(halt.detail):
             if agent["funding"] == "own":
                 self.s.db.set_key_status(agent["user_id"], agent["provider"], "refused")
             self._pause(job, name, {"code": "key_refused", "provider": agent["provider"]})

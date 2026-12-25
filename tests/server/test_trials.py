@@ -131,3 +131,16 @@ def test_an_unexpected_error_ends_the_trial(owner, worker, service, models_diffe
     assert (saved["status"], saved["result"]) == ("failed", {"code": "internal_error"})
     last = [e["data"] for e in service.store.next_events(aid, 0, 10_000) if (e.get("data") or {}).get("type") == "trial"][-1]
     assert last["status"] == "failed" and c.get(url).json()["stage"] == "ready"
+
+
+def test_a_refused_key_is_named_as_the_reason(owner, worker, service, models_differ):  # noqa: F811
+    c, url = owner
+
+    def refused(_m, _model):  # noqa: ANN001, ANN202
+        raise LLMUnavailableError("Groq rejected the API key (401): nope")
+
+    models_differ.routes.insert(0, ("## Output contract", refused))
+    c.post(f"{url}/trials", json={"model": "big-model"})
+    drain(worker)
+    assert c.get(f"{url}/trials").json()["trials"][0]["result"] == {"code": "key_refused"}
+    assert c.get("/api/v1/me").json()["keys"][0]["status"] == "refused" and c.get(url).json()["stage"] == "ready"

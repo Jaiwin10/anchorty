@@ -117,9 +117,9 @@ def read_scans(folder: Path, on_page: Callable[[str, int, int], None] | None = N
                 try:
                     img = open_image(data) if path.suffix.lower() in IMAGE_KINDS else pdf_text.render_page(data, n, LONG_SIDE)
                     found[n] = reader.text(img)
-                except Exception:  # one strange page must not cost the others; it counts as a page without text
+                except Exception:  # one strange page must not cost the others; it stays unread, so the next build tries again
                     log.exception("Page %d of %s could not be read", n, path.name)
-                    found[n] = ""
+                    left[path.name] = left.get(path.name, 0) + 1
                 done += 1
                 _save(_cache(folder, sha), found)  # page by page: a restart does not begin again
                 if on_page:

@@ -49,11 +49,15 @@ def _link_tree(src: Path, dst: Path) -> None:
     """Uploaded files are never edited in place, so versions can share them on disk."""
     dst.mkdir(parents=True)
     for p in src.iterdir():
+        if p.name in (".lock", ".fresh"):
+            continue
         if p.is_file():
             try:
                 os.link(p, dst / p.name)
             except OSError:
                 shutil.copy2(p, dst / p.name)
+        elif p.name == ".ocr":
+            _link_tree(p, dst / p.name)
 
 
 def freeze(service: Service, agent: dict) -> int:
@@ -74,7 +78,7 @@ def freeze(service: Service, agent: dict) -> int:
         if p.exists():
             shutil.copy2(p, tmp / p.name)
     os.replace(tmp, dst)
-    db.add_release(ws.agent_id, n, card, fingerprint, agent.get("release"))  # type: ignore[arg-type]
+    db.add_release(ws.agent_id, n, card, fingerprint, agent.get("release"), f"{agent['provider']}:{agent['model']}")  # type: ignore[arg-type]
     for old in known[MAX_KEPT - 1 :]:
         if old["n"] != agent.get("release"):
             db.drop_release(ws.agent_id, old["n"])
@@ -117,11 +121,17 @@ def corrections(ws: Workspace) -> list[dict]:
     return [{**c.model_dump(), "status": status.get(c.id, "waiting_for_retest")} for c in load_corrections(ws.corrections_path)]
 
 
+def tested_model(agent: dict) -> str:
+    """The model the owner had chosen when the current version was tested; empty for the provider's usual one."""
+    provider, _, model = (agent.get("release_model") or ":").partition(":")
+    return model if provider == agent["provider"] else ""
+
+
 def needs_retest(service: Service, agent: dict) -> bool:
     """Has the owner changed anything that the current version was not tested with?"""
     if not agent.get("release"):
         return False
-    if agent["files_changed"]:
+    if agent["files_changed"] or agent["model"] != tested_model(agent):
         return True
     ws = service.workspace(agent)
     tests = load_artifact(ws, "eval_set.json") or {}

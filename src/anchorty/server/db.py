@@ -73,9 +73,38 @@ CREATE TABLE IF NOT EXISTS agent_keys (
 );
 CREATE INDEX IF NOT EXISTS idx_agent_keys ON agent_keys(agent_id);
 """
-_ADDED = {"hosted_agents": {"release": "INTEGER", "files_changed": "INTEGER NOT NULL DEFAULT 0"}}  # columns newer than the table
+_SCHEMA += """
+CREATE TABLE IF NOT EXISTS message_votes (message_id INTEGER PRIMARY KEY, helpful INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS contacts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT NOT NULL, contact TEXT NOT NULL, note TEXT NOT NULL, conversation_json TEXT NOT NULL,
+    created_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_contacts_agent ON contacts(agent_id);
+CREATE TRIGGER IF NOT EXISTS votes_go_with_messages AFTER DELETE ON chat_messages BEGIN
+    DELETE FROM message_votes WHERE message_id = OLD.id;
+END;
+"""
+_SCHEMA += """
+CREATE TABLE IF NOT EXISTS trials (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT NOT NULL, release INTEGER NOT NULL, model TEXT NOT NULL,
+    status TEXT NOT NULL, result_json TEXT NOT NULL DEFAULT 'null', created_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_trials_agent ON trials(agent_id);
+"""
+_SCHEMA += """
+CREATE TABLE IF NOT EXISTS sent_messages (
+    agent_id TEXT NOT NULL, sender TEXT NOT NULL, client_id TEXT NOT NULL, chat_id TEXT, message_id INTEGER, created_at REAL NOT NULL,
+    PRIMARY KEY (agent_id, sender, client_id)
+);
+"""
+_ADDED = {"hosted_agents": {"release": "INTEGER", "files_changed": "INTEGER NOT NULL DEFAULT 0", "watch": "TEXT NOT NULL DEFAULT 'off'",
+                           "next_check": "REAL NOT NULL DEFAULT 0", "model": "TEXT NOT NULL DEFAULT ''"},
+          "agent_releases": {"model": "TEXT NOT NULL DEFAULT ':'"},
+          "contacts": {"conversation_json": "TEXT NOT NULL DEFAULT '[]'"},
+          "shares": {"contact": "INTEGER NOT NULL DEFAULT 0", "suggested": "TEXT NOT NULL DEFAULT '[]'"}}  # columns newer than the table
 
 LEASE_S = 45.0
+ANSWER_S = 300.0  # an answer that takes longer than this has been lost
 
 
 def today() -> str:
@@ -171,6 +200,8 @@ class ServerDB:
         month_ago = time.time() - 30 * 86400
         self._run("DELETE FROM chat_messages WHERE chat_id IN (SELECT id FROM chats WHERE user_id='public' AND created_at < ?)", month_ago)
         self._run("DELETE FROM chats WHERE user_id='public' AND created_at < ?", month_ago)
+        self._run("DELETE FROM contacts WHERE created_at < ?", time.time() - 90 * 86400)
+        self._run("DELETE FROM sent_messages WHERE created_at < ?", time.time() - 86400)
         self._run("DELETE FROM daily_counts WHERE day < ?", time.strftime("%Y-%m-%d", time.gmtime(time.time() - 7 * 86400)))
 
     # --------------------------------------------------------------- keys
@@ -201,7 +232,7 @@ class ServerDB:
         self._run("INSERT INTO hosted_agents (agent_id, user_id, provider, funding, unattended, stage, created_at, updated_at) VALUES (?,?,?,?,?,'collecting',?,?)",
                   agent_id, user_id, provider, funding, int(unattended), now, now)
 
-    _AGENT = ("SELECT h.*, a.name, a.brief, a.root_dir, COALESCE(r.score, a.final_score) AS final_score, COALESCE(r.verdict, a.readiness) AS readiness "
+    _AGENT = ("SELECT h.*, a.name, a.brief, a.root_dir, COALESCE(r.score, a.final_score) AS final_score, COALESCE(r.verdict, a.readiness) AS readiness, r.model AS release_model "
               "FROM hosted_agents h JOIN agents a ON a.id = h.agent_id LEFT JOIN agent_releases r ON r.agent_id = h.agent_id AND r.n = h.release")
 
     @staticmethod
@@ -233,21 +264,33 @@ class ServerDB:
             return True
 
     def set_funding(self, agent_id: str, provider: str, funding: str) -> None:
-        self._run("UPDATE hosted_agents SET provider=?, funding=? WHERE agent_id=?", provider, funding, agent_id)
+        self._run("UPDATE hosted_agents SET model=CASE WHEN provider=? THEN model ELSE '' END, provider=?, funding=? WHERE agent_id=?", provider, provider, funding, agent_id)
 
     def forget_agent(self, agent_id: str) -> None:
         with self._conn() as c:
             c.execute("DELETE FROM chat_messages WHERE chat_id IN (SELECT id FROM chats WHERE agent_id=?)", (agent_id,))
-            for table in ("chats", "jobs", "agent_releases", "shares", "agent_keys", "hosted_agents"):
+            for table in ("chats", "jobs", "agent_releases", "shares", "agent_keys", "contacts", "trials", "sent_messages", "hosted_agents"):
                 c.execute(f"DELETE FROM {table} WHERE agent_id=?", (agent_id,))
 
     def mark_files_changed(self, agent_id: str) -> None:
         self._run("UPDATE hosted_agents SET files_changed=1 WHERE agent_id=? AND stage != 'collecting'", agent_id)
 
+    def set_watch(self, agent_id: str, mode: str, first_check: float) -> None:
+        self._run("UPDATE hosted_agents SET watch=?, next_check=? WHERE agent_id=?", mode, first_check, agent_id)
+
+    def claim_page_check(self, every_s: float) -> str | None:
+        """An agent whose web pages are due for a look. Moves its next look on at once, so two workers don't both go."""
+        now = time.time()
+        with self._conn() as c:
+            row = c.execute("""UPDATE hosted_agents SET next_check=? WHERE agent_id = (SELECT agent_id FROM hosted_agents
+                               WHERE watch != 'off' AND stage='ready' AND next_check < ? ORDER BY next_check LIMIT 1) RETURNING agent_id""", (now + every_s, now)).fetchone()
+        return row["agent_id"] if row else None
+
     # ----------------------------------------------------------- versions
-    def add_release(self, agent_id: str, n: int, card: dict, fingerprint: str, based_on: int | None) -> None:
-        self._run("INSERT INTO agent_releases (agent_id, n, created_at, tested_at, score, verdict, tests, fingerprint, based_on) VALUES (?,?,?,?,?,?,?,?,?)",
-                  agent_id, n, time.time(), card["generated_at"], card["final_score"], card["readiness"]["status"], card["eval_set_hash"], fingerprint, based_on)
+    def add_release(self, agent_id: str, n: int, card: dict, fingerprint: str, based_on: int | None, model: str) -> None:
+        """`model` is "provider:model" as chosen by the owner, or "provider:" for the usual one."""
+        self._run("INSERT INTO agent_releases (agent_id, n, created_at, tested_at, score, verdict, tests, fingerprint, based_on, model) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                  agent_id, n, time.time(), card["generated_at"], card["final_score"], card["readiness"]["status"], card["eval_set_hash"], fingerprint, based_on, model)
 
     def releases(self, agent_id: str) -> list[dict]:
         """Newest first."""
@@ -267,10 +310,39 @@ class ServerDB:
     def test_set_number(self, agent_id: str, n: int | None) -> int:
         return self.test_set_numbers(agent_id).get(n or 0, 1)
 
+    # ------------------------------------------------------- model trials
+    def set_model(self, agent_id: str, model: str) -> None:
+        self._run("UPDATE hosted_agents SET model=? WHERE agent_id=?", model, agent_id)
+
+    @staticmethod
+    def _trial_row(row: dict) -> dict:
+        return {**{k: v for k, v in row.items() if k not in ("result_json", "agent_id")}, "result": json.loads(row["result_json"])}
+
+    def add_trial(self, agent_id: str, release: int, model: str) -> dict:
+        with self._conn() as c:
+            tid = c.execute("INSERT INTO trials (agent_id, release, model, status, created_at) VALUES (?,?,?,'waiting',?)", (agent_id, release, model, time.time())).lastrowid
+        return self.trial(tid)  # type: ignore[arg-type, return-value]
+
+    def forget_old_trials(self, agent_id: str, keep: int) -> None:
+        self._run("DELETE FROM trials WHERE agent_id=? AND id NOT IN (SELECT id FROM trials WHERE agent_id=? ORDER BY id DESC LIMIT ?)", agent_id, agent_id, keep)
+
+    def trial(self, trial_id: int) -> dict | None:
+        row = self._one("SELECT * FROM trials WHERE id=?", trial_id)
+        return self._trial_row(row) if row else None
+
+    def trials(self, agent_id: str) -> list[dict]:
+        return [self._trial_row(r) for r in self._all("SELECT * FROM trials WHERE agent_id=? ORDER BY id DESC", agent_id)]
+
+    def set_trial(self, trial_id: int, status: str, result: dict | None = None) -> None:
+        self._run("UPDATE trials SET status=?, result_json=? WHERE id=?", status, json.dumps(result), trial_id)
+
+    def drop_trial(self, trial_id: int) -> None:
+        self._run("DELETE FROM trials WHERE id=?", trial_id)
+
     # ------------------------------------------------------------ sharing
     @staticmethod
     def _share_row(row: dict | None) -> dict | None:
-        return {**row, "embed_sites": json.loads(row["embed_sites"])} if row else None
+        return {**row, "embed_sites": json.loads(row["embed_sites"]), "suggested": json.loads(row["suggested"])} if row else None
 
     def share(self, agent_id: str) -> dict | None:
         return self._share_row(self._one("SELECT * FROM shares WHERE agent_id=?", agent_id))
@@ -278,13 +350,43 @@ class ServerDB:
     def share_by_slug(self, slug: str) -> dict | None:
         return self._share_row(self._one("SELECT * FROM shares WHERE slug=?", slug))
 
-    def save_share(self, agent_id: str, enabled: bool, show_details: bool, daily_messages: int, embed: bool, embed_sites: list[str]) -> dict:
+    def save_share(self, agent_id: str, enabled: bool, show_details: bool, daily_messages: int, embed: bool, embed_sites: list[str],
+                   contact: bool = False, suggested: list[str] | None = None) -> dict:
         """The address is made once and kept, so switching a link off and on again does not break it."""
-        self._run("INSERT INTO shares (agent_id, slug, enabled, show_details, daily_messages, embed, embed_sites, created_at) VALUES (?,?,?,?,?,?,?,?) "
+        self._run("INSERT INTO shares (agent_id, slug, enabled, show_details, daily_messages, embed, embed_sites, contact, suggested, created_at) VALUES (?,?,?,?,?,?,?,?,?,?) "
                   "ON CONFLICT(agent_id) DO UPDATE SET enabled=excluded.enabled, show_details=excluded.show_details, daily_messages=excluded.daily_messages, "
-                  "embed=excluded.embed, embed_sites=excluded.embed_sites",
-                  agent_id, secrets.token_hex(8), int(enabled), int(show_details), daily_messages, int(embed), json.dumps(embed_sites), time.time())
+                  "embed=excluded.embed, embed_sites=excluded.embed_sites, contact=excluded.contact, suggested=excluded.suggested",
+                  agent_id, secrets.token_hex(8), int(enabled), int(show_details), daily_messages, int(embed), json.dumps(embed_sites),
+                  int(contact), json.dumps(suggested or []), time.time())
         return self.share(agent_id)  # type: ignore[return-value]
+
+    # --------------------------------------------- what people outside said
+    def outside_questions(self, agent_id: str, days: int, limit: int) -> list[dict]:
+        """Newest first: each question with what became of it, without anything about who asked."""
+        rows = self._all("""SELECT q.chat_id, q.body_json AS asked, a.body_json AS answer, q.created_at AS at, v.helpful FROM chats c
+                            JOIN chat_messages q ON q.chat_id = c.id AND q.role = 'user'
+                            JOIN chat_messages a ON a.id = (SELECT MIN(id) FROM chat_messages WHERE chat_id = c.id AND role = 'assistant' AND id > q.id)
+                            LEFT JOIN message_votes v ON v.message_id = a.id
+                            WHERE c.agent_id = ? AND c.user_id = 'public' AND q.created_at > ? ORDER BY q.id DESC LIMIT ?""", agent_id, time.time() - days * 86400, limit)
+        return [{"chat_id": r["chat_id"], "question": json.loads(r["asked"])["text"], "declined": bool(json.loads(r["answer"])["declined"]), "at": r["at"],
+                 "day": time.strftime("%Y-%m-%d", time.gmtime(r["at"])), "helpful": r["helpful"]} for r in rows]
+
+    def vote(self, agent_id: str, chat_id: str, message_id: int, helpful: bool) -> bool:
+        return self._run("INSERT INTO message_votes (message_id, helpful) SELECT m.id, ? FROM chat_messages m JOIN chats c ON c.id = m.chat_id "
+                         "WHERE m.id=? AND c.id=? AND c.agent_id=? AND c.user_id='public' AND m.role='assistant' ON CONFLICT(message_id) DO UPDATE SET helpful=excluded.helpful",
+                         int(helpful), message_id, chat_id, agent_id) > 0
+
+    def add_contact(self, agent_id: str, contact: str, note: str, chat_id: str | None) -> None:
+        """Keeps a copy of the conversation, not a link to it: what the visitor asks afterwards is not the owner's business."""
+        said = [{"role": m["role"], "text": m["text"]} for m in self.messages(chat_id)] if chat_id else []
+        self._run("INSERT INTO contacts (agent_id, contact, note, conversation_json, created_at) VALUES (?,?,?,?,?)", agent_id, contact, note,
+                  json.dumps(said), time.time())
+
+    def contacts(self, agent_id: str) -> list[dict]:
+        return self._all("SELECT * FROM contacts WHERE agent_id=? ORDER BY id DESC", agent_id)
+
+    def delete_contact(self, agent_id: str, contact_id: int) -> bool:
+        return self._run("DELETE FROM contacts WHERE agent_id=? AND id=?", agent_id, contact_id) > 0
 
     def add_agent_key(self, agent_id: str, name: str, daily_messages: int) -> tuple[str, dict]:
         token, kid = f"ak_{secrets.token_urlsafe(32)}", f"key_{uuid.uuid4().hex[:12]}"
@@ -409,6 +511,8 @@ class ServerDB:
     def drop_waiting(self, agent_id: str) -> bool:
         """Remove a job that waits for its next try. False if a worker has it already, which is then left alone."""
         with self._conn() as c:
+            for row in c.execute("SELECT payload_json FROM jobs WHERE agent_id=? AND status='queued' AND kind='trial'", (agent_id,)).fetchall():
+                c.execute("UPDATE trials SET status='stopped' WHERE id=?", (json.loads(row["payload_json"])["trial_id"],))
             c.execute("UPDATE jobs SET status='cancelled' WHERE agent_id=? AND status='queued'", (agent_id,))
             return c.execute("SELECT 1 FROM jobs WHERE agent_id=? AND status='running'", (agent_id,)).fetchone() is None
 
@@ -434,6 +538,26 @@ class ServerDB:
     def add_message(self, chat_id: str, role: str, body: dict) -> int:
         with self._conn() as c:
             return int(c.execute("INSERT INTO chat_messages (chat_id, role, body_json, created_at) VALUES (?,?,?,?)", (chat_id, role, json.dumps(body), time.time())).lastrowid or 0)
+
+    def claim_message(self, agent_id: str, sender: str, client_id: str) -> dict | None:
+        """None if this message is new and now ours to answer; otherwise what became of it (`message_id` is null while it is being answered)."""
+        now = time.time()
+        with self._conn() as c:
+            c.execute("DELETE FROM sent_messages WHERE agent_id=? AND sender=? AND client_id=? AND message_id IS NULL AND created_at < ?", (agent_id, sender, client_id, now - ANSWER_S))
+            if c.execute("INSERT OR IGNORE INTO sent_messages (agent_id, sender, client_id, created_at) VALUES (?,?,?,?)", (agent_id, sender, client_id, now)).rowcount:
+                return None
+            return dict(c.execute("SELECT * FROM sent_messages WHERE agent_id=? AND sender=? AND client_id=?", (agent_id, sender, client_id)).fetchone())
+
+    def settle_message(self, agent_id: str, sender: str, client_id: str, chat_id: str | None, message_id: int | None) -> None:
+        """Remember the answer, or forget the attempt if there was none, so that it can be made again."""
+        if message_id is None:
+            self._run("DELETE FROM sent_messages WHERE agent_id=? AND sender=? AND client_id=?", agent_id, sender, client_id)
+        else:
+            self._run("UPDATE sent_messages SET chat_id=?, message_id=? WHERE agent_id=? AND sender=? AND client_id=?", chat_id, message_id, agent_id, sender, client_id)
+
+    def message(self, message_id: int) -> dict | None:
+        r = self._one("SELECT * FROM chat_messages WHERE id=?", message_id)
+        return {"id": r["id"], "role": r["role"], **json.loads(r["body_json"])} if r else None
 
     def messages(self, chat_id: str) -> list[dict]:
         return [{"id": r["id"], "role": r["role"], "created_at": r["created_at"], **json.loads(r["body_json"])}

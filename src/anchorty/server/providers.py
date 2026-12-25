@@ -19,6 +19,7 @@ from anchorty.llm.client import LLMClient
 from anchorty.server.db import ServerDB
 
 MAX_CLIENTS = 256
+KEY_TROUBLE = re.compile(r"rejected the API key|API_KEY is not set", re.I)
 
 
 class NoKeyError(RuntimeError):
@@ -51,10 +52,10 @@ class Clients:
             secret = self.db.key_secret(agent["user_id"], agent["provider"])
             if secret is None:
                 raise NoKeyError(f"No {agent['provider']} key is saved for this account.")
-        return self._client(agent["provider"], secret, agent["agent_id"])
+        return self._client(agent["provider"], secret, agent["agent_id"], agent.get("model") or "")
 
-    def _client(self, provider: str, secret: str | None, scope: str) -> tuple[Settings, LLMClient]:
-        settings = self.settings_for(provider, secret)
+    def _client(self, provider: str, secret: str | None, scope: str, model: str = "") -> tuple[Settings, LLMClient]:
+        settings = self.settings_for(provider, secret).model_copy(update={"agent_model_override": model})
         key = f"{provider}:{hashlib.sha256((secret or 'site').encode()).hexdigest()}"
         client = LLMClient(settings=settings, store=self.db.store, cache_scope=scope)
         with self._lock:
@@ -66,6 +67,9 @@ class Clients:
             self._adapters.move_to_end(key)
             client._providers[provider] = adapter
         return settings, client
+
+    def models(self, provider: str, secret: str) -> list[str]:
+        return LLMClient(settings=self.settings_for(provider, secret), store=self.db.store).provider(provider).health().models
 
     def check(self, provider: str, secret: str) -> str:
         """'working', 'refused' or 'unreachable'. Asks the provider; spends no tokens."""

@@ -27,6 +27,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+scans = ["rapidocr>=3.10", "pillow>=11"]
 server = ["fastapi>=0.115", "uvicorn>=0.30", "python-multipart>=0.0.9", "cryptography>=43"]
 dev = ["pytest>=8", "ruff>=0.5"]
 

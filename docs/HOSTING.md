@@ -1,7 +1,7 @@
 # Hosting Anchorty
 
 One container runs everything: the web API and, beside it, a build worker that is restarted if it dies. It needs a host that
-can run a Docker image with a **persistent disk** and about 2 GB of memory. Run a single container: SQLite and the request
+can run a Docker image with a **persistent disk** and about 3 GB of memory (reading a scanned page needs almost 1 GB for a moment). Run a single container: SQLite and the request
 limits assume one web process.
 
 ## Before launch
@@ -34,6 +34,7 @@ docker run -d --name anchorty --restart unless-stopped -p 8000:8000 -v anchorty-
 | `ANCHORTY_FREE_BUILDS_PER_DAY` | no | builds a day on **your** key, one per signed-in person ever. Default 0: you pay for nothing |
 | `ANCHORTY_FREE_CHATS_PER_DAY` | no | messages a day per person on **your** key, with example agents and free-built ones. Default 0 |
 | `ANCHORTY_LLM_PROVIDER` and that provider's key | for free use | which of your keys pays, e.g. `gemini` with `GEMINI_API_KEY` |
+| `ANCHORTY_FETCH_PROXY` | no | only if the server cannot reach the internet directly: the proxy for reading web pages. It must block private addresses itself |
 | `ANCHORTY_RUN_TOKEN_BUDGET` | no | most tokens one build may use, default 400000. Together with the free builds this caps your daily bill |
 
 Mounted volumes must be writable by user id 10001.
@@ -43,6 +44,7 @@ Mounted volumes must be writable by user id 10001.
 - **Updates:** stop, rebuild and start again. Unfinished builds continue where they were.
 - **Backups:** everything is in `/data`. Stop the container or use `sqlite3 anchorty.db ".backup ..."`; copying a live
   database file can produce a broken copy. The secret key is not in there, so back it up separately.
+- **Visitors' words:** conversations on public links are deleted after 30 days, messages in an agent's inbox after 90.
 - **Guests:** their work is deleted after 24 hours, automatically.
 - **A stuck build:** a job whose worker is gone is taken over after 45 seconds, and given up after five attempts.
 

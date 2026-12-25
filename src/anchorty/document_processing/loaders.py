@@ -1,4 +1,4 @@
-"""Document loaders for PDF, DOCX, PPTX, TXT/MD, CSV and XLSX.
+"""Document loaders for PDF, DOCX, PPTX, HTML, TXT/MD, CSV, XLSX and pictures of text.
 
 Every file yields a LoadedDocument, including files that fail: failures carry a status and a readable
 error so the UI and reports can show them instead of silently dropping documents.
@@ -7,16 +7,18 @@ error so the UI and reports can show them instead of silently dropping documents
 from __future__ import annotations
 
 import io
+import re
 import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from anchorty.utils.text import sha256_bytes, slugify
+from anchorty.document_processing import ocr
+from anchorty.utils.text import sha256_bytes, sha256_text, slugify
 
 SUPPORTED_EXTENSIONS = {".pdf": "pdf", ".docx": "docx", ".txt": "txt", ".md": "md", ".csv": "csv",
-                        ".xlsx": "xlsx", ".pptx": "pptx"}
+                        ".xlsx": "xlsx", ".pptx": "pptx", ".html": "html", ".htm": "html", **ocr.IMAGE_KINDS}
 TABULAR_KINDS = {"csv", "xlsx"}
 MAX_FILE_BYTES = 25 * 1024 * 1024
 MAX_UNPACKED_BYTES = 200 * 1024 * 1024  # Office files are zip archives; a tiny one can unpack to gigabytes
@@ -42,6 +44,7 @@ class LoadedDocument:
     columns: list[str] = field(default_factory=list)
     error: str | None = None
     warnings: list[str] = field(default_factory=list)
+    unread_pages: list[int] = field(default_factory=list)  # pages that are only a picture and were not read yet
 
     @property
     def tabular(self) -> bool:
@@ -81,16 +84,54 @@ def _doc_id(filename: str, digest: str) -> str:
     return f"{slugify(Path(filename).stem, 28)}-{digest[:6]}"
 
 
-def _load_pdf(data: bytes) -> tuple[list[Page], list[str]]:
-    from anchorty.document_processing.pdf_text import read_pdf
+_LOOKALIKES = str.maketrans("oil|sbz", "0111582")  # what a reader of pictures mixes up
 
-    pages, warnings = [], []
-    for i, text in enumerate(read_pdf(data), start=1):
+
+def _only_seen(seen: str, typed: str) -> str:
+    """What was read from a picture, without the lines that are typed on the page as well: those have no reading mistakes in them.
+    In doubt a line stays as it is. "27 days" below a typed "24 days" is something the owner has to know."""
+    def plain(line: str) -> str:
+        return "".join(line.lower().split()).translate(_LOOKALIKES)
+
+    known = {plain(line) for line in typed.splitlines()} - {""}
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(line for line in seen.splitlines() if plain(line) not in known)).strip()
+
+
+def _load_pdf(data: bytes, read: dict[int, str]) -> tuple[list[Page], list[str], list[int]]:
+    from anchorty.document_processing.pdf_text import read_pdf, what_is_on
+
+    pages, warnings, unread = [], [], []
+    texts = read_pdf(data)
+    few_words = [i for i, text in enumerate(texts, start=1) if len(text) < 100]
+    kinds = what_is_on(data, few_words) if few_words else {}
+    for i, text in enumerate(texts, start=1):
+        # Scanner apps write their name under every page, so a few words do not mean that there is nothing left to read
+        if i not in read and (kinds[i] != "nothing" if not text else kinds.get(i) == "picture"):
+            unread.append(i)
+        if seen := _only_seen(read.get(i, ""), text):
+            text = f"{text}\n\n{seen}".strip()
+            warnings.append(f"page {i} was read from a scan; check important numbers")
+        elif not text:
+            warnings.append(f"page {i} is empty" if kinds[i] == "nothing" else f"page {i} has no extractable text (scanned image?)")
+        elif i in unread:
+            warnings.append(f"page {i} is a picture with only a few words of text on it")
         if text:
             pages.append(Page(i, text))
-        else:
-            warnings.append(f"page {i} has no extractable text (scanned image?)")
-    return pages, warnings
+    return pages, warnings, unread
+
+
+def _load_image(data: bytes, read: dict[int, str]) -> tuple[list[Page], list[str], list[int]]:
+    if 1 not in read:
+        ocr.open_image(data)  # a broken picture is reported now, not when it is read
+        return [], [], [1]
+    return ([Page(1, read[1])] if read[1] else []), ["read from a picture; check important numbers"], []
+
+
+def _load_html(data: bytes) -> tuple[list[Page], list[str]]:
+    from anchorty.document_processing.html_text import read_html
+
+    text = read_html(data)
+    return ([Page(1, text)] if text else []), []
 
 
 def _load_docx(data: bytes) -> tuple[list[Page], list[str]]:
@@ -119,10 +160,10 @@ def _load_docx(data: bytes) -> tuple[list[Page], list[str]]:
 def _load_text(data: bytes) -> tuple[list[Page], list[str]]:
     warnings = []
     try:
-        text = data.decode("utf-8")
+        text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
-        text = data.decode("latin-1")
-        warnings.append("file is not UTF-8; decoded as Latin-1")
+        text = data.decode("cp1252", errors="replace")  # what older Windows programs write; as Latin-1, "10\u201320 days" would lose its dash
+        warnings.append("file is not UTF-8; decoded as Windows-1252")
     text = text.replace("\r\n", "\n").strip()
     return ([Page(1, text)] if text else []), warnings
 
@@ -227,7 +268,8 @@ def _load_pptx(data: bytes) -> tuple[list[Page], list[str]]:
     return pages, warnings
 
 
-def load_bytes(filename: str, data: bytes) -> LoadedDocument:
+def load_bytes(filename: str, data: bytes, folder: Path | None = None) -> LoadedDocument:
+    """`folder` is where the file lives, and with it the text of scans that were read already."""
     ext = Path(filename).suffix.lower()
     kind = SUPPORTED_EXTENSIONS.get(ext)
     digest = sha256_bytes(data)
@@ -242,11 +284,16 @@ def load_bytes(filename: str, data: bytes) -> LoadedDocument:
     if len(data) > MAX_FILE_BYTES:
         doc.status, doc.error = "error", f"File exceeds {MAX_FILE_BYTES // (1024 * 1024)} MB limit"
         return doc
+    read = ocr.cached(folder, digest) if folder and kind in ("pdf", "image") else {}
     try:
         if kind in ("docx", "xlsx", "pptx"):
             _check_archive(data)
         if kind == "pdf":
-            doc.pages, doc.warnings = _load_pdf(data)
+            doc.pages, doc.warnings, doc.unread_pages = _load_pdf(data, read)
+        elif kind == "image":
+            doc.pages, doc.warnings, doc.unread_pages = _load_image(data, read)
+        elif kind == "html":
+            doc.pages, doc.warnings = _load_html(data)
         elif kind == "docx":
             doc.pages, doc.warnings = _load_docx(data)
         elif kind in ("txt", "md"):
@@ -264,6 +311,8 @@ def load_bytes(filename: str, data: bytes) -> LoadedDocument:
     if (doc.tabular and not doc.rows) or (not doc.tabular and doc.char_count < 20):
         doc.status = "empty"
         doc.error = f"{kind.upper()} has no data rows under a header" if doc.tabular else "No extractable text found in document"
+    if read:  # what was read from its pictures belongs to a file: whatever was made from it before that has to be made again
+        doc.sha256 = sha256_text(digest + doc.text)
     return doc
 
 
@@ -273,7 +322,7 @@ def load_path(path: str | Path) -> LoadedDocument:
         data = path.read_bytes()
     except OSError as exc:
         return LoadedDocument(doc_id=slugify(path.stem), filename=path.name, kind=path.suffix.lstrip("."), status="error", error=str(exc))
-    return load_bytes(path.name, data)
+    return load_bytes(path.name, data, path.parent)
 
 
 def load_folder(folder: str | Path) -> list[LoadedDocument]:

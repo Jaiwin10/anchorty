@@ -24,9 +24,15 @@ class SimClients(Clients):
         self.fake = build_simulator()
         self.checks: dict[str, str] = {}
 
-    def _client(self, provider, secret, scope):  # noqa: ANN001, ANN202
+    def models(self, provider: str, secret: str) -> list[str]:
+        return ["big-model", "small-model"]
+
+    def _client(self, provider, secret, scope, model=""):  # noqa: ANN001, ANN202
         routes = {r: [("fake", f"sim-{r}")] for r in ("generator", "agent", "judge")}
-        return self.settings_for(provider, secret), LLMClient(settings=self.base, store=self.db.store, providers={"fake": self.fake}, role_models=routes, cache_scope=scope)
+        if model:
+            routes["agent"] = [("fake", model)]
+        settings = self.settings_for(provider, secret).model_copy(update={"agent_model_override": model})
+        return settings, LLMClient(settings=self.base, store=self.db.store, providers={"fake": self.fake}, role_models=routes, cache_scope=scope)
 
     def check(self, provider: str, secret: str) -> str:
         return self.checks.get(secret, "working")

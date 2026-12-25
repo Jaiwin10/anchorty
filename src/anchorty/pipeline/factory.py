@@ -24,6 +24,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from anchorty.config import Settings, get_settings
+from anchorty.document_processing import ocr
 from anchorty.document_processing.loaders import LoadedDocument, load_bytes, load_folder
 from anchorty.evaluation.generator import EvalGenerationError, EvalSetGenerator
 from anchorty.evaluation.runner import EvalRunner
@@ -213,6 +214,14 @@ class Factory:
                 shutil.copy2(p, ws.documents_dir / p.name)
         return load_folder(ws.documents_dir)
 
+    def read_scans(self, ws: Workspace, run_id: str) -> None:
+        """Turn scanned pages and photos into text before anything else looks at the files."""
+        def tell(name: str, done: int, total: int) -> None:
+            self._event(run_id, ws, "ingest", f"read scanned page {done} of {total} ({name})", level="progress", data={"type": "scan", "file": name, "done": done, "total": total})
+
+        for name, pages in ocr.read_scans(ws.documents_dir, tell).items():
+            self._event(run_id, ws, "ingest", f"{name}: {pages} scanned page(s) could not be read or were over the limit of {ocr.MAX_PAGES}", level="warning")
+
     def documents(self, ws: Workspace) -> list[LoadedDocument]:
         return load_folder(ws.documents_dir)
 
@@ -345,6 +354,7 @@ class Factory:
             [opts.tournament and s.enable_tournament, opts.redteam and s.enable_redteam, opts.ablation],
             [s.default_chunk_size, s.default_chunk_overlap, s.embedder, s.min_eval_cases, s.max_iterations, s.pass_threshold],
             {k: r.model_dump() for k, r in sorted((rulings or {}).items())}, [c.model_dump() for c in corrections or []],
+            s.agent_model_override if rulings is not None else "",  # another model has to be tested, not built again
         ])
 
     def _restore_pins(self, ws: Workspace, ctx: RunContext) -> None:
@@ -690,7 +700,9 @@ class Factory:
         ws = self.new_workspace(brief)
         run_id = self.store.start_run("forge", ws.agent_id)
         try:
-            docs = self.ingest_folder(ws, docs_dir)
+            self.ingest_folder(ws, docs_dir)
+            self.read_scans(ws, run_id)
+            docs = self.documents(ws)
             analysis = self.phase_intake(ws, brief, docs, run_id)
             provided = dict(answers or {})
             if ask is not None and analysis.questions:

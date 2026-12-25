@@ -181,3 +181,19 @@ def test_a_restore_that_fails_halfway_changes_nothing(ready, worker, service, mo
     assert everything() == before and not list(root.glob("*.new")) and not list(root.glob("*.old"))
     assert c.get(url).json()["version"] == 2
     assert c.post(f"{url}/versions/1/restore").json()["version"] == 1
+
+
+def test_progress_starts_afresh_with_a_retest_but_not_with_a_resume(ready, worker, service):
+    c, url = ready
+    assert c.get(url).json()["progress"]["questions"]["results"]
+    c.post(f"{url}/corrections", json={"question": "Will I get a bonus this year?", "kind": "decline"})
+    c.post(f"{url}/resume")
+    p = c.get(url).json()["progress"]
+    assert (p["phase"], p["questions"], p["scores"]) == (None, None, [])
+    aid = url.rsplit("/", 1)[-1]
+    service.store.add_event(None, "x", "x", data={"type": "question", "done": 1, "total": 20, "case_id": "A1", "question": "q", "passed": True}, agent_id=aid)
+    for stage in ("paused", "building"):
+        service.announce(aid, stage)
+    assert c.get(url).json()["progress"]["questions"]["done"] == 1
+    drain(worker)
+    assert c.get(url).json()["progress"]["questions"]["total"] >= 20

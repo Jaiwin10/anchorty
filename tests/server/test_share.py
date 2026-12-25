@@ -165,3 +165,49 @@ def test_requests_that_make_no_sense_do_not_use_up_the_allowance(owner, browser)
     auth = {"authorization": f"Bearer {key}"}
     assert s.post("/api/v1/ask", json={**ASK, "chat_id": "c_made_up"}, headers=auth).status_code == 404
     assert s.post("/api/v1/ask", json=ASK, headers=auth).status_code == 200
+
+
+def test_a_message_sent_twice_is_answered_and_counted_once(owner, browser, service):  # noqa: F811
+    import threading
+    import uuid
+
+    c, url = owner
+    slug = c.put(f"{url}/share", json={**ON, "daily_messages": 1}).json()["slug"]
+    s, fake = browser(), service.clients.fake
+    for client, path in ((c, f"{url}/chat"), (s, f"/api/v1/public/{slug}/chat")):
+        body = {**ASK, "client_id": str(uuid.uuid4())}
+        first = client.post(path, json=body).json()
+        n = len(fake.calls)
+        assert client.post(path, json=body).json() == first and len(fake.calls) == n
+        assert len(service.db.messages(first["chat_id"])) == 2
+    assert first["message"]["citations"][0]["source"] is None  # a repeated public answer hides the same things
+    assert _code(c.post(f"{url}/chat", json={**ASK, "client_id": "1"})) == (422, "invalid_input")
+
+    entered, go = threading.Event(), threading.Event()
+
+    def slow(_m, _model):  # noqa: ANN001, ANN202
+        entered.set()
+        go.wait(10)
+        raise LLMUnavailableError("down")
+
+    body = {**ASK, "client_id": str(uuid.uuid4())}
+    fake.routes.insert(0, ("## Output contract", slow))
+    codes: list[int] = []
+    t = threading.Thread(target=lambda: codes.append(c.post(f"{url}/chat", json=body).status_code))
+    t.start()
+    assert entered.wait(10)
+    assert _code(c.post(f"{url}/chat", json=body)) == (409, "still_answering")
+    go.set()
+    t.join()
+    fake.routes.pop(0)
+    assert codes == [503]
+    assert c.post(f"{url}/chat", json=body).status_code == 200  # the failed attempt does not block the next
+
+
+def test_a_reused_id_never_shows_a_visitor_the_chat_of_another(owner, browser):  # noqa: F811
+    c, url = owner
+    path = f"/api/v1/public/{c.put(f'{url}/share', json=ON).json()['slug']}/chat"
+    weak = "0" * 20
+    first = browser().post(path, json={**ASK, "client_id": weak}).json()
+    other = browser().post(path, json={"text": "Who approves a business trip?", "client_id": weak}).json()
+    assert other["chat_id"] != first["chat_id"] and other["message"]["id"] != first["message"]["id"]

@@ -8,6 +8,8 @@ pages with columns is the order in which they are read.
 from __future__ import annotations
 
 import ctypes
+import itertools
+import math
 import re
 import statistics
 import threading
@@ -22,6 +24,8 @@ _BROKEN_WORD = "\ufffe"  # PDFium's mark for a hyphen at the end of a line
 _WORD = re.compile(rf"[\w{_BROKEN_WORD}]+(?:-[\w{_BROKEN_WORD}]+)*")
 _BREAK = re.compile(rf"(\S*[^\s{_BROKEN_WORD}]){_BROKEN_WORD}\s*([^\s{_BROKEN_WORD}]+)(\S*)")
 _NUMBERED = re.compile(r"(?:\(?\w{1,4}[.)]|\W)\s")  # "2. ", "(a) " or a bullet: the gap behind it is not a table's
+_SCAN_PIXELS = 400_000  # a page scanned as coarsely as a screen has 500,000
+_MANY = 5000  # drawings on a page; nobody waits for more to be looked at one by one
 ROW_GAP = 1.2  # a gap wider than this many letter heights separates table cells, not words
 
 
@@ -182,5 +186,47 @@ def read_pdf(data: bytes) -> list[str]:
                 pages.append("\n\n".join(_clean(p) for p in _paragraphs(_lines(page)) if p.strip()))
                 page.close()
             return _mend(pages)
+        finally:
+            pdf.close()
+
+
+def what_is_on(data: bytes, numbers: list[int]) -> dict[int, str]:
+    """For pages with few words or none: "picture" if one may hold more to read, "nothing" if the page is blank, otherwise "something".
+    Rather one page too many: looking at it again costs a second, but a scan that is taken for a page of text is lost."""
+    found = {}
+    with _LOCK:
+        pdf = pdfium.PdfDocument(data)
+        try:
+            for n in numbers:
+                page = pdf[n - 1]
+                width, height = page.get_size()
+                things, pixels, covered = max(0, raw.FPDFPage_GetAnnotCount(page)), 0, 0.0
+                for thing in itertools.islice(page.get_objects(), _MANY):
+                    things += 1
+                    if thing.type != raw.FPDF_PAGEOBJ_IMAGE:
+                        continue
+                    try:
+                        pixels += math.prod(thing.get_px_size())
+                        left, bottom, right, top = thing.get_bounds()
+                        covered += (right - left) * (top - bottom)
+                    except pdfium.PdfiumError:  # damaged, but maybe not for whoever draws the page
+                        pixels = _SCAN_PIXELS
+                big = pixels >= _SCAN_PIXELS or covered >= 0.5 * width * height or things >= _MANY  # sizes on the page are wrong for nested pictures
+                found[n] = "nothing" if not things else "picture" if big else "something"
+                page.close()
+            return found
+        finally:
+            pdf.close()
+
+
+def render_page(data: bytes, number: int, long_side: int):  # noqa: ANN201
+    """Page `number` (from 1) as a picture, for pages that are only a picture anyway."""
+    with _LOCK:
+        pdf = pdfium.PdfDocument(data)
+        try:
+            page = pdf[number - 1]
+            width, height = page.get_size()
+            scale = min(200 / 72, long_side / max(width, height, 1))
+            return page.render(scale=scale).to_pil().convert("RGB")
         finally:
             pdf.close()

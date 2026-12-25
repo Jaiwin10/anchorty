@@ -133,7 +133,7 @@ class Judge:
         ans = turn.answer
         res.answer = ans
         res.tool_calls = [{k: v for k, v in c.items() if k != "result"} for c in turn.tool_calls]
-        res.latency_ms, res.tokens = turn.latency_ms, turn.tokens
+        res.latency_ms, res.model_ms, res.tokens = turn.latency_ms, turn.model_ms, turn.tokens
         res.retrieved = [
             RetrievedRef(chunk_id=h.chunk.chunk_id, source=h.chunk.source, score=round(h.vector_score, 3), rank=h.rank, preview=truncate(h.chunk.text, 160))
             for h in turn.retrieval.hits

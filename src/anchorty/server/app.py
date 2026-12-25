@@ -2,6 +2,7 @@
 
 # No postponed annotations here: FastAPI must be able to see the dependencies defined inside `create_app`.
 import asyncio
+import hashlib
 import json
 import threading
 import time
@@ -25,10 +26,10 @@ from anchorty.pipeline.factory import load_artifact
 from anchorty.pipeline.library import export_bundle_zip
 from anchorty.pipeline.retest import load_corrections, new_correction, save_corrections
 from anchorty.schemas.requirements import Requirements
-from anchorty.server import files, releases, share, views
+from anchorty.server import files, insights, mcp, pages, releases, share, trials, views
 from anchorty.server import service as sv
 from anchorty.server.auth import GoogleSignIn, current_user, refuse_other_sites, session_cookie, set_session
-from anchorty.server.chat import MAX_MESSAGE_CHARS, Runtimes, paying_client, reply
+from anchorty.server.chat import MAX_MESSAGE_CHARS, Runtimes, as_tested, paying_client, reply
 from anchorty.server.config import HOSTED_PROVIDERS, MB
 from anchorty.server.errors import ApiError, not_found
 from anchorty.server.limits import BodyLimit, CompressWeb, RateLimit, visitor_address
@@ -85,6 +86,15 @@ class RulingIn(BaseModel):
     claim_id: str = ""
 
 
+class PageIn(BaseModel):
+    url: str = Field(..., min_length=4, max_length=2000)
+    replaces: str = Field("", max_length=200)
+
+
+class WatchIn(BaseModel):
+    mode: Literal["off", "notify", "retest"]
+
+
 class CorrectionIn(BaseModel):
     question: str = Field(..., min_length=8, max_length=500)
     kind: Literal["answer", "decline"]
@@ -96,6 +106,8 @@ class ShareIn(BaseModel):
     understood_quotes: bool = Field(False, description="The owner has confirmed that answers quote the files. Needed to switch the link on.")
     show_details: bool = False
     daily_messages: int = Field(100, ge=1, le=10_000)
+    contact: bool = Field(False, description="Visitors may leave a message when the agent cannot help")
+    suggested: list[Annotated[str, Field(min_length=3, max_length=160)]] = Field(default_factory=list, max_length=4, description="Questions offered to visitors")
     embed: bool = False
     embed_sites: list[str] = Field(default_factory=list, max_length=20, description="Websites that may embed it. Empty: any.")
 
@@ -133,6 +145,7 @@ class KeyIn(BaseModel):
 class Message(BaseModel):
     text: str = Field(..., min_length=1, max_length=MAX_MESSAGE_CHARS)
     chat_id: str | None = None
+    client_id: str | None = Field(None, pattern=r"^[A-Za-z0-9-]{20,64}$", description="A random id made by the sender, like a UUID. The same id again returns the same answer")
 
     @field_validator("text")
     @classmethod
@@ -147,6 +160,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     cfg, db, store = service.config, service.db, service.store
     google, runtimes = GoogleSignIn(service, google_transport), Runtimes()
     guest_limit, chat_limit, key_limit = RateLimit(cfg.guests_per_hour, 3600), RateLimit(cfg.chats_per_minute, 60), RateLimit(10, 60)
+    page_limit = RateLimit(30, 600)
     public_limit, public_reads = RateLimit(PUBLIC_CHATS_PER_MINUTE, 60), RateLimit(120, 60)
     closing = asyncio.Event()
 
@@ -399,13 +413,42 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         if agent["stage"] not in EDITABLE:
             raise wrong_stage(agent)
         folder = service.workspace(agent).documents_dir
-        if replaces and not any(p.name == replaces for p in folder.iterdir()):
+        if replaces and not any(p.name == replaces for p in files.visible(folder)):
             raise not_found("file")
         data = file.file.read(cfg.max_file_bytes + 1)
         added = files.add_file(folder, file.filename or "file", data, cfg, replaces)
         if added["kept"]:
             db.mark_files_changed(agent["agent_id"])
         return added
+
+    @api.post("/agents/{agent_id}/pages", status_code=201)
+    def add_page(agent: Mine, body: PageIn) -> dict:
+        """Add one public web page as a file. The answer is the same as for an upload, with `url`."""
+        if agent["stage"] not in EDITABLE:
+            raise wrong_stage(agent)
+        page_limit.use(agent["user_id"])
+        if body.replaces and not any(p.name == body.replaces for p in files.visible(service.workspace(agent).documents_dir)):
+            raise not_found("file")
+        added = pages.add_page(service, agent, body.url, body.replaces)
+        if added["kept"]:
+            db.mark_files_changed(agent["agent_id"])
+        return added
+
+    @api.put("/agents/{agent_id}/watch")
+    def watch(agent: Mine, body: WatchIn) -> dict:
+        """Look at the agent's web pages once a day: `off`, `notify` (say that a retest is due) or `retest` (do it)."""
+        if body.mode == "retest" and agent["funding"] != "own":
+            raise ApiError(402, "key_needed", "Automatic retests run on your own AI key. Add one and switch this agent to it.")
+        db.set_watch(agent["agent_id"], body.mode, time.time() + pages.CHECK_EVERY_S)
+        return full(db.agent(agent["agent_id"], agent["user_id"]))  # type: ignore[arg-type]
+
+    @api.post("/agents/{agent_id}/pages/check")
+    def check_pages(agent: Mine) -> dict:
+        """Look now instead of waiting for tomorrow."""
+        if agent["stage"] not in EDITABLE:
+            raise wrong_stage(agent)
+        page_limit.use(agent["user_id"])
+        return pages.check(service, agent)
 
     @api.delete("/agents/{agent_id}/files/{name}", status_code=204)
     def remove_file(agent: Mine, name: str) -> Response:
@@ -417,7 +460,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         return Response(status_code=204)
 
     def has_files(agent: dict) -> None:
-        if not any(p.is_file() for p in service.workspace(agent).documents_dir.iterdir()):
+        if not files.visible(service.workspace(agent).documents_dir):
             raise ApiError(409, "no_files", "Add at least one readable file first.")
 
     def advance(agent: dict, expected: tuple[str, ...], stage: str, kind: str, payload: dict | None = None) -> dict:
@@ -499,10 +542,14 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     # ------------------------------------------------------ while building
     @api.post("/agents/{agent_id}/stop")
     def stop(agent: Mine) -> dict:
+        job = db.active_job(agent["agent_id"])
         outcome = db.cancel_job(agent["agent_id"])
-        if outcome is None:
+        if job is None or outcome is None:
             raise wrong_stage(agent)
-        if outcome == "cancelled":
+        if job["kind"] == "trial":
+            if outcome == "cancelled":
+                db.set_trial(json.loads(job["payload_json"])["trial_id"], "stopped")
+        elif outcome == "cancelled":
             db.set_stage(agent["agent_id"], sv.STOPPED, {"code": "stopped_by_user"})
             service.announce(agent["agent_id"], sv.STOPPED, {"code": "stopped_by_user"})
         return full(db.agent(agent["agent_id"], agent["user_id"]))  # type: ignore[arg-type]
@@ -518,6 +565,8 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         if extra_tokens:
             payload["extra_tokens"] = extra_tokens
         if not db.drop_waiting(agent["agent_id"]):
+            if (db.active_job(agent["agent_id"]) or {}).get("kind") == "trial":
+                raise ApiError(409, "busy", "This agent is trying another model. Stop that, or retest when it is done.")
             return True  # it just started again by itself
         if not db.begin(agent["agent_id"], (sv.PAUSED, sv.STOPPED, sv.FAILED, sv.READY), sv.WORKING[kind], kind, payload):
             return False
@@ -530,7 +579,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         if agent["stage"] not in (sv.PAUSED, sv.STOPPED, sv.FAILED, sv.READY):
             raise wrong_stage(agent)
         has_files(agent)
-        if agent["stage"] == sv.READY and not releases.needs_retest(service, agent):
+        if agent["stage"] == sv.READY and not releases.needs_retest(service, agent) and not files.scans_waiting(service.workspace(agent).documents_dir):
             raise ApiError(409, "nothing_changed", "Nothing has changed since the last test.")
         extra = body.extra_tokens if body else 0
         if agent["funding"] == "own":
@@ -684,6 +733,30 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     @api.post("/agents/{agent_id}/chat")
     def chat(agent: Readable, body: Message, user: MemberOrGuest) -> dict:
         chat_limit.use(user["id"])
+        return once(agent, user["id"], body, lambda: own_answer(agent, body, user), lambda m: m)
+
+    def once(agent: dict, sender: str, body: Message, answer: Callable[[], dict], show: Callable[[dict], dict]) -> dict:
+        """Sending the same message again, because the reply got lost, neither asks nor bills twice."""
+        if body.client_id is None:
+            return answer()
+        # The question belongs to the key: visitors of a public link share `sender`, and an app that makes poor ids must not hand one the chat of another.
+        key = hashlib.sha256(json.dumps([body.client_id, body.chat_id, body.text]).encode()).hexdigest()
+        earlier = db.claim_message(agent["agent_id"], sender, key)
+        if earlier is None:
+            done: dict | None = None
+            try:
+                done = answer()
+                return done
+            finally:
+                db.settle_message(agent["agent_id"], sender, key, done and done["chat_id"], done and done["message"]["id"])
+        if earlier["message_id"] is None:
+            raise ApiError(409, "still_answering", "This message is being answered. Ask again in a moment.")
+        stored = db.message(earlier["message_id"])
+        if stored is None:
+            raise not_found("message")
+        return {"chat_id": earlier["chat_id"], "message": show(stored)}
+
+    def own_answer(agent: dict, body: Message, user: dict) -> dict:
         history: list[dict] = []
         if body.chat_id:
             if db.chat(body.chat_id, agent["agent_id"], user["id"]) is None:
@@ -725,7 +798,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
             may_publish(agent, user)
             if not body.understood_quotes:
                 raise ApiError(409, "confirm_quotes", "Answers quote your files word for word. Confirm that everyone with the link may read them.")
-        saved = db.save_share(agent["agent_id"], body.enabled, body.show_details, body.daily_messages, body.embed, body.embed_sites)
+        saved = db.save_share(agent["agent_id"], body.enabled, body.show_details, body.daily_messages, body.embed, body.embed_sites, body.contact, body.suggested)
         return share.settings_view(service, agent, saved)
 
     def may_publish(agent: dict, user: dict) -> None:
@@ -757,6 +830,10 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
 
     # ------------------------------------------------- for people outside
     def outside_answer(agent: dict, body: Message, shared: dict | None, allowance: str, per_day: int) -> dict:
+        return once(agent, allowance, body, lambda: new_outside_answer(agent, body, shared, allowance, per_day),
+                    lambda m: {"id": m["id"], "role": m["role"], **share.public_message(m, shared)})
+
+    def new_outside_answer(agent: dict, body: Message, shared: dict | None, allowance: str, per_day: int) -> dict:
         """One reply to someone who is not the owner, paid for with the owner's key and never explaining the owner's problems."""
         history: list[dict] = []
         if body.chat_id:
@@ -769,7 +846,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         try:
             if agent["funding"] != "own":
                 raise ApiError(402, "key_needed", "")
-            runtime, tested = runtimes.get(ws, service.clients.for_agent(agent)[1])
+            runtime, tested = runtimes.get(ws, service.clients.for_agent(as_tested(agent))[1])
             answer = reply(ws, runtime, tested, body.text, history[-6:])
         except NoKeyError as exc:
             raise share.hide_owner_problems(ApiError(402, "key_needed", "")) from exc
@@ -792,16 +869,43 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         shared, agent = share.open_share(service, slug)
         return outside_answer(agent, body, shared, f"share:{agent['agent_id']}", shared["daily_messages"])
 
-    @api.post("/ask")
-    def ask(request: Request, body: Message) -> dict:
-        """For other programs: `Authorization: Bearer ak_...`. Call it from a server; a key in a web page is public."""
+    def agent_of_key(request: Request) -> tuple[dict, dict]:
         scheme, _, token = request.headers.get("authorization", "").partition(" ")
         key = db.agent_key(token.strip()) if scheme.lower() == "bearer" and token else None
         agent = db.owner(key["agent_id"]) if key else None
         if key is None or agent is None or not agent["release"]:
             raise ApiError(401, "key_refused", "This API key is not valid.")
+        return key, agent
+
+    def ask_with_key(key: dict, agent: dict, body: Message) -> dict:
         chat_limit.use(key["id"])
         return outside_answer(agent, body, None, f"key:{key['id']}", key["daily_messages"])
+
+    @api.post("/ask")
+    def ask(request: Request, body: Message) -> dict:
+        """For other programs: `Authorization: Bearer ak_...`. Call it from a server; a key in a web page is public."""
+        return ask_with_key(*agent_of_key(request), body)
+
+    @api.post("/mcp", include_in_schema=False)
+    async def mcp_endpoint(request: Request) -> Response:
+        """Model Context Protocol, for Claude and other AI apps. Same keys as `/ask`."""
+        try:
+            key, agent = await run_in_threadpool(agent_of_key, request)
+        except ApiError as exc:
+            return JSONResponse(exc.body(), status_code=401, headers={"WWW-Authenticate": "Bearer"})
+        message = await mcp.read(request)
+        if isinstance(message, Response):
+            return message
+        reply_ = await run_in_threadpool(mcp.answer, service, agent, message, lambda q, chat_id: ask_with_key(key, agent, Message(text=q, chat_id=chat_id)))
+        return mcp.respond(reply_)
+
+    @api.get("/mcp", include_in_schema=False)
+    @api.delete("/mcp", include_in_schema=False)
+    def mcp_no_stream() -> Response:
+        return Response(status_code=405, headers={"Allow": "POST"})  # allowed by the protocol: there is nothing to push and no session to end
+
+    insights.add_routes(api, service, Mine, Readable)
+    trials.add_routes(api, service, Mine, Member, full, wrong_stage)
 
     app.include_router(api)
     _serve_web(app, web_dir or PROJECT_ROOT / "web" / "dist")

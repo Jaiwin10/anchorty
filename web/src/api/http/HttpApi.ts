@@ -69,7 +69,7 @@ export class HttpApi implements Api {
   changes = (id: string, version: number, since?: number) => call<Changes>('GET', `/agents/${enc(id)}/versions/${version}/changes${since ? `?since=${since}` : ''}`)
   restore = (id: string, version: number) => call<Agent>('POST', `/agents/${enc(id)}/versions/${version}/restore`)
   share = (id: string) => call<Share>('GET', `/agents/${enc(id)}/share`)
-  saveShare = (id: string, to: ShareChange) => call<Share>('PUT', `/agents/${enc(id)}/share`, { ...to, understood_quotes: to.enabled })
+  saveShare = (id: string, to: ShareChange, understood: boolean) => call<Share>('PUT', `/agents/${enc(id)}/share`, { ...to, understood_quotes: understood })
   programKeys = (id: string) => call<ProgramKey[]>('GET', `/agents/${enc(id)}/api-keys`)
   addProgramKey = (id: string, name: string, dailyMessages: number) => call<ProgramKey & { key: string }>('POST', `/agents/${enc(id)}/api-keys`, { name, daily_messages: dailyMessages })
   removeProgramKey = (id: string, keyId: string) => call<void>('DELETE', `/agents/${enc(id)}/api-keys/${enc(keyId)}`)

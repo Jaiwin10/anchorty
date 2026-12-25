@@ -13,7 +13,7 @@ import { Page } from '../ui/Page'
 import { Sheet } from '../ui/Sheet'
 import { GoogleButton } from '../ui/SignIn'
 import s from './Account.module.css'
-import { forgetTab } from './forget'
+import { endVisit, forgetTab } from './visit'
 
 const FREE: Partial<Record<Me['free_build'], string>> = {
   sign_in_first: 'Sign in to get one free build, without a key of your own.',
@@ -34,6 +34,7 @@ export function Account() {
   async function signOut() {
     setBusy(true)
     setFailed(undefined)
+    endVisit()
     try {
       await api.signOut()
       leave()
@@ -88,7 +89,7 @@ export function Account() {
         </Confirm>
       )}
       {deleting && (
-        <Confirm title="Delete everything?" yes="Delete everything" no="Keep it" onClose={() => setDeleting(false)} onYes={async () => { await api.deleteAccount(); leave() }}>
+        <Confirm title="Delete everything?" yes="Delete everything" no="Keep it" onClose={() => setDeleting(false)} onYes={async () => { endVisit(); await api.deleteAccount(); leave() }}>
           Your agents, their files and chats, your keys and every link you shared are gone for good. This can’t be undone.
         </Confirm>
       )}

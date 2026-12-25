@@ -317,8 +317,9 @@ export class DemoApi implements Api {
     if (!this.currentVersion(this.read(id))) throw new ApiError('not_tested_yet')
     if ((await this.me()).user?.kind !== 'google') throw new ApiError('sign_in_needed')
   }
-  saveShare = async (id: string, to: ShareChange) => {
+  saveShare = async (id: string, to: ShareChange, understood: boolean) => {
     if (to.enabled) await this.mayPublish(id)
+    if (to.enabled && !understood) throw new ApiError('confirm_quotes')
     if (to.embed_sites.some((x) => !/^(https:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+\/?$/.test(x.trim()))) throw new ApiError('invalid_input')
     const slug = (await this.share(id)).slug ?? `demo-${id.slice(-6)}`, url = `${location.origin}/a/${slug}`
     const share: Share = { ...to, slug, url, proof_url: `${location.origin}/p/${slug}`, embed_code: to.embed ? `<iframe src="${url}?embed=1" title="Chat" style="width:100%;height:600px;border:0" loading="lazy"></iframe>` : null }

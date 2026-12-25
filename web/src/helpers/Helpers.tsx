@@ -4,7 +4,7 @@ import { useApi } from '../api/context'
 import { sentence } from '../api/errors'
 import type { AgentCard, Stage } from '../api/types'
 import { useMe } from '../api/useMe'
-import { clearDraft, saveDraft } from '../create/draftStore'
+import { clearDraft, loadDraft, saveDraft } from '../create/draftStore'
 import { addressOf } from '../create/Step'
 import { Button, ButtonLink } from '../ui/Button'
 import { Confirm } from '../ui/Confirm'
@@ -39,24 +39,32 @@ const nameOf = (a: AgentCard) => a.name ?? (a.brief.length > 60 ? `${a.brief.sli
 export function Helpers() {
   const api = useApi(), { me } = useMe()
   const [all, setAll] = useState<AgentCard[]>(), [error, setError] = useState<string>(), [find, setFind] = useState(''), [deleting, setDeleting] = useState<AgentCard>()
-  const title = useRef<HTMLHeadingElement>(null)
+  const title = useRef<HTMLHeadingElement>(null), deletions = useRef(0)
+  /** A list asked for before something was deleted would bring it back. */
+  const look = useCallback(() => {
+    const before = deletions.current
+    return api.agents().then((found) => { if (deletions.current === before) setAll(found) })
+  }, [api])
   const load = useCallback(() => {
     setError(undefined)
-    return api.agents().then(setAll, (e) => setError(sentence(e)))
-  }, [api])
+    return look().catch((e) => setError(sentence(e)))
+  }, [look])
   useEffect(() => { void load() }, [load])
   const moving = all?.some((a) => MOVING.includes(a.stage))
   useEffect(() => {
     if (!moving) return
-    const timer = setInterval(() => { if (!document.hidden) api.agents().then(setAll, () => {}) }, LOOK_AGAIN_MS)
+    const timer = setInterval(() => { if (!document.hidden) look().catch(() => {}) }, LOOK_AGAIN_MS)
     return () => clearInterval(timer)
-  }, [api, moving])
+  }, [look, moving])
 
-  const hanging = !!all && all.length <= MOST_HANGING, words = find.trim().toLowerCase()
+  const hanging = !!all && all.length <= MOST_HANGING, words = hanging ? '' : find.trim().toLowerCase()
   const shown = all?.filter((a) => !words || `${a.name ?? ''} ${a.brief}`.toLowerCase().includes(words)) ?? []
   /** One that was never started goes on where descriptions are written. */
   function open(a: AgentCard) {
     if (a.stage !== 'collecting') return
+    const old = loadDraft()
+    // Words that belong to no agent yet wait on the home page.
+    if (!old.id && old.description.trim()) try { sessionStorage.setItem('anchorty-idea', JSON.stringify(old.description)) } catch { /* nothing to be done */ }
     clearDraft()
     saveDraft({ id: a.id, description: a.brief, provider: a.pays === 'own' && a.provider ? a.provider : undefined })
   }
@@ -81,7 +89,7 @@ export function Helpers() {
           {shown.map((a) => (
             <li key={a.id} style={hanging ? { '--hang': depthOf(a) } as object : undefined}>
               {hanging && <div className={s.water} aria-hidden="true"><i /><img src={octopusOf(a.id)} alt="" width="124" /></div>}
-              <div className={hanging ? `${s.sand} felt` : s.what}>
+              <div className={hanging ? s.sand : s.what}>
                 <h2><Link to={a.version ? `/agents/${a.id}/chat` : addressOf(a)} onClick={() => open(a)}>{nameOf(a)}</Link></h2>
                 <VerdictTag verdict={a.verdict} />
                 <p>{statusOf(a)}</p>
@@ -92,8 +100,9 @@ export function Helpers() {
         </ul>
       )}
       {me && !!all?.length && <GuestNote me={me} className={s.guest} />}
+      {me?.user?.kind === 'guest' && <p className={s.data}><ButtonLink kind="quiet" to="/account">Your keys and data</ButtonLink></p>}
       {deleting && (
-        <Confirm title={`Delete ${nameOf(deleting)}?`} yes="Delete it" no="Keep it" returnTo={title} onClose={() => setDeleting(undefined)} onYes={async () => { await api.remove(deleting.id); setAll((now) => now?.filter((a) => a.id !== deleting.id)) }}>
+        <Confirm title={`Delete ${nameOf(deleting)}?`} yes="Delete it" no="Keep it" returnTo={title} onClose={() => setDeleting(undefined)} onYes={async () => { await api.remove(deleting.id); deletions.current++; setAll((now) => now?.filter((a) => a.id !== deleting.id)) }}>
           Its files, chats and results go with it, and a link you shared stops working. This can’t be undone.
         </Confirm>
       )}

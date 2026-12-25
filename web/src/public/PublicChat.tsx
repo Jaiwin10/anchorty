@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
-import type { PublicReply } from '../api/types'
+import { ApiError, type PublicReply } from '../api/types'
 import chat from '../agent/Chat.module.css'
 import { Quotes } from '../agent/Quotes'
 import { useKept } from '../create/useKept'
@@ -10,6 +10,7 @@ import { octopusOf } from '../helpers/octopus'
 import { AskBox } from '../ui/AskBox'
 import { Button, ButtonLink } from '../ui/Button'
 import { still } from '../ui/motion'
+import { framed } from '../ui/framed'
 import { Notice } from '../ui/Notice'
 import { Page } from '../ui/Page'
 import { Sheet } from '../ui/Sheet'
@@ -17,22 +18,26 @@ import { VerdictTag } from '../ui/VerdictTag'
 import s from './PublicChat.module.css'
 import { LinkProblem, tally, useProof } from './useProof'
 
+/** After these, the question may have arrived all the same. */
+const UNSURE = ['offline', 'server_unreachable', 'interrupted']
 type Said = PublicReply | { id: number; role: 'user'; text: string }
 interface Talk { chat?: string; messages: Said[] }
 
 /** The shared link. On another website it's this same page without anything that leads away. */
 export function PublicChat() {
-  const { slug = '' } = useParams(), [asked] = useSearchParams(), embedded = asked.get('embed') === '1'
+  const { slug = '' } = useParams(), [asked] = useSearchParams(), embedded = framed || asked.get('embed') === '1'
   const api = useApi(), { proof: p, error, load } = useProof(slug)
   // The server has no way to give a stranger their conversation back, so this tab keeps it.
   const [talk, setTalk] = useKept<Talk>(`anchorty-public-${slug}`, { messages: [] }), [text, setText] = useState('')
-  const [pending, setPending] = useState<{ text: string; error?: unknown }>(), run = useRef(0), end = useRef<HTMLDivElement>(null), box = useRef<HTMLTextAreaElement>(null)
+  const [unsent, setUnsent, answered] = useKept(`anchorty-public-unsent-${slug}`, '')
+  const [pending, setPending] = useState<{ text: string; error?: unknown } | undefined>(unsent ? { text: unsent, error: new ApiError('interrupted') } : undefined), run = useRef(0), end = useRef<HTMLDivElement>(null), box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { if (talk.messages.length || pending) end.current?.scrollIntoView?.({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }) }, [talk.messages.length, pending])
   useEffect(() => () => { run.current++ }, [slug])
 
   async function send(words: string) {
     const mine = ++run.current
     setPending({ text: words })
+    setUnsent(words)
     try {
       const r = await api.askPublic(slug, words, talk.chat).catch((e) => {
         if (codeOf(e) !== 'not_found' || !talk.chat) throw e
@@ -41,6 +46,7 @@ export function PublicChat() {
       if (run.current !== mine) return
       setTalk({ chat: r.chat_id, messages: [...talk.messages, { id: r.message.id - 0.5, role: 'user', text: words }, r.message] })
       setPending(undefined)
+      answered()
     } catch (e) {
       if (run.current === mine) setPending({ text: words, error: e })
     }
@@ -49,6 +55,7 @@ export function PublicChat() {
     run.current++
     if (pending?.error !== undefined && !text) setText(pending.text)
     setPending(undefined)
+    answered()
     setTalk({ messages: [] })
     box.current?.focus()
   }
@@ -82,11 +89,11 @@ export function PublicChat() {
             {waiting && <li className={chat.wait}><img src={octopusOf(slug)} alt="" width="64" /> Looking through its files…</li>}
           </ul>
         </div>
-        {pending?.error !== undefined && <Notice tone="warn" action={<Button kind="quiet" onClick={() => void send(pending.text)}>Send again</Button>}><b>Not sent.</b> {sentence(pending.error)}</Notice>}
+        {pending?.error !== undefined && <Notice tone="warn" action={<Button kind="quiet" onClick={() => void send(pending.text)}>Send again</Button>}>{UNSURE.includes(codeOf(pending.error)) ? codeOf(pending.error) !== 'interrupted' && <b>It may not have gone through. </b> : <b>Not sent. </b>}{sentence(pending.error)}</Notice>}
         {empty && ideas.length > 0 && <div className={chat.start}><ul aria-label="Try asking">{ideas.map((q) => <li key={q}><button type="button" onClick={() => void send(q)}>{q}</button></li>)}</ul></div>}
         <p className={s.small}>It answers from its owner’s files and can be wrong. Conversations are deleted after 30 days.</p>
         <div ref={end} />
-        <AskBox ref={box} text={text} onText={setText} waiting={!!pending} onAsk={(words) => { setText(''); void send(words) }} placeholder="Ask it a question" />
+        <AskBox ref={box} text={text} onText={setText} waiting={waiting} onAsk={(words) => { setText(''); void send(words) }} placeholder="Ask it a question" />
       </div>
     </Page>
   )

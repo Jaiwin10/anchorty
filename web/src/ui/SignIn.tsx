@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useApi } from '../api/context'
 import type { Me } from '../api/types'
+import { filesHeld, uploading, uploadsDone } from '../create/uploads'
 import { Button, type Kind } from './Button'
 import { Dialog } from './Dialog'
 import { GoogleMark } from './Google'
@@ -36,6 +37,7 @@ function Ask({ me, onClose }: { me: Me; onClose(): void }) {
       <p id={`${id}-text`}>
         {ends ? `You’re working as a guest, so everything here is deleted ${until(ends)}.` : `Without an account, what you make is deleted after ${me.limits.guest_hours} hours.`} Sign in to keep it and to share your agents. What you’ve made so far comes along.
       </p>
+      {filesHeld() > 0 && <Notice tone="warn">The files you’ve added aren’t saved until you describe your agent. Do that first, or add them again afterwards.</Notice>}
       <GoogleButton ref={first} />
       <Button kind="quiet" onClick={onClose}>Carry on as a guest</Button>
     </Dialog>
@@ -43,14 +45,28 @@ function Ask({ me, onClose }: { me: Me; onClose(): void }) {
 }
 
 export function GoogleButton({ ref }: { ref?: React.Ref<HTMLButtonElement> }) {
-  const api = useApi(), next = useReturn(), [going, setGoing] = useState(false)
+  const api = useApi(), next = useReturn(), [going, setGoing] = useState<'waiting' | 'leaving'>(), here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => { here.current = false }
+  }, [])
   // Coming back from Google with the browser's Back button can show this page as it was left.
   useEffect(() => {
-    const back = () => setGoing(false)
+    const back = () => setGoing(undefined)
     addEventListener('pageshow', back)
     return () => removeEventListener('pageshow', back)
   }, [])
-  return <Button ref={ref} busy={going} className={s.google} onClick={() => { setGoing(true); api.signIn(next) }}><GoogleMark />Sign in with Google</Button>
+  // Leaving cuts off uploads, and those files would be missing afterwards.
+  async function go() {
+    if (uploading()) {
+      setGoing('waiting')
+      await uploadsDone()
+      if (!here.current) return
+    }
+    setGoing('leaving')
+    api.signIn(next)
+  }
+  return <Button ref={ref} busy={!!going} className={s.google} onClick={() => void go()}><GoogleMark />{going === 'waiting' ? 'Finishing your uploads…' : 'Sign in with Google'}</Button>
 }
 
 const PROBLEMS: Record<string, string> = {
@@ -64,11 +80,12 @@ export function SignInResult() {
   const asked = new URLSearchParams(search).get('sign_in'), [problem, setProblem] = useState<string>()
   useEffect(() => {
     if (!asked) return
-    setProblem(PROBLEMS[asked] ?? PROBLEMS.failed)
+    // Anyone can write this into a link, so it's only believed where signing in is possible, and never in front of visitors.
+    if (!/^\/[ap]\//.test(pathname)) api.me().then((me) => { if (me.sign_in.google) setProblem(PROBLEMS[asked] ?? PROBLEMS.failed) }, () => {})
     const rest = new URLSearchParams(search)
     rest.delete('sign_in')
     navigate({ pathname, search: rest.toString(), hash }, { replace: true })
-  }, [asked, search, pathname, hash, navigate])
+  }, [api, asked, search, pathname, hash, navigate])
   if (!problem) return null
   return (
     <div className={s.result}>

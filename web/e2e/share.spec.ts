@@ -43,6 +43,9 @@ for (const [size, viewport] of Object.entries({ computer: { width: 1100, height:
     await page.getByRole('banner').getByRole('link', { name: 'Your helpers' }).click()
     await expect(page.getByText('Scored 83 out of 100')).toBeVisible()
     await fine(page, 'helpers')
+    expect(await page.getByText('Scored 83 out of 100').evaluate((p) => getComputedStyle(p).color)).toBe('rgb(16, 31, 92)') // axe can't see the drawn sand behind it
+    const picture = (await page.getByRole('list', { name: 'Your helpers' }).locator('img').boundingBox())!
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.tagName, [picture.x + picture.width / 2, picture.y + picture.height / 2])).toBe('A')
     await page.getByRole('button', { name: /^Delete/ }).click()
     await fine(page, 'delete')
     await page.getByRole('button', { name: 'Keep it' }).click()

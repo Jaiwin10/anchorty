@@ -13,6 +13,8 @@ import { GuestNote } from '../ui/GuestNote'
 import { Notice } from '../ui/Notice'
 import { Page, type Water } from '../ui/Page'
 import { RopeNav } from '../ui/RopeNav'
+import { Sheet } from '../ui/Sheet'
+import { GoogleButton } from '../ui/SignIn'
 import { VerdictTag } from '../ui/VerdictTag'
 import s from './AgentFrame.module.css'
 import type { AgentScreen } from './useAgentScreen'
@@ -23,14 +25,24 @@ const SCREENS: Record<string, { label: string; water: Water }> = {
 
 /** Everything around an agent's screens: where you are, who it is, how far it can be trusted. */
 export function AgentFrame() {
-  const { id = '' } = useParams(), { pathname } = useLocation(), navigate = useNavigate()
+  const { id = '' } = useParams(), { pathname } = useLocation(), navigate = useNavigate(), api = useApi()
   const { agent, refresh, error, retry } = useAgent(id)
+  const [lost, setLost] = useState<Me>() // an agent that isn't found may just mean the session has ended
+  useEffect(() => { if (error && codeOf(error) === 'not_found') api.me().then(setLost, () => {}) }, [api, error])
   const at = SCREENS[pathname.split('/')[3] ?? ''] ?? SCREENS.chat!
   // Nothing to talk to yet: back to setting it up, or to the build.
   const elsewhere = agent && !agent.version && !agent.can_chat && !agent.example ? addressOf(agent) : undefined
   useEffect(() => { if (elsewhere) navigate(elsewhere, { replace: true }) }, [elsewhere, navigate])
   const screen = useMemo(() => agent && ({ agent, refresh } satisfies AgentScreen), [agent, refresh])
 
+  if (error && lost?.user === null && lost.sign_in.google)
+    return (
+      <Page water="deep" title="Signed out">
+        <h1>You’re signed out</h1>
+        <p className={s.lead}>Sign in again to get back to your agents.</p>
+        <Sheet className={s.again}><GoogleButton /></Sheet>
+      </Page>
+    )
   if (error)
     return (
       <Page water="deep" title="Agent">

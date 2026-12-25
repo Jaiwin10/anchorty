@@ -3,12 +3,11 @@ import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { ButtonLink } from './ui/Button'
 import { Cursor } from './ui/Cursor'
 import { Page } from './ui/Page'
+import { framed } from './ui/framed'
 import { way } from './ui/passage'
 import { SignInResult } from './ui/SignIn'
 import { SpeedCheck } from './ui/SpeedCheck'
 
-/** Shown inside another website, where drawing our own cursor would be odd. */
-const framed = window.self !== window.top
 const checkSpeed = new URLSearchParams(location.search).has('fps')
 
 /** Moves focus to the new page's heading, which may take a moment to appear. */

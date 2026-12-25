@@ -94,3 +94,38 @@ test('one that is being built is followed', async () => {
   expect(await screen.findByText('Scored 90 out of 100', {}, { timeout: 7000 })).toBeVisible()
   expect(api.agents).toHaveBeenCalledTimes(2)
 }, 9000)
+
+test('deleting while searching never leaves an empty page', async () => {
+  const { u } = await at(Array.from({ length: 9 }, (_, i) => card(`n${i}`, i === 4 ? { name: 'Payroll helper' } : {})))
+  await u.type(await screen.findByLabelText('Find one'), 'payroll')
+  await u.click(screen.getByRole('button', { name: 'Delete Payroll helper' }))
+  await u.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete it' }))
+  await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(8))
+})
+
+test('a deleted one doesn’t come back with a slow list', async () => {
+  const { api, u } = await at([card('a'), card('b', { stage: 'building', version: null })])
+  await list()
+  let answer = (_: AgentCard[]) => {}
+  api.agents = vi.fn(() => new Promise<AgentCard[]>((r) => { answer = r }))
+  await waitFor(() => expect(api.agents).toHaveBeenCalled(), { timeout: 6000 })
+  await u.click(screen.getByRole('button', { name: 'Delete Agent a' }))
+  await u.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete it' }))
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Agent a' })).toBeNull())
+  answer([card('a'), card('b')])
+  await new Promise((r) => setTimeout(r, 30))
+  expect(screen.queryByRole('link', { name: 'Agent a' })).toBeNull()
+}, 9000)
+
+test('a guest finds the way to their keys here, also on a phone', async () => {
+  await at([card('a')])
+  await list()
+  expect(within(screen.getByRole('main')).getByRole('link', { name: 'Your keys and data' })).toHaveAttribute('href', '/account')
+})
+
+test('opening a half-made one keeps other words for later', async () => {
+  sessionStorage.setItem('anchorty-draft', JSON.stringify({ description: 'Another idea', answers: {} }))
+  const { u } = await at([card('half', { stage: 'collecting', version: null, name: null, brief: 'Something about ships' })])
+  await u.click((await list()).getByRole('link', { name: 'Something about ships' }))
+  expect(JSON.parse(sessionStorage.getItem('anchorty-idea')!)).toBe('Another idea')
+})

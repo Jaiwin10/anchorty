@@ -230,8 +230,8 @@ export interface Api {
   changes(id: string, version: number, since?: number): Promise<Changes>
   restore(id: string, version: number): Promise<Agent>
   share(id: string): Promise<Share>
-  /** The caller has already shown the owner that answers quote their files. */
-  saveShare(id: string, to: ShareChange): Promise<Share>
+  /** `understood`: the owner has been told that answers quote their files. Nothing is public without it. */
+  saveShare(id: string, to: ShareChange, understood: boolean): Promise<Share>
   programKeys(id: string): Promise<ProgramKey[]>
   addProgramKey(id: string, name: string, dailyMessages: number): Promise<ProgramKey & { key: string }>
   removeProgramKey(id: string, keyId: string): Promise<void>

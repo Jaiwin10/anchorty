@@ -11,7 +11,7 @@ const signedIn = async (change = {}) => {
 }
 const on = async () => {
   const made = await signedIn()
-  await made.api.saveShare(made.id, { enabled: true, show_details: false, daily_messages: 100, embed: false, embed_sites: [] })
+  await made.api.saveShare(made.id, { enabled: true, show_details: false, daily_messages: 100, embed: false, embed_sites: [] }, true)
   made.show('share')
   await screen.findByLabelText('Link to chat with it')
   return made
@@ -38,7 +38,7 @@ test('switching it off is one press, and the address is the same afterwards', as
   const { api, id, u } = await on()
   const before = (await api.share(id)).url
   await u.click(await link())
-  expect(await screen.findByText(/Only you can use it/)).toBeVisible()
+  expect(await screen.findByText(/Nobody can reach it by link/)).toBeVisible()
   await u.click(await link())
   await u.click(screen.getByRole('button', { name: 'Turn on the link' }))
   expect((await screen.findByLabelText<HTMLInputElement>('Link to chat with it')).value).toBe(before)
@@ -78,7 +78,7 @@ test('one that isn’t ready can be shared, and that is said', async () => {
 
 test('a missing key is mentioned to the owner', async () => {
   const { api, show } = await signedIn({ provider: 'gemini' })
-  await api.saveShare((await api.agents())[0]!.id, { enabled: true, show_details: false, daily_messages: 100, embed: false, embed_sites: [] })
+  await api.saveShare((await api.agents())[0]!.id, { enabled: true, show_details: false, daily_messages: 100, embed: false, embed_sites: [] }, true)
   show('share')
   expect(await screen.findByText(/Visitors get no answers right now.*Gemini key/)).toBeVisible()
 })
@@ -135,4 +135,44 @@ test('a failed change is put back and explained', async () => {
   await u.click(await link())
   expect(await screen.findByText(/can’t reach Anchorty/)).toBeVisible()
   expect(await link()).toBeChecked()
+})
+
+// ---------------------------------------------------------------- after the review
+test('quick presses never bring back what was just switched off', async () => {
+  const { api, id, u } = await on()
+  await api.saveShare(id, { ...(await api.share(id)), show_details: true, embed: true, daily_messages: 7 }, true)
+  const real = api.saveShare
+  api.saveShare = async (...a) => { await new Promise((r) => setTimeout(r, 80)); return real(...a) }
+  await u.click(await link())
+  await u.click(screen.getByRole('switch', { name: 'Show the questions and file names' }))
+  await new Promise((r) => setTimeout(r, 400))
+  expect(await api.share(id)).toMatchObject({ enabled: false, show_details: true, embed: true, daily_messages: 7 })
+})
+
+test('only the button under the warning says it was understood', async () => {
+  const { api, u } = await signedIn().then(async (m) => { m.show('share'); return m })
+  const save = vi.spyOn(api, 'saveShare')
+  await u.click(await link())
+  await u.click(screen.getByRole('button', { name: 'Turn on the link' }))
+  await screen.findByLabelText('Link to chat with it')
+  expect(save.mock.lastCall![2]).toBe(true)
+  await u.click(await link())
+  await screen.findByText(/Nobody can reach it by link/)
+  expect(save.mock.lastCall![2]).toBe(false)
+})
+
+test('focus follows to what a press brought up', async () => {
+  const { u } = await on()
+  await u.type(screen.getByLabelText('What is it for?'), 'Intranet')
+  await u.click(screen.getByRole('button', { name: 'Make a key' }))
+  await waitFor(() => expect(screen.getByLabelText('Your new key')).toHaveFocus())
+})
+
+test('someone whose session ended is asked to sign in again', async () => {
+  const { api, u } = await on(), me = api.me
+  api.share = async () => { throw new ApiError('not_found') }
+  api.me = async () => ({ ...(await me()), user: null })
+  await u.click(await link())
+  expect(await screen.findByText(/You’re signed out/)).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
 })

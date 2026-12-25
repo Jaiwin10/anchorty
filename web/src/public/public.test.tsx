@@ -121,3 +121,26 @@ test('questions to try come only from what the owner shows', async () => {
   await u.click(within(await screen.findByRole('list', { name: 'Try asking' })).getByRole('button', { name: 'How long is probation?' }))
   await waitFor(() => expect(api.askPublic).toHaveBeenCalledWith('hr', 'How long is probation?', undefined))
 })
+
+// ---------------------------------------------------------------- after the review
+test('a question under way survives a reload', async () => {
+  const { api, app, u } = await at('/a/hr')
+  api.askPublic = () => new Promise(() => {})
+  await u.type(await box(), 'probation?{Enter}')
+  app.unmount()
+  const again = await at('/a/hr')
+  expect(await screen.findByText(/It may not have gone through/)).toBeVisible()
+  await again.u.click(screen.getByRole('button', { name: 'Send again' }))
+  expect(await screen.findByText('About probation?')).toBeVisible()
+})
+
+test('a lost reply isn’t called “not sent”, and another question can be asked instead', async () => {
+  const { api, u } = await at('/a/hr'), real = api.askPublic
+  api.askPublic = async () => { throw new ApiError('offline') }
+  await u.type(await box(), 'probation?{Enter}')
+  await screen.findByText(/It may not have gone through/)
+  expect(screen.queryByText(/Not sent/)).toBeNull()
+  api.askPublic = real
+  await u.type(await box(), 'something else{Enter}')
+  expect(await screen.findByText('About something else')).toBeVisible()
+})

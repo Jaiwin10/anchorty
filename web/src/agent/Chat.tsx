@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { currentVisit } from '../account/visit'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
 import { ApiError, type ChatMessage, type ChatSummary, type Me, type Provider } from '../api/types'
@@ -120,7 +121,7 @@ export function Chat() {
   useEffect(() => { if (askKey) api.me().then(setMe, () => {}) }, [api, askKey])
 
   async function send(words: string, before?: unknown) {
-    const mine = open.current
+    const mine = open.current, visit = currentVisit()
     setPending({ text: words })
     setOtherKey(false)
     keep('unsent', id, words)
@@ -131,6 +132,7 @@ export function Chat() {
       }
       const r = await api.say(id, words, chat)
       keep('unsent', id)
+      if (currentVisit() !== visit) return
       if (!here.current) return keep('chat', id, r.chat_id) // for when they come back
       if (open.current !== mine) return
       setChat(r.chat_id)

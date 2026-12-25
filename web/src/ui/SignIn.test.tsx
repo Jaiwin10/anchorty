@@ -71,3 +71,36 @@ test.each([['cancelled', 'You didn’t sign in, so nothing has changed.'], ['fai
   await u.click(screen.getByRole('button', { name: 'Close this message' }))
   expect(screen.queryByText(new RegExp(text))).toBeNull()
 })
+
+test('signing in waits until files have finished uploading', async () => {
+  const { api, signIn } = await at('/new'), u = userEvent.setup({ applyAccept: false })
+  let done = () => {}
+  const add = api.addFile
+  api.addFile = async (...a) => { await new Promise<void>((r) => { done = r }); return add(...a) }
+  await u.type(await screen.findByLabelText('In a sentence or two'), 'An assistant for HR questions')
+  await u.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, [new File(['1'], 'one.txt')])
+  await screen.findByText('one.txt')
+  await new Promise((r) => setTimeout(r, 900))
+  await u.click(banner().getByRole('button', { name: 'Sign in' }))
+  await u.click(screen.getByRole('button', { name: 'Sign in with Google' }))
+  expect(screen.getByRole('button', { name: 'Finishing your uploads…' })).toBeVisible()
+  expect(signIn).not.toHaveBeenCalled()
+  done()
+  await waitFor(() => expect(signIn).toHaveBeenCalledOnce())
+})
+
+test('files that can’t be saved yet are mentioned before leaving', async () => {
+  await at('/new')
+  const u = userEvent.setup({ applyAccept: false })
+  await screen.findByText(/You’re not signed in/)
+  await u.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, [new File(['1'], 'one.txt')])
+  await u.click(await banner().findByRole('button', { name: 'Sign in' }))
+  expect(screen.getByText(/The files you’ve added aren’t saved until you describe your agent/)).toBeVisible()
+})
+
+test.each([['/a/x', {}], ['/p/x', {}], ['/new', { sign_in: { google: false } }]] as const)('a made-up problem in the address is ignored on %s', async (path, change) => {
+  const { app } = await at(`${path}?sign_in=failed`, change)
+  await waitFor(() => expect(app.search()).toBe(''))
+  await new Promise((r) => setTimeout(r, 50))
+  expect(screen.queryByText(/Google couldn’t confirm/)).toBeNull()
+})

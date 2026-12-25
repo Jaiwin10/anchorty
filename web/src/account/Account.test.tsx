@@ -73,3 +73,34 @@ test('no free builds, no mention of them', async () => {
   await screen.findByRole('heading', { name: 'AI keys' })
   expect(screen.queryByText(/free build/i)).toBeNull()
 })
+
+// ---------------------------------------------------------------- after the review
+test.each(['Sign out', 'Delete my account and everything in it'])('“%s” during an upload stops it, so nothing reaches the next person', async (way) => {
+  const api = await DemoApi.load('hr'), real = api.me
+  api.me = async () => ({ ...(await real()), user: ada })
+  let let_go = () => {}
+  const add = api.addFile
+  api.addFile = vi.fn(async (...a: Parameters<typeof add>) => { await new Promise<void>((r) => { let_go = r }); return add(...a).catch(() => ({ name: 'x', size: 1, status: 'ok' as const, characters: 1, kept: true })) })
+  const create = vi.spyOn(api, 'create'), u = userEvent.setup({ applyAccept: false })
+  const app = open('/new', api)
+  await u.type(await screen.findByLabelText('In a sentence or two'), 'My private plans for the company')
+  await u.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, [new File(['1'], 'one.txt'), new File(['2'], 'two.txt'), new File(['3'], 'three.txt')])
+  await waitFor(() => expect(api.addFile).toHaveBeenCalledTimes(1), { timeout: 3000 })
+  await u.click(await screen.findByRole('link', { name: 'Account' }))
+  await u.click(await screen.findByRole('button', { name: way }))
+  if (way !== 'Sign out') await u.click(ask().getByRole('button', { name: 'Delete everything' }))
+  await waitFor(() => expect(app.address()).toBe('/'))
+  let_go()
+  await new Promise((r) => setTimeout(r, 100))
+  expect(api.addFile).toHaveBeenCalledTimes(1)
+  expect(create).toHaveBeenCalledTimes(1)
+  expect(sessionStorage.getItem('anchorty-draft')).toBeNull()
+})
+
+test('someone whose session has ended is told so', async () => {
+  const { api, u } = await at()
+  api.deleteAccount = async () => { throw new ApiError('no_session') }
+  await u.click(await screen.findByRole('button', { name: 'Delete my account and everything in it' }))
+  await u.click(ask().getByRole('button', { name: 'Delete everything' }))
+  expect(await ask().findByText(/You’re signed out/)).toBeVisible()
+})

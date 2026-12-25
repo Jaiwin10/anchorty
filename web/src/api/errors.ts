@@ -13,6 +13,7 @@ const WORDS: Record<string, string> = {
   free_build_all_taken: 'Today’s free builds are all taken. Try again tomorrow, or add your own key.',
   too_many_agents: 'You have as many agents as you can keep. Delete one first.',
   too_many_keys: 'An agent can have up to 10 keys. Remove one first.',
+  no_session: 'You’re signed out. Sign in again to carry on.',
   sign_in_off: 'Signing in isn’t set up on this site.',
   daily_limit: 'This agent has answered as much as it may today. Try again tomorrow.',
   unavailable: 'This agent can’t answer right now. Try again later.',

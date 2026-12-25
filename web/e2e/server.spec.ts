@@ -190,7 +190,7 @@ test('a guest signs in and keeps the work, shares it, and a stranger chats with 
   await expect(stranger.frameLocator('iframe').getByLabel('Your question')).toBeVisible()
 
   await page.getByRole('switch', { name: 'Public link' }).click()
-  await expect(page.getByText(/Only you can use it/)).toBeVisible()
+  await expect(page.getByText(/Nobody can reach it by link/)).toBeVisible()
   await stranger.goto(url)
   await expect(stranger.getByRole('heading', { name: 'This link is switched off' })).toBeVisible()
 
@@ -203,4 +203,32 @@ test('a guest signs in and keeps the work, shares it, and a stranger chats with 
   await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click()
   await signIn(`code=${ada}`)
   await expect(page.getByRole('list', { name: 'Your helpers' }).getByRole('listitem')).toHaveCount(1)
+})
+
+test('signing out while files are uploading leaves nothing for the next person', async ({ page }) => {
+  await page.goto('/new')
+  await page.getByLabel('In a sentence or two').fill('Private plans of the first person.')
+  await page.getByLabel('Your key').fill('gsk_test_key_12345678')
+  await page.getByRole('button', { name: 'Save key' }).click()
+  await page.route('**/api/v1/auth/google/start*', async (route) => {
+    const sent = await route.fetch({ maxRedirects: 0 }), asked = new URL(sent.headers().location!).searchParams
+    await route.fulfill({ response: sent, headers: { ...sent.headers(), location: `${asked.get('redirect_uri')}?code=bob${Date.now()}&state=${asked.get('state')}` } })
+  })
+  await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'Sign in with Google' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Account' }).waitFor()
+  let sent = 0
+  await page.route('**/files', async (route) => {
+    if (route.request().method() === 'POST') { sent++; await new Promise((r) => setTimeout(r, 2500)) }
+    await route.continue().catch(() => {})
+  })
+  await page.locator('input[type=file]').setInputFiles(FILES)
+  await expect.poll(() => sent).toBe(1)
+  await page.getByRole('banner').getByRole('link', { name: 'Account' }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/8123\/$/)
+  await page.waitForTimeout(3500)
+  expect(sent).toBe(1)
+  expect(await page.evaluate(async () => (await fetch('/api/v1/agents')).json())).toEqual([])
+  expect(await page.evaluate(() => sessionStorage.getItem('anchorty-draft'))).toBeNull()
 })

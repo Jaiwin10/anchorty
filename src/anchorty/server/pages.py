@@ -30,10 +30,11 @@ def check(service: Service, agent: dict) -> dict:
     """Look at every page of one agent. Returns the names of changed and vanished files, and of those that could not be checked or saved."""
     folder: Path = service.workspace(agent).documents_dir
     known = files.web_pages(folder)
-    changed, gone, failed = [], [], []
+    changed, gone, failed, news = [], [], [], []
     for name, page in known.items():
         try:
             now = fetch(page["url"])
+            files.mark_gone(folder, name, False)
             digest = files.text_hash(name, now.data)
             if digest == page["text"]:
                 continue
@@ -42,14 +43,19 @@ def check(service: Service, agent: dict) -> dict:
             elif files.renew_page(folder, name, page["url"], now.data, digest):
                 changed.append(name)
         except ApiError as exc:  # a website that is down for a day is not a change, but whoever asked should know
-            (gone if exc.code == "page_gone" else failed).append(name)
+            if exc.code != "page_gone":
+                failed.append(name)
+                continue
+            gone.append(name)
+            if files.mark_gone(folder, name, True):  # said once, not every day
+                news.append(name)
         except Exception:  # the other pages still count, and what already changed must be told and tested
             log.exception("Checking %s of %s failed", name, agent["agent_id"])
             failed.append(name)
     if changed:
         service.db.mark_files_changed(agent["agent_id"])
-    if changed or gone:
-        service.store.add_event(None, "pages", f"{len(changed)} changed, {len(gone)} gone", data={"type": "pages_changed", "changed": changed, "gone": gone},
+    if changed or news:
+        service.store.add_event(None, "pages", f"{len(changed)} changed, {len(news)} gone", data={"type": "pages_changed", "changed": changed, "gone": news},
                                 agent_id=agent["agent_id"])
     return {"changed": changed, "gone": gone, "failed": failed}
 

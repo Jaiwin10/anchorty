@@ -110,7 +110,7 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, repl
 
 def list_files(folder: Path) -> list[dict]:
     pages = web_pages(folder)
-    return [describe(load_path(p), p.stat().st_size, pages.get(p.name, {}).get("url")) | {"kept": True} for p in visible(folder)]
+    return [describe(load_path(p), p.stat().st_size, pages.get(p.name, {}).get("url")) | {"kept": True, "gone": pages.get(p.name, {}).get("gone", False)} for p in visible(folder)]
 
 
 def remove_file(folder: Path, name: str) -> bool:
@@ -122,6 +122,17 @@ def remove_file(folder: Path, name: str) -> bool:
             if (folder / PAGES).exists():
                 save_web_pages(folder, web_pages(folder))
         return match is not None
+
+
+def mark_gone(folder: Path, name: str, gone: bool) -> bool:
+    """Remember whether a web page is still there. True if that is news."""
+    with changing(folder):
+        pages = web_pages(folder)
+        if name not in pages or pages[name].get("gone", False) == gone:
+            return False
+        pages[name]["gone"] = gone
+        save_web_pages(folder, pages)
+        return True
 
 
 def renew_page(folder: Path, name: str, url: str, data: bytes, digest: str) -> bool:

@@ -266,3 +266,24 @@ def test_a_page_that_cannot_be_checked_is_named_and_kept(web_agent, site, servic
     before, site[URL] = page.read_bytes(), answer
     assert pages.check(service, agent) == {"changed": [], "gone": [], "failed": ["site.example-leave.html"]}
     assert page.read_bytes() == before
+
+
+def test_a_vanished_page_is_announced_once(web_agent, site, service):
+    c, url = web_agent
+    aid = url.rsplit("/", 1)[-1]
+    c.put(f"{url}/watch", json={"mode": "notify"})
+
+    def told() -> int:
+        _a_day_passes(service)
+        return sum((e.get("data") or {}).get("type") == "pages_changed" for e in service.store.next_events(aid, 0, 10_000))
+
+    def gone() -> list[bool]:
+        return [f["gone"] for f in c.get(f"{url}/files").json() if f["url"]]
+
+    before = site.pop(URL)
+    assert [told(), told(), told()] == [1, 1, 1] and gone() == [True]
+    assert c.post(f"{url}/pages/check").json()["gone"] == ["site.example-leave.html"]  # still said to whoever asks
+    site[URL] = before
+    assert told() == 1 and gone() == [False] and c.get(url).json()["needs_retest"] is False
+    del site[URL]
+    assert told() == 2

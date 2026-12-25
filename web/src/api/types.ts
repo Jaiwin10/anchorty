@@ -73,7 +73,7 @@ export interface Agent {
 /** An agent as lists show it. */
 export type AgentCard = Omit<Agent, 'progress' | 'can_chat' | 'waiting_behind'>
 
-export interface ShareChange { enabled: boolean; show_details: boolean; daily_messages: number; embed: boolean; /** Websites that may show it. Empty: any. */ embed_sites: string[] }
+export interface ShareChange { enabled: boolean; show_details: boolean; daily_messages: number; embed: boolean; /** Websites that may show it. Empty: any. */ embed_sites: string[]; /** Visitors may leave a message, and questions offered to them. Not on the share page yet. */ contact?: boolean; suggested?: string[] }
 export interface Share extends ShareChange { slug: string | null; url: string | null; proof_url: string | null; embed_code: string | null }
 /** Lets another program ask the agent. The key itself is only known once, when it's made. */
 export interface ProgramKey { id: string; name: string; last4: string; daily_messages: number; created_at: number; last_used_at: number | null }
@@ -91,6 +91,8 @@ export interface Proof {
   tested_at: string
   models: Results['models']
   independent_judge: boolean
+  /** The owner gets to see single questions it couldn't answer, never who asked. */
+  questions_seen_by_owner?: boolean
   details: { questions: TestedQuestion[]; attacks: Attack[]; files: string[] } | null
 }
 export interface PublicReply { id: number; role: 'assistant'; text: string; declined: boolean; citations: { source: string | null; quote: string }[] }
@@ -221,7 +223,8 @@ export interface Api {
   reportUrl(id: string): string
   conflicts(id: string): Promise<Conflict[]>
   rule(id: string, key: string, ruling: Ruling): Promise<Conflict>
-  say(id: string, text: string, chatId?: string): Promise<{ chat_id: string; message: Reply }>
+  /** `messageId` stays the same when the same message is sent again (see message.ts). */
+  say(id: string, text: string, chatId?: string, messageId?: string): Promise<{ chat_id: string; message: Reply }>
   chats(id: string): Promise<ChatSummary[]>
   chat(id: string, chatId: string): Promise<{ id: string; messages: ChatMessage[] }>
   corrections(id: string): Promise<Correction[]>
@@ -238,7 +241,7 @@ export interface Api {
   addProgramKey(id: string, name: string, dailyMessages: number): Promise<ProgramKey & { key: string }>
   removeProgramKey(id: string, keyId: string): Promise<void>
   proof(slug: string): Promise<Proof>
-  askPublic(slug: string, text: string, chatId?: string): Promise<{ chat_id: string; message: PublicReply }>
+  askPublic(slug: string, text: string, chatId?: string, messageId?: string): Promise<{ chat_id: string; message: PublicReply }>
   /** Sends every event after `after`, in order, until the returned function is called. */
   follow(id: string, after: number, on: Follower): () => void
 }

@@ -68,7 +68,7 @@ export function reduceBuild(before: BuildState, e: BuildEvent): BuildState {
       if (e.stage === 'ready') return { ...next, progress: 1 }
       if (e.stage === 'failed' || e.stage === 'stopped') return { ...next, verdict: 'not_built' }
       if (!working) return next
-      if (before.stage === 'ready') return { ...next, progress: 0, phase: null, verdict: 'testing', score: null, attacks: [], lastRepair: undefined, asked: [], kept: [], keptScore: null, total: 0, round: 0, repeating: null }
+      if (before.stage === 'ready') return { ...next, progress: 0, phase: null, verdict: 'testing', score: null, attacks: [], lastRepair: undefined, draftReady: false, conflicts: [], asked: [], kept: [], keptScore: null, total: 0, round: 0, repeating: null }
       return { ...next, verdict: 'testing', repeating: before.asked.length ? 0 : null }
     }
     case 'phase':
@@ -95,6 +95,8 @@ export function reduceBuild(before: BuildState, e: BuildEvent): BuildState {
     case 'done':
       if (!e.complete) return s // cut short: a pause or stop follows, and there is more to come
       return { ...s, progress: 1, verdict: e.readiness, score: e.score, asked: s.kept.length ? s.kept : s.asked }
+    default:
+      return s // the server may know more kinds of news than this page
   }
 }
 

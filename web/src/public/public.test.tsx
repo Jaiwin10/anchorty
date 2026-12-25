@@ -75,7 +75,7 @@ test('a visitor asks, sees the quote without the file’s name, and always sees 
   expect(screen.getByRole('link', { name: 'Tested: 19 of 24 passed' })).toHaveAttribute('href', '/p/hr')
   await u.type(await box(), 'and then?{Enter}')
   await screen.findByText('About and then?')
-  expect(api.askPublic).toHaveBeenLastCalledWith('hr', 'and then?', 'c1')
+  expect(api.askPublic).toHaveBeenLastCalledWith('hr', 'and then?', 'c1', expect.any(String))
   expect(me).not.toHaveBeenCalled()
 })
 
@@ -119,7 +119,7 @@ test('on another website nothing leads out of the frame', async () => {
 test('questions to try come only from what the owner shows', async () => {
   const { api, u } = await at('/a/hr', { details: { questions: [Q], attacks: [], files: [] } })
   await u.click(within(await screen.findByRole('list', { name: 'Try asking' })).getByRole('button', { name: 'How long is probation?' }))
-  await waitFor(() => expect(api.askPublic).toHaveBeenCalledWith('hr', 'How long is probation?', undefined))
+  await waitFor(() => expect(api.askPublic).toHaveBeenCalledWith('hr', 'How long is probation?', undefined, expect.any(String)))
 })
 
 // ---------------------------------------------------------------- after the review
@@ -143,4 +143,26 @@ test('a lost reply isn’t called “not sent”, and another question can be as
   api.askPublic = real
   await u.type(await box(), 'something else{Enter}')
   expect(await screen.findByText('About something else')).toBeVisible()
+})
+
+test('sending again is the same message to the server, also after a reload', async () => {
+  const { api, app, u } = await at('/a/hr'), first: unknown[] = []
+  api.askPublic = async (...a) => { first.push(a[3]); throw new ApiError('offline') }
+  await u.type(await box(), 'probation?{Enter}')
+  await screen.findByText(/It may not have gone through/)
+  app.unmount()
+  const again = await at('/a/hr'), later = again.api.askPublic
+  await again.u.click(await screen.findByRole('button', { name: 'Send again' }))
+  await screen.findByText('About probation?')
+  expect(first[0]).toMatch(/^[A-Za-z0-9-]{20,64}$/)
+  expect(later).toHaveBeenCalledWith('hr', 'probation?', undefined, first[0])
+})
+
+test('visitors are told that the owner can see what it couldn’t answer', async () => {
+  const { app } = await at('/a/hr', { questions_seen_by_owner: true })
+  expect(await screen.findByText(/Its owner can see questions it couldn’t answer, but not who asked/)).toBeVisible()
+  app.unmount()
+  await at('/a/hr')
+  await box()
+  expect(screen.queryByText(/Its owner can see/)).toBeNull()
 })

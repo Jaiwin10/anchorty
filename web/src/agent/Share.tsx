@@ -73,8 +73,8 @@ function Settings({ id, share, notReady, onShare, onLost }: { id: string; share:
       // One after another, each on top of what the server has by then. A change never carries along an old answer to
       // another question, and least of all switches the link on again.
       const turn = queue.current.then(async () => {
-        const { enabled, show_details, daily_messages, embed, embed_sites } = await api.share(id)
-        return api.saveShare(id, { enabled, show_details, daily_messages, embed, embed_sites, ...to }, to.enabled ?? enabled)
+        const { slug: _slug, url: _url, proof_url: _proof, embed_code: _code, ...now } = await api.share(id)
+        return api.saveShare(id, { ...now, ...to }, to.enabled ?? now.enabled)
       })
       queue.current = turn.catch(() => {})
       const saved = await turn

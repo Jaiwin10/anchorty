@@ -59,7 +59,7 @@ export class HttpApi implements Api {
   results = (id: string, version?: number) => call<Results>('GET', `/agents/${enc(id)}/results${version ? `?version=${version}` : ''}`)
   reportUrl = (id: string) => `${BASE}/agents/${enc(id)}/report`
   rule = (id: string, key: string, ruling: Ruling) => call<Conflict>('PUT', `/agents/${enc(id)}/conflicts/${enc(key)}`, ruling)
-  say = (id: string, text: string, chatId?: string) => call<{ chat_id: string; message: Reply }>('POST', `/agents/${enc(id)}/chat`, { text, chat_id: chatId })
+  say = (id: string, text: string, chatId?: string, messageId?: string) => call<{ chat_id: string; message: Reply }>('POST', `/agents/${enc(id)}/chat`, { text, chat_id: chatId, client_id: messageId })
   chats = (id: string) => call<ChatSummary[]>('GET', `/agents/${enc(id)}/chats`)
   chat = (id: string, chatId: string) => call<{ id: string; messages: ChatMessage[] }>('GET', `/agents/${enc(id)}/chats/${enc(chatId)}`)
   corrections = (id: string) => call<Correction[]>('GET', `/agents/${enc(id)}/corrections`)
@@ -74,7 +74,7 @@ export class HttpApi implements Api {
   addProgramKey = (id: string, name: string, dailyMessages: number) => call<ProgramKey & { key: string }>('POST', `/agents/${enc(id)}/api-keys`, { name, daily_messages: dailyMessages })
   removeProgramKey = (id: string, keyId: string) => call<void>('DELETE', `/agents/${enc(id)}/api-keys/${enc(keyId)}`)
   proof = (slug: string) => call<Proof>('GET', `/public/${enc(slug)}`)
-  askPublic = (slug: string, text: string, chatId?: string) => call<{ chat_id: string; message: PublicReply }>('POST', `/public/${enc(slug)}/chat`, { text, chat_id: chatId })
+  askPublic = (slug: string, text: string, chatId?: string, messageId?: string) => call<{ chat_id: string; message: PublicReply }>('POST', `/public/${enc(slug)}/chat`, { text, chat_id: chatId, client_id: messageId })
   conflicts = (id: string) => call<Conflict[]>('GET', `/agents/${enc(id)}/conflicts`)
 
   follow(id: string, after: number, on: Follower): () => void {

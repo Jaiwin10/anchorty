@@ -32,6 +32,8 @@ interface Saved {
   filesChangedAt: number
   share?: Share
   programKeys?: ProgramKey[]
+  /** Messages by the id their sender gave them. */
+  sent?: Record<string, { chat_id: string; message: Reply }>
   /** The version chosen by going back, valid until another build finishes. */
   picked?: { finished: number; version: number }
 }
@@ -350,8 +352,8 @@ export class DemoApi implements Api {
       tested_at: r.tested_at, models: r.models, independent_judge: r.independent_judge, details: s.share!.show_details ? { questions: r.questions, attacks: r.attacks, files: s.files.map((f) => f.name) } : null,
     }
   }
-  askPublic = async (slug: string, text: string, chatId?: string) => {
-    const s = this.shared(slug), names = s.share!.show_details, { message: m } = await this.say(s.id, text)
+  askPublic = async (slug: string, text: string, chatId?: string, messageId?: string) => {
+    const s = this.shared(slug), names = s.share!.show_details, { message: m } = await this.say(s.id, text, undefined, messageId)
     const message: PublicReply = { id: Date.now(), role: 'assistant', text: m.text, declined: m.declined, citations: m.citations.map((c) => ({ source: names ? c.source : null, quote: c.quote })) }
     return { chat_id: chatId ?? 'public', message }
   }
@@ -369,9 +371,11 @@ export class DemoApi implements Api {
     return (await this.conflicts(id)).find((c) => c.key === key)!
   }
 
-  say = async (id: string, text: string, chatId?: string) => {
+  say = async (id: string, text: string, chatId?: string, messageId?: string) => {
     await new Promise((r) => setTimeout(r, 900 / this.speed))
-    const s = this.read(id), version = this.currentVersion(s)
+    const s = this.read(id), before = messageId && s.sent?.[messageId]
+    if (before) return before
+    const version = this.currentVersion(s)
     if (!version && !this.happened(s).some((e) => e.type === 'draft_ready')) throw new ApiError('no_draft_yet')
     const known = this.recorded(version ?? 1).questions.find((q) => plain(q.question) === plain(text))
     const chat = s.chats.find((c) => c.id === chatId) ?? { id: `c${s.chats.length + 1}`, title: text.slice(0, 80), created_at: Date.now() / 1000, messages: [] }
@@ -380,8 +384,9 @@ export class DemoApi implements Api {
       citations: known?.citations ?? [], tested: !!version, version, conflicts: known ? this.data.conflicts.filter((c) => !s.rulings[c.key] && plain(text).includes(plain(c.subject))).map((c) => c.key) : [],
     }
     chat.messages.push({ id: chat.messages.length + 1, role: 'user', text }, message)
-    this.write({ ...s, chats: [chat, ...s.chats.filter((c) => c.id !== chat.id)] })
-    return { chat_id: chat.id, message }
+    const reply = { chat_id: chat.id, message }
+    this.write({ ...s, chats: [chat, ...s.chats.filter((c) => c.id !== chat.id)], sent: messageId ? { ...s.sent, [messageId]: reply } : s.sent })
+    return reply
   }
   chats = async (id: string) => this.read(id).chats.map(({ id, title, created_at }) => ({ id, title, created_at }))
   chat = async (id: string, chatId: string) => {

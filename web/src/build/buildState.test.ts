@@ -130,3 +130,16 @@ test('retesting a finished agent starts with its questions unasked', () => {
   const again = play(done, building, ...round(0).map((e) => ({ ...e, passed: false }) as Draft))
   expect(passed(again)).toBe(0)
 })
+
+test('a retest of a finished agent starts from nothing', () => {
+  const done = play(emptyBuild, ...first, { type: 'conflicts_found', conflicts: ['a'] }, { type: 'done', score: 0.8, readiness: 'ready', complete: true }, { type: 'status', stage: 'ready' })
+  const again = play(done, building, phase('drafting'))
+  expect(again).toMatchObject({ draftReady: false, conflicts: [], asked: [], phase: 'drafting' })
+  expect(again.progress).toBeCloseTo(0.2)
+})
+
+test('kinds of events it doesn’t know change nothing', () => {
+  const s = play(emptyBuild, ...first)
+  const after = reduceBuild(s, { id: s.lastId + 1, type: 'scan', file: 'a.pdf', done: 1, total: 3 } as never)
+  expect(after).toEqual({ ...s, lastId: s.lastId + 1 })
+})

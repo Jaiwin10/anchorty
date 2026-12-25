@@ -158,7 +158,7 @@ def test_notify_only_says_so_and_a_vanished_page_changes_nothing(web_agent, site
     _a_day_passes(service)
     assert c.get(url).json()["needs_retest"] is False
     del site[URL]
-    assert c.post(f"{url}/pages/check").json() == {"changed": [], "gone": ["site.example-leave.html"]}
+    assert c.post(f"{url}/pages/check").json() == {"changed": [], "gone": ["site.example-leave.html"], "failed": []}
     assert c.get(url).json()["needs_retest"] is False
     site[URL] = _html(LEAVE.replace("24 days", "27 days"))
     _a_day_passes(service)
@@ -204,8 +204,7 @@ def test_a_failed_update_keeps_the_old_page(web_agent, site, service, monkeypatc
         raise OSError("disk full")
 
     monkeypatch.setattr(files.os, "replace", full)
-    with pytest.raises(OSError):
-        pages.check(service, service.db.owner(url.rsplit("/", 1)[-1]))
+    assert pages.check(service, service.db.owner(url.rsplit("/", 1)[-1])) == {"changed": [], "gone": [], "failed": ["site.example-leave.html"]}
     monkeypatch.undo()
     assert (folder / "site.example-leave.html").read_bytes() == before and files.web_pages(folder)["site.example-leave.html"]["url"] == URL
 
@@ -219,7 +218,7 @@ def test_a_page_removed_during_the_check_stays_removed(web_agent, service, monke
         return fetching.Fetched(u, "site.example-leave.html", _html(LEAVE.replace("24 days", "27 days")))
 
     monkeypatch.setattr(pages, "fetch", owner_removes_it_meanwhile)
-    assert pages.check(service, agent) == {"changed": [], "gone": []}
+    assert pages.check(service, agent) == {"changed": [], "gone": [], "failed": []}
     assert "site.example-leave.html" not in [f["name"] for f in c.get(f"{url}/files").json()]
 
 
@@ -236,3 +235,24 @@ def test_adding_and_removing_at_once_loses_no_address(owner, site, service):  # 
     [j.start() for j in jobs]
     [j.join() for j in jobs]
     assert [f["url"] for f in c.get(f"{url}/files").json() if f["url"]] == ["https://site.example/keep"]
+
+
+def test_one_page_in_trouble_does_not_hide_the_change_of_another(web_agent, site, service, worker, monkeypatch):
+    c, url = web_agent
+    site["https://site.example/other"] = _html("The canteen opens at eight and closes at three in the afternoon.")
+    c.post(f"{url}/pages", json={"url": "https://site.example/other"})
+    c.post(f"{url}/resume")
+    drain(worker)
+    c.put(f"{url}/watch", json={"mode": "retest"})
+    site[URL] = _html(LEAVE.replace("24 days", "27 days"))
+    usual = pages.fetch
+
+    def strange(u: str) -> fetching.Fetched:
+        if u.endswith("other"):
+            raise RuntimeError("something nobody thought of")
+        return usual(u)
+
+    monkeypatch.setattr(pages, "fetch", strange)
+    service.db._run("UPDATE hosted_agents SET next_check=1")
+    assert pages.check_due(service) == 1
+    assert c.get(url).json()["stage"] == "building"

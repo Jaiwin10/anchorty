@@ -19,6 +19,7 @@ from anchorty.llm.client import LLMClient
 from anchorty.server.db import ServerDB
 
 MAX_CLIENTS = 256
+KEY_TROUBLE = re.compile(r"rejected the API key|API_KEY is not set", re.I)
 
 
 class NoKeyError(RuntimeError):

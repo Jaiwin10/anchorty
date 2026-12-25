@@ -83,7 +83,7 @@ Everybody keeps talking to the current version until a retest is done.
 - `PUT /agents/{id}/watch` `{mode: off|notify|retest}` looks at the agent's web pages once a day. `notify` sets `needs_retest`; `retest` also
   runs it, on the owner's own key. If such a retest gives a worse verdict, the new version is kept but not published: the agent stays
   `ready` with `reason.code` `new_version_held_back` and `reason.version`; `restore` that version to publish it anyway.
-- `POST /agents/{id}/pages/check` looks now.
+- `POST /agents/{id}/pages/check` looks now. It returns the file names that `changed`, are `gone`, or `failed` to be checked or saved.
 - Scanned pages, `png`, `jpg` and `webp` files are accepted with `scanned_pages` above 0 and `characters` 0. They are read when the agent
   starts or is retested, up to 60 pages. Their `warnings` say that numbers should be checked.
 - Citations carry the `url` of a web page.

@@ -33,7 +33,7 @@ class _Reader(HTMLParser):
             self.blocks.append((self._main > 0, prefix + text))
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag == "title" and not self.title and "svg" not in self._skipping:
+        if tag == "title" and not self.title and all(t == "head" for t in self._skipping):
             self._in_title = True
         a = dict(attrs)
         hidden = "hidden" in a or a.get("aria-hidden") == "true" or a.get("role") in ("navigation", "banner", "contentinfo") or "display:none" in (a.get("style") or "").replace(" ", "").lower()

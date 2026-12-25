@@ -34,6 +34,8 @@ export interface SourceFile {
   unread_since?: number | null
   /** Pages that are only pictures. They're read when the agent is built or tested. */
   scanned_pages?: number
+  /** Scanned pages that couldn't be read. Every build tries them again. */
+  failed_pages?: number
   warnings?: string[]
 }
 /** What to do about web pages that change. */
@@ -307,6 +309,7 @@ export interface Api {
   trials(id: string): Promise<Trials>
   startTrial(id: string, model: string): Promise<Trial>
   /** From the next test on. */
+  /** An empty name goes back to the provider's usual one. */
   switchModel(id: string, model: string): Promise<Agent>
   /** Sends every event after `after`, in order, until the returned function is called. */
   follow(id: string, after: number, on: Follower): () => void

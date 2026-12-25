@@ -160,7 +160,7 @@ export function Models() {
           {isChosen(shown) ? (
             <>
               <p>It takes over once you’ve tested the change.</p>
-              {now.model && ['ready', 'stopped', 'failed'].includes(agent.stage) && !running && <Button kind="quiet" onClick={() => void stay(now.model!)}>{`Stay with ${now.model}`}</Button>}
+              {['ready', 'stopped', 'failed'].includes(agent.stage) && !running && <Button kind="quiet" onClick={() => void stay(now.model ?? '')}>{`Stay with ${now.model ?? 'the current model'}`}</Button>}
             </>
           )
             : now.model !== shown.model && agent.pays === 'own' && ['ready', 'stopped', 'failed'].includes(agent.stage) && !running && (

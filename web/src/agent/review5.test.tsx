@@ -125,10 +125,10 @@ test('a page that changed is named, and nobody is blamed for it', async () => {
 
 const NOW: Trials = { current: { model: 'big-model', score: 0.8, pass_rate: 0.8, by_type: { answers: { total: 10, passed: 8 } }, tokens_per_answer: 1, seconds_per_answer: 1 }, trials: [] }
 const trial = { id: 1, release: 1, model: 'small-model', status: 'waiting' as const, created_at: 1, result: null, current_version: false }
-const models = async (t: object, change = {}) => {
+const models = async (t: object, change = {}, current: string | null = 'big-model') => {
   const made = await anAgent()
   pretend(made.api, change)
-  made.api.trials = async () => ({ ...NOW, trials: [{ ...trial, ...t }] })
+  made.api.trials = async () => ({ current: { ...NOW.current!, model: current }, trials: [{ ...trial, ...t }] })
   made.api.models = async () => ['big-model', 'small-model']
   made.show('models')
   return made
@@ -178,4 +178,18 @@ test('scanned pages are counted over all files', () => {
 })
 test('a finished test whose version isn’t used says so', () => {
   expect(captionFor({ ...emptyBuild, stage: 'ready', verdict: 'not_ready', reason: { code: 'new_version_held_back', version: 2 } }).title).toBe('The new version isn’t used')
+})
+test('without a chosen model, staying goes back to the usual one', async () => {
+  const { api, id, u } = await models({ status: 'done', result: { ...NOW.current, tokens_used: 1, better: [], worse: [] }, current_version: true }, { model: 'small-model' }, null), use = vi.spyOn(api, 'switchModel').mockResolvedValue({} as never)
+  await u.click(await screen.findByRole('button', { name: 'Stay with the current model' }, LONG))
+  expect(use).toHaveBeenCalledWith(id, '')
+})
+
+test('a retest refused because of a trial says why', async () => {
+  const { api, show, u } = await anAgent()
+  pretend(api, { needs_retest: true })
+  api.resume = async () => { throw new ApiError('busy') }
+  show('chat')
+  await u.click(await screen.findByRole('button', { name: 'Test the changes' }))
+  expect(await screen.findByText(/trying another AI model/)).toBeVisible()
 })

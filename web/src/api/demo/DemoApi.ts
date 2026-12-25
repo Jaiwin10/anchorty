@@ -301,7 +301,7 @@ export class DemoApi implements Api {
     const s = this.expect(id, 'paused', 'stopped', 'failed', 'ready')
     if (this.stage(s).stage === 'ready') {
       if (!(await this.agent(id)).needs_retest) throw new ApiError('nothing_changed')
-      if ((await this.trials(id)).trials.some((t) => t.status === 'waiting' || t.status === 'running')) return this.agent(id) // like the server, which has its hands full
+      if ((await this.trials(id)).trials.some((t) => t.status === 'waiting' || t.status === 'running')) throw new ApiError('busy')
       this.schedule(s, this.retest(this.finishes(s).length + 1))
       return this.agent(id)
     }
@@ -472,7 +472,7 @@ export class DemoApi implements Api {
     return (await this.trials(id)).trials[0]!
   }
   switchModel = async (id: string, model: string) => {
-    this.write({ ...this.expect(id, ...EDITABLE), model, filesChangedAt: Date.now() })
+    this.write({ ...this.expect(id, ...EDITABLE), model: model || undefined, filesChangedAt: model ? Date.now() : 0 })
     return this.agent(id)
   }
 

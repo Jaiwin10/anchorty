@@ -21,13 +21,14 @@ export interface Item {
   /** What happened to a web page since it was read. */
   lost?: 'gone' | number
   scanned?: number
+  unreadable?: number
   /** It was read from a scan, which can go wrong with numbers. */
   fromScan?: boolean
 }
 export const PROBLEMS: Record<Exclude<SourceFile['status'], 'ok'>, string> = {
   empty: 'No text in it, only pictures. Skipped.', error: 'This file is damaged or locked. Skipped.', unsupported: 'This kind of file can’t be used',
 }
-const known = (f: SourceFile) => ({ name: f.name, characters: f.characters, url: f.url ?? undefined, lost: f.gone ? 'gone' as const : f.unread_since ?? undefined, scanned: f.scanned_pages || undefined, fromScan: f.warnings?.some((w) => w.includes('read from a scan')) || undefined })
+const known = (f: SourceFile) => ({ name: f.name, characters: f.characters, url: f.url ?? undefined, lost: f.gone ? 'gone' as const : f.unread_since ?? undefined, scanned: f.scanned_pages || undefined, unreadable: f.failed_pages || undefined, fromScan: f.warnings?.some((w) => w.includes('read from a scan')) || undefined })
 /** Two ways to write the same address. */
 const plain = (address: string) => address.trim().replace(/^https?:\/\//i, '').replace(/^[^/?#]+/, (site) => site.toLowerCase()).replace(/\/$/, '')
 const leadsTo = (i: Item, address: string) => [i.url, i.address].some((a) => a && plain(a) === plain(address))

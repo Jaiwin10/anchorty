@@ -15,6 +15,7 @@ function size(i: Item, tested = false): string {
   if (i.scanned && tested) return `${i.scanned} scanned page${i.scanned === 1 ? '' : 's'} not read yet. The next test reads up to 60.`
   if (i.scanned) return `${i.scanned} scanned page${i.scanned === 1 ? '' : 's'}, read when it’s built${i.scanned > 60 ? '. 60 at a time is the most' : ''}`
   const n = i.characters ?? 0, text = `${n.toLocaleString('en')} character${n === 1 ? '' : 's'}`
+  if (i.unreadable) return `${text}. ${i.unreadable} scanned page${i.unreadable === 1 ? '' : 's'} couldn’t be read. The next test tries again.`
   return i.fromScan ? `${text}. Read from a scan, so check its numbers.` : text
 }
 

@@ -16,7 +16,7 @@ attacks the agent where the knowledge base is treacherous, and then scores its o
 ---
 
 ## Host it
-Anchorty also runs as a web service with accounts, private agents, public links and an API: see [docs/HOSTING.md](docs/HOSTING.md)
+Anchorty runs as a web service with accounts, private agents, public links and an API: see [docs/HOSTING.md](docs/HOSTING.md)
 and [docs/API.md](docs/API.md). `anchorty serve` starts it locally.
 
 ## Contents
@@ -81,10 +81,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the data flow, artifacts an
 
 ```
 ANCHORTY/
-├── app.py                     Streamlit entry point
-├── frontend/                  UI: pages, shared components, background job manager
+├── web/                       the interface (React, TypeScript)
 ├── src/anchorty/
-│   ├── config/                settings (env + .env + UI overrides; secrets env-only)
+│   ├── config/                settings (env + .env + saved overrides; secrets env-only)
 │   ├── llm/                   providers (Groq, Ollama), router, rate limiter, cache, budgets
 │   ├── document_processing/   loaders (PDF, DOCX, PPTX, TXT/MD, CSV, XLSX), chunker, profiles
 │   ├── retrieval/             ONNX MiniLM embeddings, ChromaDB/NumPy stores, BM25, hybrid retriever
@@ -92,14 +91,15 @@ ANCHORTY/
 │   ├── runtime/               generic agent runtime
 │   ├── tools/                 registry + csv_lookup, calculator, weather (Open-Meteo), current_date
 │   ├── undertow/              knowledge graph, failure predictor, red-team, hardening
+│   ├── server/                web service: accounts, API, background worker, sharing
 │   ├── pipeline/              factory orchestrator, regression/baseline, bundle import/export
 │   └── persistence/           SQLite store (agents, versions, runs, audit events, LLM telemetry, cache)
 ├── prompts/                   every prompt template (committed, hashed into artifacts)
 ├── registry/tools_registry.json
 ├── demos/                     hr_assistant/, procurement_assistant/ (documents, prompts, full artifacts)
-├── tests/                     unit, integration, end_to_end, ui
+├── tests/                     unit, integration, end_to_end, server
 ├── scripts/                   demo document builder, demo runner
-├── deployment/                Streamlit Community Cloud guide and secrets template
+├── deployment/                start script and HTTPS proxy for the hosted version
 └── docs/                      architecture and Undertow design notes
 ```
 
@@ -135,22 +135,18 @@ Design notes and the concept selection are in [docs/UNDERTOW.md](docs/UNDERTOW.m
 
 ## Quick start
 
-Requirements: Python 3.11+, about 1 GB of disk for dependencies (no PyTorch), and either a Groq API key or Ollama.
+Requirements: Python 3.11+, Node.js 22+ for the interface, about 1 GB of disk for dependencies (no PyTorch), and either a Groq API key or Ollama.
 
 ```bash
 git clone https://github.com/Jaiwin10/anchorty.git && cd anchorty
 python3.12 -m venv .venv && source .venv/bin/activate      # or: uv venv --python 3.12
 pip install -r requirements-dev.txt
-cp .env.example .env                                         # then set GROQ_API_KEY=...
-streamlit run app.py                                         # UI on http://localhost:8501
+npm --prefix web ci && npm --prefix web run build            # the interface
+PYTHONPATH=src python -m anchorty.cli serve                  # then open http://localhost:8000
 ```
 
-For a demonstration, start from a clean workspace that contains only the two committed demo agents (it is seeded from
-`demos/` on first start and leaves your working library untouched):
-
-```bash
-ANCHORTY_DATA_DIR=data/showcase streamlit run app.py         # then open Guided walkthrough
-```
+Add your AI key in the interface when you build your first agent. The commands below use the keys in `.env` instead:
+`cp .env.example .env`, then set `GROQ_API_KEY`.
 
 The first embedding call downloads the all-MiniLM-L6-v2 ONNX model (~80 MB) into `~/.cache/chroma`.
 
@@ -170,12 +166,12 @@ anchorty baseline <agent-id> --definition demos/hr_assistant/human_baseline/agen
 
 ## Configuration
 
-All settings come from environment variables or `.env` (see [.env.example](.env.example)). Non-secret settings can also be
-changed on the Settings page, which persists them to `data/settings.json`. API keys are only read from the environment.
+These settings are for the command line and the engine. They come from environment variables or `.env` (see
+[.env.example](.env.example)). The web service has its own on top: see [docs/HOSTING.md](docs/HOSTING.md).
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GROQ_API_KEY` | — | Groq credentials (never committed; Streamlit Cloud: Secrets panel) |
+| `GROQ_API_KEY` | — | Groq credentials (never committed) |
 | `GEMINI_API_KEY` | — | Google Gemini credentials, used when `ANCHORTY_LLM_PROVIDER=gemini` |
 | `ANCHORTY_LLM_PROVIDER` / `ANCHORTY_FALLBACK_PROVIDER` | `groq` / `ollama` | primary provider and fallback |
 | `ANCHORTY_GENERATOR_MODEL` / `ANCHORTY_AGENT_MODEL` | `openai/gpt-oss-20b` / `openai/gpt-oss-120b` | drafting, eval writing and optimisation / the agent itself. Separate models draw on separate free-tier daily quotas |
@@ -192,31 +188,12 @@ changed on the Settings page, which persists them to `data/settings.json`. API k
 
 ## Using the platform
 
-The sidebar is grouped by what you are doing; quality pages share one **Working on** agent selector, so switching pages
-keeps the same agent in view. Stored demonstration runs are labelled as such everywhere; nothing on a quality page calls a model.
+- **Build:** describe the agent, add files, photos or web pages, answer a few questions, check what it can answer, and watch it being tested.
+- **Improve:** chat with it, put wrong answers right, decide where files disagree, and compare versions question by question.
+- **Share:** a public link with a proof page, your website, Claude and other AI apps, or your own programs.
+- **Learn:** see what visitors couldn't get answered, read their messages, and try other AI models on the same test.
 
-**Workspace · Overview / Guided walkthrough** — what the platform does, every agent with its real score and readiness,
-provider health and recent activity; the walkthrough follows one agent's recorded run in nine steps, each linking to the
-page with the full evidence.
-
-**Build · Create agent** — brief plus uploads (or a bundled demo folder) → document preview with extraction status → intake
-questions → requirements and groundability report → **human checkpoint** (edit topics, re-check groundability, approve) →
-background build with live stage tracking. *Run unattended* does all of this with default assumptions. Without a reachable model the build buttons are disabled with an explanation.
-
-**Build · Agent library** — every agent with status, readiness and score; definition, tool decisions, version diff,
-knowledge base, requirements and audit trail; bundle **export and import** (zip; unsafe archive paths are rejected);
-delete with typed confirmation.
-
-**Build · Agent runtime** — chat with any agent: example questions from its own test set, sources with verified quotes,
-declined answers flagged, tool calls and an optional execution trace.
-
-**Quality · Evaluations / Optimization / Undertow / Reports** — per-case evidence and judge verdicts with a clickable case
-table; the score across iterations with each diagnosis and targeted change; Undertow's conflicts, knowledge map,
-predicted-vs-actual chart and red-team results; the quality report with every artifact, plus regression mode and the
-human-baseline comparison.
-
-**Platform · Tool registry / Settings** — schemas, permissions and assignments of every tool, with a live sandbox; provider
-health, model routing, retrieval/evaluation/budget settings, LLM usage and cache controls. Keys are never displayed.
+To look around without a key or a server, see [web/README.md](web/README.md).
 
 ## How evaluation works
 
@@ -290,19 +267,18 @@ Reproduce with `python scripts/build_demo_documents.py`, then `python scripts/ru
 ## Testing
 
 ```bash
-pytest                      # unit, integration, end-to-end (offline) and UI tests
+pytest                      # unit, integration, server and end-to-end tests, all offline
 pytest -m live              # 4 checks against the real providers: reachability + one JSON round trip per role
-ruff check src frontend tests
+ruff check src tests scripts
+npm --prefix web test       # the interface; browser tests are in web/README.md
 ```
-The end-to-end and UI suites run the *entire* factory offline. A deterministic simulator (`tests/simulator.py`) parses the
-committed prompts and returns schema-valid JSON, so orchestration, verification, scoring, optimisation, persistence and
-every UI page are exercised without network access.
+The end-to-end suite runs the *entire* factory offline. A deterministic simulator (`tests/simulator.py`) parses the
+committed prompts and returns schema-valid JSON, so orchestration, verification, scoring, optimisation and persistence
+are exercised without network access.
 
 ## Deployment
 
-Streamlit Community Cloud runs `app.py` with `requirements.txt`. The hosted app uses Groq (Ollama isn't available there).
-Because Community Cloud storage is ephemeral, it seeds the library with the committed demo agents on first start.
-Step-by-step instructions: [deployment/STREAMLIT_CLOUD.md](deployment/STREAMLIT_CLOUD.md).
+The `Dockerfile` builds the interface and the server into one image. Step-by-step instructions: [docs/HOSTING.md](docs/HOSTING.md).
 
 ## Known limitations
 
@@ -314,7 +290,6 @@ Step-by-step instructions: [deployment/STREAMLIT_CLOUD.md](deployment/STREAMLIT_
 - The judge is an LLM. Deterministic checks dominate scoring and calibration results are reported, but subtle
   paraphrase errors can still be misjudged.
 - Undertow's predictor starts from documented prior weights; its learned weights improve only as observations accumulate.
-- Hosted storage is ephemeral: agents built on Streamlit Cloud disappear on restart unless exported as bundles.
 - Scans and photos are read with a small local model (`pip install rapidocr pillow`, included in the server image). It is good with print, not made
   for handwriting, and its numbers should be checked.
 

@@ -3,7 +3,6 @@
 .env.*
 hosted.env
 !.env.example
-.streamlit/secrets.toml
 
 # Python
 __pycache__/

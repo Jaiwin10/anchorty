@@ -60,7 +60,7 @@ def import_bundle(bundle_dir: Path, settings: Settings, store: Store, origin: st
 
 
 def seed_demos(demos_dir: Path, settings: Settings, store: Store) -> list[str]:
-    """Import committed demo agents into an empty library (used on first start, e.g. on Streamlit Cloud)."""
+    """Import committed demo agents into an empty library (used on first start)."""
     existing = {a["id"] for a in store.list_agents()}
     imported = []
     for d in sorted(Path(demos_dir).iterdir()) if Path(demos_dir).is_dir() else []:

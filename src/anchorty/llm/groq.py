@@ -38,7 +38,7 @@ class GroqProvider:
     name = "groq"
     label = "Groq"
     token_param = "max_tokens"
-    no_key = "GROQ_API_KEY is not set. Add it to .env (local) or the Streamlit secrets panel (hosted)."
+    no_key = "GROQ_API_KEY is not set. Add it to .env."
 
     def __init__(
         self,

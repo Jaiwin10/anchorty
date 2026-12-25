@@ -577,7 +577,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         if agent["stage"] not in (sv.PAUSED, sv.STOPPED, sv.FAILED, sv.READY):
             raise wrong_stage(agent)
         has_files(agent)
-        if agent["stage"] == sv.READY and not releases.needs_retest(service, agent):
+        if agent["stage"] == sv.READY and not releases.needs_retest(service, agent) and not files.scans_waiting(service.workspace(agent).documents_dir):
             raise ApiError(409, "nothing_changed", "Nothing has changed since the last test.")
         extra = body.extra_tokens if body else 0
         if agent["funding"] == "own":

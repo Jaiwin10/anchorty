@@ -63,9 +63,9 @@ def _to_read_later(doc: LoadedDocument) -> bool:
 
 
 def _looks(doc: LoadedDocument, data: bytes) -> list[str]:
-    """The pages of a PDF that are only pictures, by what one sees on them."""
-    pages = doc.unread_pages[: ocr.MAX_PAGES] if doc.kind == "pdf" else []
-    return [sha256_bytes(pdf_text.render_page(data, n, 400).tobytes()) for n in pages]
+    """The pages of a PDF that are only pictures, by what one sees on them. Nothing if nobody can read them anyway."""
+    pages = doc.unread_pages[:300] if doc.kind == "pdf" and ocr.available() else []
+    return [str(len(doc.unread_pages)), *(sha256_bytes(pdf_text.render_page(data, n, 400).tobytes()) for n in pages)]
 
 
 def _typed(doc: LoadedDocument) -> int:
@@ -75,12 +75,18 @@ def _typed(doc: LoadedDocument) -> int:
 
 def says_something_new(name: str, before: bytes, data: bytes) -> bool:
     """Is this version of a web page a change? Both are read alike, so a better reader is none, and neither is a new date inside the file.
-    Raises if there is less to read on it than before: a blank page in place of the text is not worth having."""
+    Raises if there is nothing left to read on it: a blank page or a picture in place of the text is not worth having."""
+    if data == before:
+        return False
     old, new = load_bytes(name, before), load_bytes(name, data)
-    less = _typed(old) >= 20 and (not new.ok or (new.unread_pages and 2 * _typed(new) < _typed(old)))
-    if less or not (new.ok or _to_read_later(new)):
+    if not (new.ok or _to_read_later(new)) or (_typed(old) >= 20 > _typed(new)):
         raise ApiError(422, "no_readable_text", "There is nothing to read on this page any more.")
     return new.text != old.text or _looks(new, data) != _looks(old, before)
+
+
+def scans_waiting(folder: Path) -> bool:
+    """Are there scanned pages that another build could read? One build reads a limited number."""
+    return any(_to_read_later(load_path(p)) for p in visible(folder))
 
 
 def describe(doc: LoadedDocument, size: int, url: str | None = None) -> dict:

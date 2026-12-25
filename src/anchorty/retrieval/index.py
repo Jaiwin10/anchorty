@@ -17,6 +17,7 @@ from anchorty.retrieval.vectorstore import NumpyStore, VectorStore, make_store
 from anchorty.schemas.agent import ChunkingConfig, EmbeddingConfig
 from anchorty.utils.jsonx import stable_hash
 from anchorty.utils.logging import get_logger
+from anchorty.utils.text import sha256_text
 
 log = get_logger("retrieval.index")
 
@@ -24,7 +25,7 @@ log = get_logger("retrieval.index")
 def index_fingerprint(docs: list[LoadedDocument], chunking: ChunkingConfig, embedding: EmbeddingConfig) -> str:
     return stable_hash(
         {
-            "docs": sorted(d.sha256 for d in docs if d.ok),
+            "docs": sorted([d.sha256, sha256_text(d.text)] for d in docs if d.ok),  # a file can read differently one day: scans, a better reader
             "chunking": chunking.model_dump(),
             "embedder": embedding.embedder,
             "model": embedding.model_name,

@@ -92,23 +92,28 @@ def _reading_order(lines: list) -> list:
 
 
 def read_scans(folder: Path, on_page: Callable[[str, int, int], None] | None = None, max_pages: int = MAX_PAGES) -> dict[str, int]:
-    """Read every page in `folder` that has no text of its own yet. Returns how many pages were left unread per file."""
+    """Read every page in `folder` that is only a picture. Pages without any text come first, since the others may not be scans at all.
+    Returns how many pages were left unread per file."""
     if not available() or not folder.is_dir():
         return {}
     from anchorty.document_processing.loaders import load_path
 
-    todo: list[tuple[Path, str, list[int]]] = []
+    todo: list[tuple[bool, Path, list[int]]] = []
     for p in sorted(folder.iterdir()):
         if p.is_file() and not p.name.startswith(".") and (doc := load_path(p)).unread_pages:
-            todo.append((p, doc.sha256, doc.unread_pages))
+            some_text = {page.number for page in doc.pages}
+            for wordy in (False, True):
+                if pages := [n for n in doc.unread_pages if (n in some_text) == wordy]:
+                    todo.append((wordy, p, pages))
     if not todo:
         return {}
     left: dict[str, int] = {}
     total, done = min(max_pages, sum(len(pages) for *_, pages in todo)), 0
     with _ONE_AT_A_TIME:
         reader = _Reader()
-        for path, sha, pages in todo:
+        for _, path, pages in sorted(todo, key=lambda x: x[0]):
             data = path.read_bytes()
+            sha = sha256_bytes(data)
             found = cached(folder, sha)
             for n in pages:
                 if done >= max_pages:

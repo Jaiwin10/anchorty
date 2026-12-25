@@ -425,6 +425,43 @@ def test_a_watched_scan_counts_by_what_one_sees(watched_pdf):
     assert watched_pdf(stamped) == (changed, stamped)  # a few letters on a scan do not make it a text
 
 
+def test_a_shorter_version_with_an_empty_page_is_a_change(watched_pdf):
+    from reportlab.pdfgen.canvas import Canvas
+
+    buf = io.BytesIO()
+    c = Canvas(buf)
+    c.drawString(60, 780, "Shore staff get 27 days of leave.")
+    c.showPage()
+    c.showPage()
+    c.save()
+    watched_pdf(_pdf("Shore staff get 24 days of paid annual leave, and here follow many more rules about it."), add=True)
+    assert watched_pdf(buf.getvalue())[0]["changed"] == ["rules.pdf"]
+
+
+def test_pictures_do_not_count_where_nobody_can_read_them(watched_pdf, monkeypatch):
+    text = "Shore staff get 24 days of paid annual leave."
+    watched_pdf(first := _pdf(text, picture="white"), add=True)
+    monkeypatch.setattr(ocr, "available", lambda: False)
+    assert watched_pdf(_pdf(text, picture="gray")) == ({"changed": [], "gone": [], "failed": []}, first)
+    monkeypatch.undo()
+
+
+@pytest.mark.skipif(not ocr.available(), reason="rapidocr is not installed")
+def test_a_scan_that_did_not_change_is_never_called_unreadable(watched_pdf, monkeypatch):
+    watched_pdf(scan := _pdf(picture="white"), add=True)
+    monkeypatch.setattr(ocr, "available", lambda: False)
+    assert watched_pdf(scan) == ({"changed": [], "gone": [], "failed": []}, scan)
+
+
+@pytest.mark.skipif(not ocr.available(), reason="rapidocr is not installed")
+def test_scans_that_are_still_waiting_can_be_read_by_another_retest(owner, service, monkeypatch):  # noqa: F811
+    c, url = owner
+    assert _code(c.post(f"{url}/resume")) == (409, "nothing_changed")
+    folder = service.workspace(service.db.owner(url.rsplit("/", 1)[-1])).documents_dir
+    (folder / "scan.pdf").write_bytes(_pdf(picture="white"))
+    assert c.post(f"{url}/resume").status_code == 200
+
+
 def test_an_older_download_never_replaces_a_newer_one(web_agent, site, service, monkeypatch):
     c, url = web_agent
     aid, old, new = url.rsplit("/", 1)[-1], site[URL], _html(LEAVE.replace("24 days", "27 days"))

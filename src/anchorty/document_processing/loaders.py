@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Literal
 
 from anchorty.document_processing import ocr
-from anchorty.utils.text import sha256_bytes, slugify
+from anchorty.utils.text import sha256_bytes, sha256_text, slugify
 
 SUPPORTED_EXTENSIONS = {".pdf": "pdf", ".docx": "docx", ".txt": "txt", ".md": "md", ".csv": "csv",
                         ".xlsx": "xlsx", ".pptx": "pptx", ".html": "html", ".htm": "html", **ocr.IMAGE_KINDS}
@@ -84,21 +84,23 @@ def _doc_id(filename: str, digest: str) -> str:
 
 
 def _load_pdf(data: bytes, read: dict[int, str]) -> tuple[list[Page], list[str], list[int]]:
-    from anchorty.document_processing.pdf_text import mostly_pictures, read_pdf
+    from anchorty.document_processing.pdf_text import SCAN_PIXELS, pictures, read_pdf
 
     pages, warnings, unread = [], [], []
     texts = read_pdf(data)
-    few_words = [i for i, text in enumerate(texts, start=1) if text and len(text) < 100]
-    scans = mostly_pictures(data, few_words) if few_words else set()
+    bare = [i for i, text in enumerate(texts, start=1) if len(text) < 100]
+    pixels = pictures(data, bare) if bare else {}
     for i, text in enumerate(texts, start=1):
-        if (i in scans or not text) and i not in read:
+        # Scanner apps write their name under every page, so a few words do not mean that there is nothing left to read
+        scan = pixels.get(i) is not None if not text else (pixels.get(i) or 0) >= SCAN_PIXELS
+        if scan and i not in read:
             unread.append(i)
-        if len(read.get(i, "")) > len(text):
-            text = read[i]
+        if len(read.get(i, "")) > len(text) + 40 or (not text and read.get(i)):
+            text = f"{text}\n\n{read[i]}".strip()  # what was typed stays as it is; what was only seen may have mistakes
             warnings.append(f"page {i} was read from a scan; check important numbers")
         elif not text:
-            warnings.append(f"page {i} has no extractable text (scanned image?)")
-        elif i in scans:
+            warnings.append(f"page {i} has no extractable text (scanned image?)" if scan else f"page {i} is empty")
+        elif i in unread:
             warnings.append(f"page {i} is a picture with only a few words of text on it")
         if text:
             pages.append(Page(i, text))
@@ -296,6 +298,8 @@ def load_bytes(filename: str, data: bytes, folder: Path | None = None) -> Loaded
     if (doc.tabular and not doc.rows) or (not doc.tabular and doc.char_count < 20):
         doc.status = "empty"
         doc.error = f"{kind.upper()} has no data rows under a header" if doc.tabular else "No extractable text found in document"
+    if read:  # what was read from its pictures belongs to a file: whatever was made from it before that has to be made again
+        doc.sha256 = sha256_text(digest + doc.text)
     return doc
 
 

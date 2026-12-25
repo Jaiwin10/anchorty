@@ -87,7 +87,7 @@ def test_page_numbers_empty_pages_and_passwords():
     c.showPage()
     c.save()
     blank = load_bytes("scan.pdf", buf.getvalue())
-    assert blank.status == "empty" and "page 1 has no extractable text" in blank.warnings[0]
+    assert blank.status == "empty" and "page 1 is empty" in blank.warnings[0]
     buf = io.BytesIO()
     c = Canvas(buf, encrypt=pdfencrypt.StandardEncryption("secret"))
     c.drawString(50, 700, "Nobody should read this without the password.")

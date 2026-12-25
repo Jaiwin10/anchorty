@@ -8,6 +8,7 @@ pages with columns is the order in which they are read.
 from __future__ import annotations
 
 import ctypes
+import math
 import re
 import statistics
 import threading
@@ -186,21 +187,20 @@ def read_pdf(data: bytes) -> list[str]:
             pdf.close()
 
 
-def mostly_pictures(data: bytes, numbers: list[int]) -> set[int]:
-    """Which of these pages are scans, whatever few words lie on top of them. Scanner apps write their own name under every page."""
-    found = set()
+SCAN_PIXELS = 400_000  # a page scanned as coarsely as a screen has 500,000; a logo has far fewer
+
+
+def pictures(data: bytes, numbers: list[int]) -> dict[int, int | None]:
+    """How many pixels the pictures on each of these pages have together, or None if there is nothing on the page at all.
+    Pixels and not sizes on the page, because PDFs can nest, scale and move a picture in many ways."""
+    found: dict[int, int | None] = {}
     with _LOCK:
         pdf = pdfium.PdfDocument(data)
         try:
             for n in numbers:
-                page = pdf[n - 1]
-                width, height = page.get_size()
-                covered = 0.0  # some scanners cut a page into strips, so the pieces are added up
-                for picture in page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE]):
-                    left, bottom, right, top = picture.get_bounds()
-                    covered += max(0.0, min(right, width) - max(left, 0)) * max(0.0, min(top, height) - max(bottom, 0))
-                if covered >= 0.5 * width * height:
-                    found.add(n)
+                page, found[n] = pdf[n - 1], None
+                for thing in page.get_objects():
+                    found[n] = (found[n] or 0) + (math.prod(thing.get_px_size()) if thing.type == raw.FPDF_PAGEOBJ_IMAGE else 0)
                 page.close()
             return found
         finally:

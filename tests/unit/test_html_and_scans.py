@@ -150,6 +150,77 @@ def test_a_scan_with_the_name_of_an_app_on_it_is_still_a_scan(tmp_path):
     ocr.read_scans(tmp_path)
     after = load_path(tmp_path / "phone.pdf")
     assert after.unread_pages == [] and "24 working days" in after.pages[0].text and "14 days" in after.pages[1].text
+    assert after.sha256 != before.sha256  # so the search index, the tests and everything else made from it are made again
+
+
+def _pages(*draw) -> bytes:  # noqa: ANN002
+    from reportlab.pdfgen.canvas import Canvas
+
+    buf = io.BytesIO()
+    c = Canvas(buf, pagesize=(595, 842))
+    for page in draw:
+        page(c)
+        c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def _photo(c, size=(1240, 1754), where=(0, 0, 595, 842)) -> None:  # noqa: ANN001
+    from PIL import Image
+    from reportlab.lib.utils import ImageReader
+
+    c.drawImage(ImageReader(Image.new("RGB", size, "white")), *where)
+
+
+def test_which_pages_are_scans():
+    def words(c) -> None:  # noqa: ANN001
+        c.drawString(60, 780, "Scanned with CamScanner")
+
+    def nested(c) -> None:  # noqa: ANN001 - a picture in a form that is moved and made larger, as some scanners write it
+        c.beginForm("sheet")
+        _photo(c, where=(0, 0, 1, 1))
+        c.endForm()
+        c.scale(595, 842)
+        c.doForm("sheet")
+        c.scale(1 / 595, 1 / 842)
+        words(c)
+
+    def strips(c) -> None:  # noqa: ANN001
+        for i in range(8):
+            _photo(c, (1240, 220), (0, i * 105, 595, 105))
+        words(c)
+
+    def logo(c) -> None:  # noqa: ANN001
+        _photo(c, (400, 300), (0, 0, 595, 842))
+        words(c)
+
+    doc = load_bytes("x.pdf", _pages(_photo, nested, strips, logo, words, lambda c: None, lambda c: c.line(0, 0, 99, 99)))
+    assert doc.unread_pages == [1, 2, 3, 7] and "page 6 is empty" in doc.warnings
+
+
+def test_what_was_typed_is_never_replaced_by_what_was_seen(tmp_path):
+    def slide(c) -> None:  # noqa: ANN001
+        _photo(c)
+        c.drawString(60, 780, "Hotline 0800 100 200")
+
+    data = _pages(slide, slide)
+    (tmp_path / "deck.pdf").write_bytes(data)
+    ocr._save(ocr._cache(tmp_path, ocr.sha256_bytes(data)), {1: "ACME Hotline 0800 1O0 200", 2: "Hotline 0800 1O0 200. " + RULE})
+    one, two = load_path(tmp_path / "deck.pdf").pages
+    assert one.text == "Hotline 0800 100 200" and two.text.startswith("Hotline 0800 100 200\n\n") and two.text.endswith(RULE)
+
+
+@needs_ocr
+def test_pages_without_any_text_are_read_first(tmp_path, monkeypatch):
+    def slide(c) -> None:  # noqa: ANN001
+        _photo(c)
+        c.drawString(60, 780, "Our values")
+
+    (tmp_path / "a-deck.pdf").write_bytes(_pages(*[slide] * 5))
+    (tmp_path / "b-contract.pdf").write_bytes(_pages(_photo, _photo))
+    monkeypatch.setattr(ocr, "_Reader", lambda: type("R", (), {"text": lambda _self, _img: "The contract runs for two years and ends by itself."})())
+    assert ocr.read_scans(tmp_path, max_pages=3) == {"a-deck.pdf": 4}
+    assert load_path(tmp_path / "b-contract.pdf").unread_pages == [] and load_path(tmp_path / "a-deck.pdf").unread_pages == [2, 3, 4, 5]
 
 
 @needs_ocr

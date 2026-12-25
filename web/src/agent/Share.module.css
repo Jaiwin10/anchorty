@@ -75,3 +75,5 @@
   .cable i { width: 50px; height: 66px; top: 26px; }
   .cable img { width: 240px; left: 54px; }
 }
+.again summary { width: fit-content; min-height: 44px; padding: 10px 2px; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.again > div { margin-top: 12px; }

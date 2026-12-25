@@ -167,6 +167,18 @@ function Settings({ id, share, notReady, onShare, onLost }: { id: string; share:
 /** A name other apps accept: small letters, digits and dashes. */
 const nick = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'agent'
 
+/** Ready to paste, one way at a time. */
+function HowTo({ secret, name }: { secret: string; name: string }) {
+  const mcp = `${location.origin}/api/v1/mcp`, called = nick(name)
+  return (
+    <Tabs label="Where to use it" tabs={[
+      { name: 'Claude Code', content: <CopyField code multiline label="Paste this into a terminal" button="Copy command" value={`claude mcp add --transport http ${called} ${mcp} --header "Authorization: Bearer ${secret}"`} /> },
+      { name: 'Other AI apps', content: <><CopyField code multiline label="Settings for the app" button="Copy settings" value={JSON.stringify({ mcpServers: { [called]: { type: 'http', url: mcp, headers: { Authorization: `Bearer ${secret}` } } } }, null, 2)} /><p>Apps name these settings differently. They need the address and the Authorization header.</p></> },
+      { name: 'Your own programs', content: <CopyField code multiline label="An example to start from" button="Copy example" value={`curl ${location.origin}/api/v1/ask \\\n  -H "Authorization: Bearer ${secret}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"text": "Your question"}'`} /> },
+    ]} />
+  )
+}
+
 function Programs({ id, name: agentName }: { id: string; name: string }) {
   const api = useApi()
   const [keys, setKeys] = useState<ProgramKey[]>(), [name, setName] = useState(''), [limit, setLimit] = useState('200'), [busy, setBusy] = useState(false), [error, setError] = useState<string>()
@@ -176,7 +188,6 @@ function Programs({ id, name: agentName }: { id: string; name: string }) {
     return api.programKeys(id).then(setKeys, (e) => setError(sentence(e)))
   }, [api, id])
   useEffect(() => { void load() }, [load])
-  const mcp = `${location.origin}/api/v1/mcp`, called = nick(agentName)
   async function make(e: FormEvent) {
     e.preventDefault()
     if (busy || !name.trim() || !most) return
@@ -217,11 +228,7 @@ function Programs({ id, name: agentName }: { id: string; name: string }) {
         <div className={s.fresh}>
           <CopyField code label="Your new key" value={fresh} button="Copy key" focus />
           <p>Save it somewhere safe now. It won’t be shown again.</p>
-          <Tabs label="Where to use it" tabs={[
-            { name: 'Claude Code', content: <CopyField code multiline label="Paste this into a terminal" button="Copy command" value={`claude mcp add --transport http ${called} ${mcp} --header "Authorization: Bearer ${fresh}"`} /> },
-            { name: 'Other AI apps', content: <><CopyField code multiline label="Settings for the app" button="Copy settings" value={JSON.stringify({ mcpServers: { [called]: { type: 'http', url: mcp, headers: { Authorization: `Bearer ${fresh}` } } } }, null, 2)} /><p>Apps name these settings differently. They need the address and the Authorization header.</p></> },
-            { name: 'Your own programs', content: <CopyField code multiline label="An example to start from" button="Copy example" value={`curl ${location.origin}/api/v1/ask \\\n  -H "Authorization: Bearer ${fresh}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"text": "Your question"}'`} /> },
-          ]} />
+          <HowTo secret={fresh} name={agentName} />
           <div><Button kind="light" onClick={() => { heading.current?.focus(); setFresh(undefined) }}>I’ve saved it</Button></div>
         </div>
       ) : (
@@ -230,6 +237,12 @@ function Programs({ id, name: agentName }: { id: string; name: string }) {
           <Field label="Messages a day" hint={most ? undefined : 'From 1 to 100,000.'} inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value)} />
           <Button type="submit" kind="light" busy={busy} disabled={!name.trim() || !most}>Make a key</Button>
         </form>
+      )}
+      {!fresh && !!keys?.length && (
+        <details className={s.again}>
+          <summary>How to use a key</summary>
+          <HowTo secret="YOUR_KEY" name={agentName} />
+        </details>
       )}
       {removing && (
         <Confirm title={`Remove the key ${removing.name}?`} yes="Remove key" no="Keep it" onClose={() => setRemoving(undefined)} onYes={async () => { await api.removeProgramKey(id, removing.id); setKeys((now) => now?.filter((k) => k.id !== removing.id)) }}>

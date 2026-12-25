@@ -252,3 +252,16 @@ test('a small copy of the public chat shows what a change does', async () => {
   await u.click(words)
   await waitFor(() => expect(copy().textContent).toContain(question))
 })
+
+test('how to use a key can be read again later, without the key', async () => {
+  const { u } = await on()
+  expect(screen.queryByText('How to use a key')).toBeNull()
+  await u.type(screen.getByLabelText('What is it for?'), 'Claude')
+  await u.click(screen.getByRole('button', { name: 'Make a key' }))
+  expect(screen.queryByText('How to use a key')).toBeNull()
+  await u.click(screen.getByRole('button', { name: 'I’ve saved it' }))
+  await u.click(screen.getByText('How to use a key'))
+  const code = screen.getByLabelText<HTMLTextAreaElement>('Paste this into a terminal').value
+  expect(code).toContain('/api/v1/mcp')
+  expect(code).toContain('Bearer YOUR_KEY')
+})

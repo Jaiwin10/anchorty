@@ -76,7 +76,8 @@ CREATE INDEX IF NOT EXISTS idx_agent_keys ON agent_keys(agent_id);
 _SCHEMA += """
 CREATE TABLE IF NOT EXISTS message_votes (message_id INTEGER PRIMARY KEY, helpful INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS contacts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT NOT NULL, contact TEXT NOT NULL, note TEXT NOT NULL, chat_id TEXT, created_at REAL NOT NULL
+    id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT NOT NULL, contact TEXT NOT NULL, note TEXT NOT NULL, conversation_json TEXT NOT NULL,
+    created_at REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_contacts_agent ON contacts(agent_id);
 CREATE TRIGGER IF NOT EXISTS votes_go_with_messages AFTER DELETE ON chat_messages BEGIN
@@ -375,7 +376,10 @@ class ServerDB:
                          int(helpful), message_id, chat_id, agent_id) > 0
 
     def add_contact(self, agent_id: str, contact: str, note: str, chat_id: str | None) -> None:
-        self._run("INSERT INTO contacts (agent_id, contact, note, chat_id, created_at) VALUES (?,?,?,?,?)", agent_id, contact, note, chat_id, time.time())
+        """Keeps a copy of the conversation, not a link to it: what the visitor asks afterwards is not the owner's business."""
+        said = [{"role": m["role"], "text": m["text"]} for m in self.messages(chat_id)] if chat_id else []
+        self._run("INSERT INTO contacts (agent_id, contact, note, conversation_json, created_at) VALUES (?,?,?,?,?)", agent_id, contact, note,
+                  json.dumps(said), time.time())
 
     def contacts(self, agent_id: str) -> list[dict]:
         return self._all("SELECT * FROM contacts WHERE agent_id=? ORDER BY id DESC", agent_id)
@@ -506,6 +510,8 @@ class ServerDB:
     def drop_waiting(self, agent_id: str) -> bool:
         """Remove a job that waits for its next try. False if a worker has it already, which is then left alone."""
         with self._conn() as c:
+            for row in c.execute("SELECT payload_json FROM jobs WHERE agent_id=? AND status='queued' AND kind='trial'", (agent_id,)).fetchall():
+                c.execute("UPDATE trials SET status='stopped' WHERE id=?", (json.loads(row["payload_json"])["trial_id"],))
             c.execute("UPDATE jobs SET status='cancelled' WHERE agent_id=? AND status='queued'", (agent_id,))
             return c.execute("SELECT 1 FROM jobs WHERE agent_id=? AND status='running'", (agent_id,)).fetchone() is None
 

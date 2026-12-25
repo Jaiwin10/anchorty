@@ -89,6 +89,27 @@ def test_a_trial_that_goes_wrong_leaves_the_agent_ready(owner, worker, service, 
     assert c.get(url).json()["stage"] == "ready" and service.db.active_job(url.rsplit("/", 1)[-1]) is None
 
 
+def test_a_retest_takes_the_place_of_a_waiting_trial_but_not_of_a_running_one(owner, worker, service, models_differ):  # noqa: F811
+    c, url = owner
+    aid = url.rsplit("/", 1)[-1]
+    c.put(f"{url}/model", json={"model": "big-model"})
+    c.post(f"{url}/trials", json={"model": "small-model"})
+    job = service.db.claim_job("w", ("trial",))
+    assert _code(c.post(f"{url}/resume")) == (409, "busy")
+    service.db._run("UPDATE jobs SET status='queued', worker=NULL WHERE id=?", job["id"])
+    assert c.post(f"{url}/resume").json()["stage"] != "ready"
+    assert [t["status"] for t in service.db.trials(aid)] == ["stopped"]
+
+
+def test_a_switch_can_be_taken_back(owner):  # noqa: F811
+    c, url = owner
+    assert c.put(f"{url}/model", json={"model": "big-model"}).json()["needs_retest"] is True
+    for usual in ("", None):
+        back = c.put(f"{url}/model", json={"model": usual}).json()
+        assert back["needs_retest"] is False and back["model"] is None
+    assert _code(c.post(f"{url}/trials", json={"model": ""})) == (422, "invalid_input")
+
+
 def test_only_models_the_key_can_use(owner):  # noqa: F811
     c, url = owner
     assert c.get("/api/v1/keys/groq/models").json() == ["big-model", "small-model"]

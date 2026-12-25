@@ -5,6 +5,7 @@ conversations, and nothing here can tell who asked. The public pages say so (`qu
 """
 
 # No postponed annotations: FastAPI resolves `Mine` and `Readable`, which only exist inside `add_routes`.
+import json
 from typing import Annotated
 
 import numpy as np
@@ -101,9 +102,9 @@ def add_routes(api: APIRouter, service: Service, Mine: object, Readable: object)
 
     @api.get("/agents/{agent_id}/inbox")
     def inbox(agent: Mine) -> list[dict]:
-        """Visitors who asked for a human. The conversation is included: they chose to pass it on."""
+        """Visitors who asked for a human, with the conversation up to then: they chose to pass it on."""
         return [{"id": c["id"], "contact": c["contact"], "note": c["note"], "created_at": c["created_at"],
-                 "conversation": [{"role": m["role"], "text": m["text"]} for m in db.messages(c["chat_id"])] if c["chat_id"] else []}
+                 "conversation": json.loads(c["conversation_json"])}
                 for c in db.contacts(agent["agent_id"])]
 
     @api.delete("/agents/{agent_id}/inbox/{contact_id}", status_code=204)

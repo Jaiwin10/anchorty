@@ -47,6 +47,7 @@ class TurnResult:
     invalid_citations: list[dict] = field(default_factory=list)
     tokens: int = 0
     latency_ms: int = 0
+    model_ms: int = 0  # the model's own time, without waiting for rate limits
     short_circuit: str | None = None
     owner_rulings: list[str] = field(default_factory=list)  # what the owner told this agent about conflicting documents
 
@@ -203,11 +204,12 @@ class AgentRuntime:
 
         tools = self.tools.for_turn()
         tool_calls: list[dict] = []
-        tokens = 0
+        tokens = model_ms = 0
         final: AgentTurn | None = None
         for round_no in range(MAX_TOOL_ROUNDS + 1):
             turn, resp = self.client.structured(messages, AgentTurn, "agent", max_tokens=1200)
             tokens += resp.total_tokens
+            model_ms += resp.latency_ms
             trace.append(
                 {"step": "model", "round": round_no, "type": turn.type, "tokens": resp.total_tokens, "cached": resp.cached, "provider": f"{resp.provider}:{resp.model}"}
             )
@@ -247,4 +249,4 @@ class AgentRuntime:
         if invalid:
             trace.append({"step": "citation_check", "invalid": invalid})
         return TurnResult(question, ans, retrieval, tool_calls, trace, invalid, tokens, int((time.perf_counter() - t0) * 1000),
-                          owner_rulings=list(self.definition.owner_rulings))
+                          model_ms=model_ms, owner_rulings=list(self.definition.owner_rulings))

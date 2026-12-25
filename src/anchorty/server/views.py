@@ -17,7 +17,7 @@ PHASES = {
     "judge_calibration": "writing_tests", "initial_eval": "testing", "ablation": "testing", "optimization": "repairing", "redteam": "attacking",
     "reporting": "finishing",
 }
-_TYPES = {"status", "draft_ready", "conflicts_found", "question", "score", "repair", "attack", "done"}
+_TYPES = {"status", "draft_ready", "conflicts_found", "question", "score", "repair", "attack", "done", "scan", "pages_changed", "trial"}
 _KINDS = {"answerable": "answers", "edge": "tricky", "out_of_scope": "declines"}
 _BATCH = 1000
 
@@ -46,11 +46,16 @@ def events_after(store: Store, agent_id: str, after: int) -> tuple[list[dict], i
 def progress(store: Store, agent_id: str) -> dict:
     """Where a build is right now, replayed from its events, for a page opened halfway through."""
     out: dict = {"phase": None, "draft_ready": False, "questions": None, "scores": [], "last_event_id": 0}
-    after, kept = 0, None  # kept: the round of answers that belongs to the version that is being kept
+    after, kept, stage = 0, None, None  # kept: the round of answers that belongs to the version that is being kept
     while True:
         rows, last = events_after(store, agent_id, after)
         for e in rows:
-            if e["type"] == "phase":
+            if e["type"] == "status":
+                if stage == "ready" and e["stage"] == "building":  # a retest: what the finished build did is history now
+                    out |= {"phase": None, "draft_ready": False, "questions": None, "scores": []}
+                    kept = None
+                stage = e["stage"]
+            elif e["type"] == "phase":
                 out["phase"] = e["phase"]
             elif e["type"] == "draft_ready":
                 out["draft_ready"] = True
@@ -94,7 +99,7 @@ def agent_card(agent: dict) -> dict:
     return {"id": agent["agent_id"], "name": None if agent["name"] == "(drafting)" else agent["name"], "brief": agent["brief"], "stage": agent["stage"],
             "reason": agent["reason"], "verdict": verdict(agent), "score": agent["final_score"] if _finished(agent) else None, "version": agent.get("release"),
             "provider": agent["provider"], "pays": agent["funding"], "unattended": bool(agent["unattended"]), "created_at": agent["created_at"],
-            "updated_at": agent["updated_at"], "example": bool(agent.get("example"))}
+            "updated_at": agent["updated_at"], "example": bool(agent.get("example")), "watch": agent.get("watch", "off"), "model": agent.get("model") or None}
 
 
 def questions(ws: Workspace) -> list[dict]:

@@ -1,6 +1,7 @@
 # Secrets
 .env
 .env.*
+hosted.env
 !.env.example
 .streamlit/secrets.toml
 

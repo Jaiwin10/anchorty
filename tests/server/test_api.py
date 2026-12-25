@@ -221,7 +221,7 @@ def test_files_are_judged_one_by_one(browser, service):
     assert add("../../etc/leave policy.txt", good)["name"] == "leave policy.txt"
     assert add("leave policy.txt", good)["name"] == "leave policy (2).txt"
     assert add(".env.txt", good)["name"] == "env.txt"
-    assert (add("scan.pdf", b"%PDF-1.4 junk")["problem"], add("photo.png", b"\x89PNG")["problem"], add("blank.txt", b" ")["problem"]) == (
+    assert (add("scan.pdf", b"%PDF-1.4 junk")["problem"], add("clip.mp4", b"mp4")["problem"], add("blank.txt", b" ")["problem"]) == (
         "unreadable", "wrong_type", "no_readable_text")
     assert [f["name"] for f in c.get(url).json()] == ["env.txt", "leave policy (2).txt", "leave policy.txt"]
     assert c.delete(f"{url}/env.txt").status_code == 204 and c.delete(f"{url}/env.txt").status_code == 404

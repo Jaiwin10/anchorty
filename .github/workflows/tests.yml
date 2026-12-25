@@ -1,0 +1,62 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check src frontend tests scripts
+      - run: pytest -q -n auto
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t anchorty .
+      - name: The package starts and serves the interface and the API
+        run: |
+          docker run -d --name anchorty -p 8000:8000 -e ANCHORTY_PUBLIC_URL=http://localhost:8000 -e ANCHORTY_SECRET_KEY="$(openssl rand -base64 32 | tr '+/' '-_')" anchorty
+          for _ in $(seq 60); do curl -sf http://localhost:8000/api/v1/health && break; sleep 1; done
+          curl -sf http://localhost:8000/api/v1/health
+          curl -sf http://localhost:8000/ | grep -q '<div id="root"'
+          curl -sf http://localhost:8000/new | grep -q '<div id="root"'
+      - if: failure()
+        run: docker logs anchorty

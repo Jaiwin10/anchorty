@@ -26,7 +26,7 @@ def _until(check, seconds: float = 20):  # noqa: ANN001, ANN202
 
 
 def _workers(server: int) -> list[int]:
-    out = subprocess.run(["ps", "-eo", "pid,args"], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["ps", "-ww", "-eo", "pid,args"], capture_output=True, text=True, check=True).stdout
     return [int(line.split()[0]) for line in out.splitlines() if line.rstrip().endswith(f"worker --parent {server}")]
 
 

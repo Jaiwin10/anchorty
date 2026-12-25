@@ -1,4 +1,11 @@
-# The hosted service: web API and build worker in one container. See docs/HOSTING.md.
+# The whole product in one container: the interface, the web API and the build worker. See docs/HOSTING.md.
+FROM node:22-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY web ./
+RUN npm run build
+
 FROM python:3.12-slim
 
 RUN useradd --create-home --uid 10001 anchorty && mkdir /data && chown anchorty /data
@@ -17,6 +24,7 @@ COPY prompts ./prompts
 COPY registry ./registry
 COPY demos ./demos
 COPY src ./src
+COPY --from=web /web/dist ./web/dist
 
 VOLUME /data
 EXPOSE 8000

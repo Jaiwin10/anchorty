@@ -70,6 +70,7 @@ class Settings(BaseModel):
     generator_model: str = "openai/gpt-oss-20b"
     agent_model: str = "openai/gpt-oss-120b"  # own model = own daily quota; the agent uses ~65% of a build's tokens
     judge_model: str = "qwen/qwen3.8-27b"
+    agent_model_override: str = ""  # answers instead of the provider's usual agent model; everything else stays
     groq_rpm: int = Field(30, ge=1, le=10000)
     groq_tpm: int = Field(8000, ge=500, le=10_000_000)
 

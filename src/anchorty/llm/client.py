@@ -108,6 +108,8 @@ class LLMClient:
         primary = {"openai": ("openai", s.openai_judge_model if judge else s.openai_model),
                    "openrouter": ("openrouter", s.openrouter_judge_model if judge else s.openrouter_model),
                    "groq": ("groq", groq_model), "gemini": ("gemini", gemini_model), "ollama": ("ollama", ollama_model)}[s.llm_provider]
+        if role == "agent" and s.agent_model_override:
+            primary = (primary[0], s.agent_model_override)
         chain = [primary]
         if s.fallback_provider == "ollama" and primary[0] != "ollama":
             chain.append(("ollama", ollama_model))

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../ui/Button'
+import { day } from '../ui/day'
 import { shortAddress } from './address'
 import s from './Paper.module.css'
 import type { Item } from './useFiles'
@@ -10,6 +11,7 @@ const PICTURE = /\.(png|jpe?g|webp)$/i
 /** Lets a long file name wrap after its separators rather than in the middle of a word. */
 const breakable = (name: string) => name.split(/(?<=[_\-./?&=])/).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)
 function size(i: Item): string {
+  if (i.lost) return `${i.lost === 'gone' ? 'It’s gone from the web.' : `It couldn’t be read since ${day(i.lost)}.`} The agent keeps the text it had.`
   if (i.scanned) return `${i.scanned} scanned page${i.scanned === 1 ? '' : 's'}, read when it’s built`
   const n = i.characters ?? 0, text = `${n.toLocaleString('en')} character${n === 1 ? '' : 's'}`
   return i.fromScan ? `${text}. Read from a scan, so check its numbers.` : text
@@ -38,7 +40,7 @@ function Photo({ file }: { file?: File }) {
 /** One source as a piece of felt: a sheet for a file, a little browser for a web page, a print for a photo. */
 export function Paper({ item, held, onRemove, onRetry, children }: { item: Item; held?: string; onRemove?(): void; onRetry?(): void; children?: ReactNode }) {
   const bad = item.state === 'refused' || item.state === 'failed', busy = item.state === 'uploading', web = !!(item.url || item.address), photo = !web && !bad && PICTURE.test(item.name)
-  const look = [s.paper, bad && s.bad, busy && s.busy, web && s.web, photo && s.print, !photo && !!item.scanned && s.scan, 'felt'].filter(Boolean).join(' ')
+  const look = [s.paper, bad && s.bad, busy && s.busy, web && s.web, !!item.lost && s.lost, photo && s.print, !photo && !!item.scanned && s.scan, 'felt'].filter(Boolean).join(' ')
   return (
     <li className={look}>
       {photo && <Photo file={item.file} />}

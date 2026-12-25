@@ -9,6 +9,7 @@ import { Copy } from '../public/Copy'
 import { Button, ButtonLink } from '../ui/Button'
 import { Confirm } from '../ui/Confirm'
 import { CopyField } from '../ui/CopyField'
+import { day } from '../ui/day'
 import { Field } from '../ui/Field'
 import { Notice } from '../ui/Notice'
 import { Sheet } from '../ui/Sheet'
@@ -217,7 +218,7 @@ function Programs({ id, name: agentName }: { id: string; name: string }) {
         <ul aria-label="Keys for programs" className={s.keys}>
           {keys.map((k) => (
             <li key={k.id}>
-              <span><b>{k.name}</b><small>Ending {k.last4}, up to {k.daily_messages.toLocaleString('en')} messages a day. {k.last_used_at ? `Last used ${new Date(k.last_used_at * 1000).toLocaleDateString('en', { day: 'numeric', month: 'long' })}.` : 'Not used yet.'}</small></span>
+              <span><b>{k.name}</b><small>Ending {k.last4}, up to {k.daily_messages.toLocaleString('en')} messages a day. {k.last_used_at ? `Last used ${day(k.last_used_at)}.` : 'Not used yet.'}</small></span>
               <Button kind="quiet" aria-label={`Remove the key ${k.name}`} onClick={() => setRemoving(k)}>Remove</Button>
             </li>
           ))}

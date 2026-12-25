@@ -59,12 +59,12 @@ test('scanned pages are announced, not counted as empty', async () => {
 })
 
 const PAGE: SourceFile = { name: 'returns.html', size: 9, status: 'ok', characters: 900, kept: true, url: 'https://shop.example/returns' }
-const withPage = async (change = {}) => {
+const withPage = async (change = {}, pages: SourceFile[] = [PAGE]) => {
   const made = await anAgent(), real = made.api.files
-  made.api.files = async (id) => [...(await real(id)), PAGE]
+  made.api.files = async (id) => [...(await real(id)), ...pages]
   pretend(made.api, change)
   made.show('files')
-  await screen.findByRole('link', { name: /shop\.example/ })
+  await screen.findAllByRole('link', { name: /shop\.example/ })
   return made
 }
 test('pages can be looked at every day', async () => {
@@ -179,4 +179,15 @@ test('a quote from a web page leads there, one from a file only names it', () =>
   expect(screen.getByRole('link')).toHaveTextContent('shop.example/returns')
   expect(screen.queryByText('shop-example-returns.html')).toBeNull()
   expect(screen.getByText('policy.pdf')).toBeVisible()
+})
+
+test('a web page that is gone, or can’t be read any more, says so on its sheet', async () => {
+  const since = Date.UTC(2026, 11, 21, 12) / 1000
+  await withPage({}, [
+    { name: 'a.html', size: 1, status: 'ok', characters: 2840, kept: true, url: 'https://shop.example/old', gone: true },
+    { name: 'b.html', size: 1, status: 'ok', characters: 90, kept: true, url: 'https://shop.example/slow', unread_since: since },
+  ])
+  expect(await screen.findByText('It’s gone from the web. The agent keeps the text it had.')).toBeVisible()
+  expect(screen.getByText('It couldn’t be read since December 21. The agent keeps the text it had.')).toBeVisible()
+  expect(screen.queryByText('2,840 characters')).toBeNull()
 })

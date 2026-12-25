@@ -28,6 +28,10 @@ export interface SourceFile {
   kept: boolean
   /** Where a web page came from. */
   url?: string | null
+  /** It's no longer there. Its last text is kept. */
+  gone?: boolean
+  /** Since when it hasn't been possible to read it. Its last text is kept. */
+  unread_since?: number | null
   /** Pages that are only pictures. They're read when the agent is built or tested. */
   scanned_pages?: number
   warnings?: string[]

@@ -1,10 +1,10 @@
 import { useId } from 'react'
 import type { Letter } from '../api/types'
 import { Button } from '../ui/Button'
+import { day } from '../ui/day'
 import { Sheet } from '../ui/Sheet'
 import s from './Letters.module.css'
 
-export const day = (at: number) => new Date(at * 1000).toLocaleDateString('en', { day: 'numeric', month: 'long' })
 /** Somewhere to write or call, if that's what it is. */
 export function reach(contact: string): string | undefined {
   if (/^[^\s@<>"?&]+@[^\s@<>"?&]+\.[^\s@<>"?&]+$/.test(contact)) return `mailto:${contact}`

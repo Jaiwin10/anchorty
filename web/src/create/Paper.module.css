@@ -12,6 +12,10 @@
 .web .remove { color: var(--cream); height: 32px; }
 .web a.name { min-height: 46px; padding-right: 0; text-underline-offset: 3px; text-decoration-thickness: 1.5px; text-decoration-color: rgb(16 31 92 / 0.45); }
 .web a.name:hover { text-decoration-color: currentColor; }
+/* one that isn't there any more: the light has gone out behind it */
+.lost { background-color: #c3cbe2; }
+.lost::before { background: var(--navy); }
+.lost small { font-weight: 600; }
 /* a photo: a print with a white border */
 .print { padding: 12px 12px 14px; background-color: #fff8e6; }
 .print .name { padding: 0 4px; font-size: 14px; }

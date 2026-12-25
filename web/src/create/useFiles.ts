@@ -18,6 +18,8 @@ export interface Item {
   address?: string
   /** Of a web page that has been read. */
   url?: string
+  /** What happened to a web page since it was read. */
+  lost?: 'gone' | number
   scanned?: number
   /** It was read from a scan, which can go wrong with numbers. */
   fromScan?: boolean
@@ -25,7 +27,7 @@ export interface Item {
 export const PROBLEMS: Record<Exclude<SourceFile['status'], 'ok'>, string> = {
   empty: 'No text in it, only pictures. Skipped.', error: 'This file is damaged or locked. Skipped.', unsupported: 'This kind of file can’t be used',
 }
-const known = (f: SourceFile) => ({ name: f.name, characters: f.characters, url: f.url ?? undefined, scanned: f.scanned_pages || undefined, fromScan: f.warnings?.some((w) => w.includes('read from a scan')) || undefined })
+const known = (f: SourceFile) => ({ name: f.name, characters: f.characters, url: f.url ?? undefined, lost: f.gone ? 'gone' as const : f.unread_since ?? undefined, scanned: f.scanned_pages || undefined, fromScan: f.warnings?.some((w) => w.includes('read from a scan')) || undefined })
 /** Two ways to write the same address. */
 const plain = (address: string) => address.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '')
 /** Trying again won't help with these. */

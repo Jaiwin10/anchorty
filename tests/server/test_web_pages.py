@@ -465,7 +465,11 @@ def test_scans_that_are_still_waiting_can_be_read_by_another_retest(owner, servi
     folder = service.workspace(service.db.owner(url.rsplit("/", 1)[-1])).documents_dir
     (folder / "scan.pdf").write_bytes(scan := _pdf(picture="white"))
     assert files.scans_waiting(folder)
+    waiting = next(f for f in c.get(f"{url}/files").json() if f["name"] == "scan.pdf")
+    assert (waiting["status"], waiting["scanned_pages"]) == ("ok", 1)
     ocr._save(ocr._cache(folder, ocr.sha256_bytes(scan)), {-1: ""})  # it was tried, and could not be read
+    tried = next(f for f in c.get(f"{url}/files").json() if f["name"] == "scan.pdf")
+    assert (tried["problem"], tried["scanned_pages"]) == ("no_readable_text", 0)
     assert _code(c.post(f"{url}/resume")) == (409, "nothing_changed")
     ocr.forget(folder, scan)
     assert c.post(f"{url}/resume").status_code == 200

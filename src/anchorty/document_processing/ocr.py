@@ -102,19 +102,19 @@ def _reading_order(lines: list) -> list:
 
 
 def read_scans(folder: Path, on_page: Callable[[str, int, int], None] | None = None, max_pages: int = MAX_PAGES) -> dict[str, int]:
-    """Read every page in `folder` that is only a picture. Pages without any text come first, since the others may not be scans at all.
-    Returns how many pages were left unread per file."""
+    """Read every page in `folder` that is only a picture. Pages without any text come first, since the others may not be scans at all, and
+    pages that could not be read before come last. Returns how many pages were left unread per file."""
     if not available() or not folder.is_dir():
         return {}
     from anchorty.document_processing.loaders import load_path
 
-    todo: list[tuple[bool, Path, list[int]]] = []
+    todo: list[tuple[int, Path, list[int]]] = []
     for p in sorted(folder.iterdir()):
         if p.is_file() and not p.name.startswith(".") and (doc := load_path(p)).unread_pages:
-            some_text = {page.number for page in doc.pages}
-            for wordy in (False, True):
-                if pages := [n for n in doc.unread_pages if (n in some_text) == wordy]:
-                    todo.append((wordy, p, pages))
+            some_text, tried = {page.number for page in doc.pages}, failed(folder, sha256_bytes(p.read_bytes()))
+            for turn in range(3):
+                if pages := [n for n in doc.unread_pages if (2 if n in tried else int(n in some_text)) == turn]:
+                    todo.append((turn, p, pages))
     if not todo:
         return {}
     left: dict[str, int] = {}

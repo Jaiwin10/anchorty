@@ -69,14 +69,19 @@ def _looks(doc: LoadedDocument, data: bytes) -> list[str]:
     return [str(len(doc.unread_pages)), *(sha256_bytes(pdf_text.render_page(data, n, 400).tobytes()) for n in doc.unread_pages[:300])]
 
 
+def _typed(doc: LoadedDocument) -> int:
+    """How much text there is that does not have to be read from a picture."""
+    return sum(len(p.text) for p in doc.pages if p.number not in doc.unread_pages)
+
+
 def says_something_new(name: str, before: bytes, data: bytes) -> bool:
     """Is this version of a web page a change? Both are read alike, so a better reader is none, and neither is a new date inside the file.
-    Raises if there is nothing to read on it, or if most of its text gave way to pictures: nobody knows yet whether those can be read, and
-    a retest would not notice, because the tests about a text go when the text goes. The owner decides then."""
+    Raises if there is nothing to read on it, or if its text gave way to pictures: nobody knows yet whether those can be read, and a retest
+    would not notice, because the tests about a text go when the text goes. The owner decides then."""
     if data == before:
         return False
     old, new = load_bytes(name, before), load_bytes(name, data)
-    lost = len(new.unread_pages) > len(old.unread_pages) and 2 * new.char_count < old.char_count
+    lost = new.unread_pages and _typed(new) < _typed(old) * (0.5 if ocr.available() else 0.9)
     if lost or not (new.ok or _to_read_later(new)):
         raise ApiError(422, "no_readable_text", "There is nothing to read on this page any more.")
     return new.text != old.text or _looks(new, data) != _looks(old, before)
@@ -128,9 +133,14 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, repl
 
 
 def list_files(folder: Path) -> list[dict]:
-    pages = web_pages(folder)
-    return [describe(load_path(p), p.stat().st_size, pages.get(p.name, {}).get("url")) | {"kept": True, "gone": bool(pages.get(p.name, {}).get("gone")),
-            "unread_since": pages.get(p.name, {}).get("unread_since")} for p in visible(folder)]
+    pages, rows = web_pages(folder), []
+    for p in visible(folder):
+        doc, facts = load_path(p), pages.get(p.name, {})
+        if doc.unread_pages:  # a page that could not be read is not one that will be: it is tried again, but nobody should count on it
+            tried = ocr.failed(folder, sha256_bytes(p.read_bytes()))
+            doc.unread_pages = [n for n in doc.unread_pages if n not in tried]
+        rows.append(describe(doc, p.stat().st_size, facts.get("url")) | {"kept": True, "gone": bool(facts.get("gone")), "unread_since": facts.get("unread_since")})
+    return rows
 
 
 def remove_file(folder: Path, name: str) -> bool:

@@ -205,6 +205,17 @@ def test_which_pages_are_scans():
     assert doc.unread_pages == [1, 2, 3, 4, 5, 6] and "page 9 is empty" in doc.warnings
 
 
+@needs_ocr
+def test_pages_that_failed_before_do_not_hold_up_the_others(tmp_path, monkeypatch):
+    broken, good = _pages(*[_photo] * 3), _pages(_photo, _photo, lambda c: None)
+    (tmp_path / "a.pdf").write_bytes(broken)
+    (tmp_path / "b.pdf").write_bytes(good)
+    ocr._save(ocr._cache(tmp_path, ocr.sha256_bytes(broken)), {-1: "", -2: "", -3: ""})
+    monkeypatch.setattr(ocr, "_Reader", lambda: type("R", (), {"text": lambda _self, _img: "The contract runs for two years and ends by itself."})())
+    ocr.read_scans(tmp_path, max_pages=2)
+    assert load_path(tmp_path / "b.pdf").unread_pages == [] and load_path(tmp_path / "a.pdf").unread_pages == [1, 2, 3]
+
+
 def test_what_was_typed_is_never_replaced_by_what_was_seen(tmp_path):
     def slide(c) -> None:  # noqa: ANN001
         _photo(c)
@@ -213,14 +224,16 @@ def test_what_was_typed_is_never_replaced_by_what_was_seen(tmp_path):
     data = _pages(slide, slide)
     (tmp_path / "deck.pdf").write_bytes(data)
     ocr._save(ocr._cache(tmp_path, ocr.sha256_bytes(data)), {1: "ACME Hotline 0800 1O0 200", 2: "Closed on Mondays.\nHotline 0800 1O0 200"})
-    assert [p.text for p in load_path(tmp_path / "deck.pdf").pages] == ["Hotline 0800 100 200\n\nACME", "Hotline 0800 100 200\n\nClosed on Mondays."]
+    assert [p.text for p in load_path(tmp_path / "deck.pdf").pages] == ["Hotline 0800 100 200\n\nACME Hotline 0800 1O0 200", "Hotline 0800 100 200\n\nClosed on Mondays."]
 
 
 @pytest.mark.parametrize(("typed", "seen", "new"), [
-    ("Hotline 0800 100 200", "Hotline 0800 1O0 200 ACME Ltd Berlin", "ACME Ltd Berlin"),  # read as one paragraph
+    ("Scanned with CamScanner", "Closed on Mondays.\n\nScannedwith Cam Scanner", "Closed on Mondays."),
+    ("Page 1 of 9\nHotline 0800 100 200", "Fee 10 EUR\nPage l of 9\nHotline 08001O0200", "Fee 10 EUR"),
     ("Annual leave: 24 days", "Annual leave: 27 days", "Annual leave: 27 days"),  # looks alike and says something else
-    ("Scanned with CamScanner", "Closed on Mondays.\n\nScanned with Cam Scanner", "Closed on Mondays."),
-    ("Page 1 of 9", "Fee 10 EUR\nFee 20 EUR\nPage l of 9", "Fee 10 EUR\nFee 20 EUR"),
+    ("Interest 1.5 % per year", "Interest 15 % per year", "Interest 15 % per year"),
+    ("3", "Notice period: 3 months\n3", "Notice period: 3 months"),  # nothing is ever cut out of a line
+    ("Annual leave", "Annual leave 27 days", "Annual leave 27 days"),
     ("", "24 days\n\n25 days", "24 days\n\n25 days"),
     ("Our values", "", ""),
 ])

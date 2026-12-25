@@ -11,7 +11,6 @@ import re
 import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime
-from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Literal
 
@@ -85,30 +84,17 @@ def _doc_id(filename: str, digest: str) -> str:
     return f"{slugify(Path(filename).stem, 28)}-{digest[:6]}"
 
 
-_LOOKALIKES = str.maketrans("OoIlSBZ", "0011582")  # letters that a reader of pictures takes for digits, and the other way round
-
-
-def _figures(words: list[str]) -> str:
-    looks = [w.translate(_LOOKALIKES) for w in words if any(c.isdigit() for c in w) or not w.strip("OoIlSBZ.,:()")]
-    return "".join(c for w in looks for c in w if c.isdigit())
+_LOOKALIKES = str.maketrans("oil|sbz", "0111582")  # what a reader of pictures mixes up
 
 
 def _only_seen(seen: str, typed: str) -> str:
-    """What was read from a picture, without what is typed on the page as well, because typed words have no reading mistakes in them.
-    Words that only look alike stay if their numbers differ: "27 days" next to "24 days" is something the owner has to know."""
-    out = []
-    for line in seen.splitlines():
-        words = line.split()
-        for known in filter(None, (t.split() for t in typed.splitlines())):
-            if not {w.lower() for w in known} & {w.lower() for w in words}:
-                continue  # comparing every line of a full page with care would take too long
-            spots = [(at, at + n) for n in (len(known), len(known) + 1, len(known) - 1) if n for at in range(len(words) - n + 1)]
-            alike = {s: SequenceMatcher(None, " ".join(words[slice(*s)]).lower(), " ".join(known).lower(), autojunk=False).ratio() for s in spots}
-            best = max(alike, key=alike.get, default=None)  # type: ignore[arg-type]
-            if best and alike[best] >= 0.75 and _figures(words[slice(*best)]) == _figures(known):
-                del words[slice(*best)]
-        out.append(" ".join(words))
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+    """What was read from a picture, without the lines that are typed on the page as well: those have no reading mistakes in them.
+    In doubt a line stays as it is. "27 days" below a typed "24 days" is something the owner has to know."""
+    def plain(line: str) -> str:
+        return "".join(line.lower().split()).translate(_LOOKALIKES)
+
+    known = {plain(line) for line in typed.splitlines()} - {""}
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(line for line in seen.splitlines() if plain(line) not in known)).strip()
 
 
 def _load_pdf(data: bytes, read: dict[int, str]) -> tuple[list[Page], list[str], list[int]]:

@@ -1,0 +1,19 @@
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px 40px; margin-bottom: 22px; }
+.head h1 { max-width: 12em; }
+.actions { display: grid; gap: 8px; justify-items: start; }
+.actions p { font-size: 15px; background: var(--cream); border-radius: 10px; padding: 3px 12px; }
+.name { max-width: 420px; margin-bottom: 22px; }
+.columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.columns h2 { font-size: 25px; margin-bottom: 8px; }
+.columns li { padding: 12px 0 6px; border-bottom: 2px dashed color-mix(in srgb, currentColor 25%, transparent); overflow-wrap: anywhere; }
+.columns li b { display: block; }
+.columns li b::first-letter { text-transform: uppercase; }
+.columns li small { display: block; font-size: 14px; margin-top: 2px; opacity: 0.88; }
+.columns cite { font-style: normal; opacity: 0.85; white-space: nowrap; }
+.tools { display: flex; gap: 0 16px; margin-top: 2px; }
+.tools button { font-size: 14px; text-decoration-thickness: 1px; }
+.adding { margin-top: 18px; display: grid; gap: 6px; font-size: 15px; }
+.adding label { font-weight: 600; }
+.add { display: flex; gap: 12px; align-items: center; }
+.add input { flex: 1; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 2px solid rgb(16 31 92 / 0.55); background: var(--pale); color: var(--navy); }
+@media (max-width: 1000px) { .columns { grid-template-columns: minmax(0, 1fr); } }

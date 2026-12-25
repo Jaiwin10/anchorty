@@ -82,6 +82,8 @@ def serve(host: str, port: int, with_worker: bool = True) -> int:
         keeper.start()
     try:
         # one process: request limits and loaded agents live in its memory. Forwarded headers are handled by ANCHORTY_TRUSTED_PROXIES.
+        if service.config.secure and not (service.config.operator_name and service.config.operator_contact):
+            log.warning("ANCHORTY_OPERATOR_NAME and ANCHORTY_OPERATOR_CONTACT are not set: /privacy and /terms cannot say who runs this site")
         uvicorn.run(create_app(service), host=host, port=port, proxy_headers=False, server_header=False, timeout_graceful_shutdown=5)
     finally:
         stop.set()

@@ -1,0 +1,24 @@
+.home { position: relative; overflow: clip; background: var(--deep); }
+.top { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 14px var(--gutter); min-height: 72px; color: var(--navy); }
+.brand { font: 400 26px/1.1 var(--display); }
+.links { display: flex; gap: 22px; align-items: center; }
+@media (max-width: 660px) { .build { display: none; } } /* the form is right below */
+.water { position: relative; isolation: isolate; margin-top: -60px; padding: 150px var(--gutter) 170px; color: var(--cream); }
+.water > h2, .words h2 { font: 400 clamp(40px, 6.2vw, 92px)/0.98 var(--display); max-width: 10.5em; margin-bottom: clamp(36px, 5vw, 64px); text-wrap: balance; }
+.words h2 { margin-bottom: 18px; }
+.words { padding-inline: var(--gutter); margin-bottom: 18px; }
+.words p { font-size: 19px; max-width: 34em; }
+.wide { padding-inline: 0; }
+/* calms the halftone behind the words */
+.wide .sea::after { content: ''; position: absolute; inset: 0; background: rgb(10 20 64 / 0.42); }
+.sea { position: absolute; z-index: -1; inset: 0; --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 24C150-6 300-6 450 20S750 52 900 24 1100 0 1200 24V60H0Z'/%3E%3C/svg%3E"); mask: var(--wave) top / 100% 60px no-repeat, linear-gradient(#000, #000) 0 59px / 100% 100% no-repeat; }
+.sea img { width: 100%; height: 100%; object-fit: cover; }
+.seam { position: absolute; z-index: -1; top: 0; left: 0; width: 100%; height: 60px; fill: none; stroke: rgb(247 233 198 / 0.6); stroke-width: 2.5; stroke-dasharray: 14 9; }
+.seam path { vector-effect: non-scaling-stroke; }
+.floor { padding-bottom: 80px; overflow: clip; }
+.floor > h2 { max-width: 7em; }
+.sand { position: absolute; z-index: -1; inset: auto 0 0; height: 330px; background-color: #f1deb0; --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30C200 0 380 6 600 26S1000 56 1200 18V60H0Z'/%3E%3C/svg%3E"); mask: var(--wave) top / 100% 60px no-repeat, linear-gradient(#000, #000) 0 59px / 100% 100% no-repeat; }
+.floor img { object-position: bottom; }
+.end { margin-top: 84px; text-align: center; }
+.biggest { font-size: 31px !important; }
+.foot { margin-top: 56px; text-align: center; color: var(--navy); }

@@ -1,0 +1,11 @@
+.page { min-height: 100%; display: flex; flex-direction: column; position: relative; isolation: isolate; }
+.dark { color: var(--cream); background: var(--deep); }
+.sea { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; background: var(--cream); animation: rise 1s var(--glide); }
+.dark .sea { background: var(--deep); }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px var(--gutter); min-height: 72px; }
+.brand { font: 400 26px/1.1 var(--display); text-decoration: none; padding: 8px 0; }
+.main { flex: 1; padding: clamp(14px, 3vh, 40px) var(--gutter) 48px; animation: settle 0.8s var(--glide); }
+/* the waterline: each step's sea rises over the last one */
+:global(html[data-way]) :is(.sea, .main) { animation: none; } /* the whole page is moving already */
+@keyframes rise { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+@keyframes settle { from { opacity: 0; translate: 0 26px; } to { opacity: 1; translate: 0; } }

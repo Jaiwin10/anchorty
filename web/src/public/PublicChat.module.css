@@ -1,0 +1,7 @@
+.chat { margin-inline: auto; }
+.who { display: flex; gap: 18px; align-items: center; }
+.who img { flex: none; }
+.who h1 { font-size: clamp(26px, 3.6vw, 40px); overflow-wrap: anywhere; margin-bottom: 6px; }
+.tested { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin-top: 4px; }
+.small { font-size: 14px; color: var(--mist); }
+@media (max-width: 480px) { .who { align-items: start; } .who img { width: 64px; } }

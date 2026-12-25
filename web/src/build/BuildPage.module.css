@@ -1,0 +1,41 @@
+.page { position: fixed; inset: 0; overflow: hidden; color: var(--navy); transition: color 0.9s; }
+.under { color: var(--cream); }
+.sea { position: absolute; inset: 0; }
+.top { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px var(--gutter); min-height: 72px; z-index: 2; }
+.brand { font: 400 26px/1.1 var(--display); text-decoration: none; padding: 8px 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; justify-content: flex-end; }
+.lead { font-size: 18px; margin: 16px 0 24px; }
+.main { position: absolute; inset: 0; pointer-events: none; }
+.main button, .main a, .main form, .main summary, .list { pointer-events: auto; }
+.say, .stopped { position: absolute; left: var(--gutter); top: clamp(88px, 16vh, 150px); width: min(410px, calc(100% - var(--gutter) * 2)); }
+.say h1, .stopped h1 { font-size: clamp(32px, 3.7vw, 54px); line-height: 1.02; }
+.say [role='alert'] { margin-bottom: 16px; text-shadow: none; }
+.under .say, .under .stopped > p, .under .tally p { text-shadow: 0 0 10px var(--deep), 0 0 4px var(--deep); }
+.say p, .stopped > p { margin-top: 16px; font-size: 17px; }
+.say h1, .say p { animation: lift 0.7s var(--glide); }
+@keyframes lift { from { clip-path: inset(100% 0 0); translate: 0 24px; } to { clip-path: inset(-20% -20% -40%); translate: 0; } }
+.stopped { display: grid; gap: 4px; max-height: calc(100% - 300px); }
+.stopped .row { justify-content: flex-start; margin-top: 18px; }
+.stopped form { color: var(--navy); margin-top: 18px; }
+.tally { position: absolute; right: var(--gutter); top: clamp(88px, 16vh, 150px); text-align: right; width: min(300px, 44vw); }
+.number { display: block; font: 900 clamp(56px, 7vw, 108px) / 0.9 var(--digits); font-variant-numeric: tabular-nums; }
+.tally p { margin-top: 12px; }
+.tally summary { display: inline-block; min-height: 44px; padding: 10px 2px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: pointer; list-style: none; }
+.tally summary::-webkit-details-marker { display: none; }
+.list { text-align: left; max-height: 42vh; overflow-y: auto; background-color: var(--cream); color: var(--navy); border-radius: 18px; padding: 8px 16px; box-shadow: var(--lift); }
+.list button { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 46px; padding: 8px 0; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; border-bottom: 2px dashed rgb(16 31 92 / 0.2); }
+.list img { flex: none; }
+.page p.guest { width: fit-content; font-size: 14px; background: var(--cream); color: var(--navy); border-radius: 12px; padding: 5px 14px; text-shadow: none; }
+.pending { position: absolute !important; left: var(--gutter); top: 86px; width: min(540px, calc(100% - var(--gutter) * 2)); display: grid; gap: 14px; pointer-events: auto; }
+.line { color: var(--cream); position: absolute; left: var(--gutter); right: var(--gutter); bottom: 22px; pointer-events: none; }
+@media (max-width: 760px) {
+  .say, .stopped { top: 78px; }
+  .say p, .stopped > p { font-size: 16px; margin-top: 10px; }
+  .number { display: none; }
+  .tally { top: auto; bottom: 26px; width: auto; }
+  .tally p { margin: 0; font-size: 15px; }
+  .tally details { position: absolute; right: 0; bottom: 100px; width: max-content; }
+  .list { position: absolute; right: 0; bottom: 48px; width: calc(100vw - var(--gutter) * 2); }
+  .top .row { font-size: 15px; gap: 0 14px; }
+}
+.more { color: var(--navy); margin-top: 18px; max-height: 46vh; overflow-y: auto; pointer-events: auto; padding: 6px; }

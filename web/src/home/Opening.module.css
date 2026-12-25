@@ -1,0 +1,15 @@
+.opening { position: relative; min-height: 100svh; display: flex; isolation: isolate; }
+.content { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: clamp(96px, 15vh, 150px) var(--gutter) 96px; pointer-events: none; }
+.content form, .content a { pointer-events: auto; }
+.words h1 { font-size: clamp(48px, 8.1vw, 132px); line-height: 0.96; max-width: 8.2em; letter-spacing: -0.01em; }
+.words p { font-size: clamp(17px, 1.45vw, 21px); max-width: 31em; margin-top: 22px; text-wrap: balance; }
+.opening[data-drawn] .words h1 { color: transparent; }
+.compose { width: min(600px, 100%); }
+.compose form { display: grid; gap: 10px; }
+.compose label { font-weight: 600; }
+.compose textarea { width: 100%; padding: 12px 18px; line-height: 1.45; font-size: 18px; background: var(--pale); color: var(--navy); border: 2px solid rgb(16 31 92 / 0.55); border-radius: 16px; resize: none; }
+.compose textarea::placeholder { color: var(--soft); }
+.go { font-size: 21px !important; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin-top: 6px; }
+@media (max-width: 760px) { .content { padding-top: 86px; padding-bottom: 84px; } .words p { max-width: 300px; margin-top: 16px; } }
+@media (max-height: 760px) and (min-width: 761px) { .content { padding-top: 84px; } .words h1 { font-size: clamp(46px, 6.4vw, 92px); } }

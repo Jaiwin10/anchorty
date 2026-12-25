@@ -461,3 +461,16 @@ def test_only_the_interface_is_sent_compressed(service, tmp_path):
     packed = {p: c.get(p).headers.get("content-encoding") for p in ("/", "/agents/x/build", "/assets/a.js", "/assets/a.webp", "/api/openapi.json", "/api/v1/me")}
     assert packed == {"/": "gzip", "/agents/x/build": "gzip", "/assets/a.js": "gzip", "/assets/a.webp": None, "/api/openapi.json": None, "/api/v1/me": None}
     assert c.get("/assets/a.js").text == "let a = 1;" * 500
+
+
+def test_everyone_can_see_who_runs_the_site(monkeypatch, tmp_path):
+    from anchorty.server.config import load_server_settings
+
+    monkeypatch.setenv("ANCHORTY_OPERATOR_NAME", "Example Ltd")
+    monkeypatch.setenv("ANCHORTY_OPERATOR_CONTACT", "hello@example.com")
+    cfg = load_server_settings(tmp_path)
+    assert (cfg.operator_name, cfg.operator_contact) == ("Example Ltd", "hello@example.com")
+
+
+def test_an_unset_operator_is_empty(browser):
+    assert browser().get("/api/v1/me").json()["operator"] == {"name": "", "contact": ""}

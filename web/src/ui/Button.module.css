@@ -1,0 +1,14 @@
+.filled, .plain { display: inline-block; font-weight: 600; line-height: 1.4; text-align: center; }
+.filled { padding: 12px 24px; min-height: 48px; font-size: 18px; border-radius: 15px; text-decoration: none; transition: transform 0.35s var(--spring), color 0.2s; }
+.filled:hover { transform: scale(1.04) rotate(-0.8deg); }
+.filled:active { transform: scale(0.97); }
+.main { background-color: var(--navy); color: var(--cream); }
+.main:hover { color: var(--lime); }
+.light { background-color: var(--lime); color: var(--navy); }
+.plain { min-height: 44px; padding: 10px 2px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.quiet { color: inherit; }
+.danger { color: var(--danger); }
+.filled:disabled { background-color: #c9c3b4; color: #4a4f6b; cursor: not-allowed; transform: none; }
+.plain:disabled { opacity: 0.6; cursor: not-allowed; }
+.filled[aria-busy='true'] { transform: none; background-size: 384px; animation: drift 1.6s linear infinite; }
+@keyframes drift { to { background-position: 384px 0; } }

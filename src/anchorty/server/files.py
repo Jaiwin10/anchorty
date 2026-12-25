@@ -5,6 +5,7 @@ from __future__ import annotations
 import fcntl
 import os
 import re
+import shutil
 import threading
 import unicodedata
 from collections.abc import Iterator
@@ -16,9 +17,12 @@ from anchorty.document_processing.loaders import LoadedDocument, load_bytes, loa
 from anchorty.server.config import ServerSettings
 from anchorty.server.errors import ApiError
 from anchorty.utils.jsonx import read_json, write_json
+from anchorty.utils.logging import get_logger
 from anchorty.utils.text import sha256_bytes
 
 _CODES = {"ok": None, "empty": "no_readable_text", "error": "unreadable", "unsupported": "wrong_type"}
+RESERVE = 500 * 1024 * 1024
+log = get_logger("server.files")
 _lock = threading.Lock()
 
 
@@ -96,6 +100,14 @@ def describe(doc: LoadedDocument, size: int, url: str | None = None) -> dict:
             "failed_pages": 0, "url": url}
 
 
+def need_room(folder: Path, size: int) -> None:
+    """Uploads end before the disk is full. The database and running builds need the rest, and without it everything stops."""
+    disk = shutil.disk_usage(folder)
+    if disk.free - size < min(RESERVE, disk.total // 10):
+        log.warning("The data disk is nearly full (%d MB free), so files are refused", disk.free // 1024**2)
+        raise ApiError(507, "storage_full", "This site has no room for more files right now.")
+
+
 def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, replaces: str = "", url: str | None = None) -> dict:
     """Keeps a readable file and says what was found in it. An unreadable one is reported and not kept."""
     if len(data) > cfg.max_file_bytes:
@@ -104,6 +116,7 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, repl
     doc = load_bytes(name, data)
     if not doc.ok and not _to_read_later(doc):
         return describe(doc, len(data), url) | {"kept": False}
+    need_room(folder, len(data))
     with changing(folder):
         existing = visible(folder)
         going = [p for p in existing if p.name == replaces]

@@ -1,0 +1,5 @@
+# Fetches and renews the https certificate by itself
+{$DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy anchorty:8000
+}

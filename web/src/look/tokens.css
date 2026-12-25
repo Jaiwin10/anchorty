@@ -1,0 +1,31 @@
+:root {
+  color-scheme: light;
+
+  --cream: #f7e9c6;
+  --pale: #fdf5df;
+  --navy: #101f5c;
+  --deep: #0a1440;
+  --blue: #2c4fc4;
+  --sky: #a9c6fb;
+  --lime: #d6ff3f;
+  --rose: #ff7d9c;
+
+  /* text on the colours above */
+  --soft: #3a4886;
+  --mist: #d5defa;
+  --wine: #4c0a20;
+  --danger: #a3244a;
+
+  --display: 'Bagel Fat One', 'Onest Variable', sans-serif;
+  --text: 'Onest Variable', system-ui, sans-serif;
+  --digits: 'Doto', monospace;
+
+  --gutter: clamp(16px, 4vw, 56px);
+  --spring: cubic-bezier(0.2, 1.6, 0.4, 1);
+  --glide: cubic-bezier(0.16, 1, 0.3, 1);
+  --stitch: rgb(16 31 92 / 0.3);
+  --lift: 0 0 0 1px rgb(10 20 64 / 0.07), 0 2px 4px rgb(10 20 64 / 0.16), 0 14px 28px -6px rgb(10 20 64 / 0.16);
+
+  /* the fibre texture, drawn once at start-up by felt.ts */
+  --felt: none;
+}

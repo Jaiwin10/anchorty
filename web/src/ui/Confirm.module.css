@@ -1,0 +1,2 @@
+.text { margin: 12px 0 22px; }
+.row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 22px; align-items: center; margin-top: 16px; }

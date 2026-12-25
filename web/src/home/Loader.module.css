@@ -1,0 +1,8 @@
+.loader { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background-color: var(--cream); color: var(--navy); }
+.middle { width: min(440px, 78vw); display: grid; justify-items: center; }
+.middle > div:nth-child(2) { width: 100%; }
+.anchor { position: relative; }
+/* knitted from the bottom up, with a glowing seam */
+.anchor img { clip-path: inset(calc(100% - var(--knit)) 0 0 0); }
+.anchor::after { content: ''; position: absolute; left: 20%; right: 20%; bottom: var(--knit); height: 4px; border-radius: 2px; background: var(--lime); filter: blur(2px); }
+.number { font: 900 40px/1 var(--digits); font-variant-numeric: tabular-nums; margin-top: -18px; }

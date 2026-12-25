@@ -223,7 +223,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         """Starting something without an account opens a guest session on the spot."""
         if user is not None:
             return user
-        guest_limit.use(visitor_address(request, cfg.trusted_proxies))
+        guest_limit.use(visitor_address(request, cfg))
         guest = db.create_guest(cfg.guest_hours)
         token, expires = db.open_session(guest, cfg.session_days)
         set_session(response, cfg, token, expires)
@@ -274,7 +274,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         return {
             "user": user and {"kind": user["kind"], "name": user["name"], "email": user["email"], "work_deleted_at": user["expires_at"]},
             "keys": db.keys(user["id"]) if user else [], "free_build": free, "free_chats_per_day": cfg.free_chats_per_day,
-            "sign_in": {"google": cfg.google_enabled}, "providers": list(HOSTED_PROVIDERS),
+            "sign_in": {"google": cfg.google_enabled}, "operator": {"name": cfg.operator_name, "contact": cfg.operator_contact}, "providers": list(HOSTED_PROVIDERS),
             "limits": {"file_bytes": cfg.max_file_bytes, "files": cfg.max_files, "agent_bytes": cfg.max_agent_bytes, "guest_hours": cfg.guest_hours,
                        "file_types": sorted(e.lstrip(".") for e in files_supported())},
         }
@@ -860,12 +860,12 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
     @api.get("/public/{slug}")
     def get_proof(slug: str, request: Request) -> dict:
         """The proof page. Everything on it was measured; nothing is written by the owner except name and purpose."""
-        public_reads.use(visitor_address(request, cfg.trusted_proxies))
+        public_reads.use(visitor_address(request, cfg))
         return share.proof(service, *share.open_share(service, slug))
 
     @api.post("/public/{slug}/chat")
     def public_chat(slug: str, request: Request, body: Message) -> dict:
-        public_limit.use(visitor_address(request, cfg.trusted_proxies))
+        public_limit.use(visitor_address(request, cfg))
         shared, agent = share.open_share(service, slug)
         return outside_answer(agent, body, shared, f"share:{agent['agent_id']}", shared["daily_messages"])
 

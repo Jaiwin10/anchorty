@@ -1,0 +1,16 @@
+.steps { position: relative; display: grid; gap: clamp(34px, 6vw, 64px); margin: 0; padding: 0 0 0 78px; list-style: none; max-width: 1100px; }
+.steps::before { content: ''; position: absolute; left: 22px; top: 0; bottom: -400px; width: 9px; border-radius: 5px; background: repeating-linear-gradient(-38deg, #e9d6a4 0 5px, #bda871 5px 7px); }
+.steps li { position: relative; }
+.steps li::before { content: ''; position: absolute; left: -67px; top: 4px; width: 31px; height: 31px; border-radius: 50%; background: var(--lime) var(--felt); background-blend-mode: soft-light; }
+.steps h3 { font: 400 clamp(32px, 4.4vw, 58px)/1.05 var(--display); }
+.steps p { margin-top: 12px; max-width: 28em; font-size: clamp(17px, 1.4vw, 20px); }
+.art { display: none; }
+@media (min-width: 761px) {
+  .steps li { display: flex; align-items: center; gap: 6vw; }
+  .steps li:nth-child(even) { margin-left: 9vw; }
+  .steps li:nth-child(even)::before { left: calc(-67px - 9vw); }
+  .art { display: flex; gap: 10px; }
+  .art img { width: 150px; }
+  .art img:not(:only-child) { width: 92px; }
+  .art img:nth-child(2) { translate: 0 26px; }
+}

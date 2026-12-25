@@ -256,3 +256,13 @@ def test_one_page_in_trouble_does_not_hide_the_change_of_another(web_agent, site
     service.db._run("UPDATE hosted_agents SET next_check=1")
     assert pages.check_due(service) == 1
     assert c.get(url).json()["stage"] == "building"
+
+
+@pytest.mark.parametrize("answer", ["page_refused", "page_unreachable", b"<html><body><img src='menu.png'></body></html>"])
+def test_a_page_that_cannot_be_checked_is_named_and_kept(web_agent, site, service, answer):
+    _, url = web_agent
+    agent = service.db.owner(url.rsplit("/", 1)[-1])
+    page = service.workspace(agent).documents_dir / "site.example-leave.html"
+    before, site[URL] = page.read_bytes(), answer
+    assert pages.check(service, agent) == {"changed": [], "gone": [], "failed": ["site.example-leave.html"]}
+    assert page.read_bytes() == before

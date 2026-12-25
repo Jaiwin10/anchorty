@@ -36,7 +36,7 @@ class _Reader(HTMLParser):
         if tag == "title" and not self.title and all(t == "head" for t in self._skipping):
             self._in_title = True
         a = dict(attrs)
-        hidden = "hidden" in a or a.get("aria-hidden") == "true" or a.get("role") in ("navigation", "banner", "contentinfo") or "display:none" in (a.get("style") or "").replace(" ", "").lower()
+        hidden = "hidden" in a or a.get("aria-hidden") == "true" or a.get("role") in ("navigation", "banner", "contentinfo") or "display:none" in "".join((a.get("style") or "").lower().split())
         if self._skipping:
             if tag not in _VOID:
                 self._skipping.append(tag)

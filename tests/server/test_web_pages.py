@@ -269,6 +269,13 @@ def test_a_page_that_cannot_be_checked_is_named_and_kept(web_agent, site, servic
     assert page.read_bytes() == before
 
 
+def test_test_results_name_the_address_of_a_web_page(web_agent):
+    c, url = web_agent
+    cited = [x for q in c.get(f"{url}/results").json()["questions"] for x in q["citations"]]
+    assert {x["url"] for x in cited if x["source"] == "site.example-leave.html"} == {URL}
+    assert {x["url"] for x in cited if x["source"] != "site.example-leave.html"} <= {None}
+
+
 def test_a_vanished_page_is_announced_once(web_agent, site, service):
     c, url = web_agent
     aid = url.rsplit("/", 1)[-1]
@@ -374,7 +381,7 @@ def test_a_page_that_came_back_before_it_was_told_is_not_called_gone(days, monke
     assert days("page_gone")[1:3] == (1, True)
 
 
-def _pdf(text: str = "", picture: str = "", stamp: str = "", under: str = "") -> bytes:
+def _pdf(text: str = "", picture: str = "", stamp: str = "", under: str = "", cover: bool = False) -> bytes:
     from PIL import Image
     from reportlab.lib.utils import ImageReader
     from reportlab.pdfgen.canvas import Canvas
@@ -382,10 +389,14 @@ def _pdf(text: str = "", picture: str = "", stamp: str = "", under: str = "") ->
     buf = io.BytesIO()
     c = Canvas(buf)
     c.setSubject(stamp)  # as if the website made the file anew for every visitor
+    if cover:
+        c.drawImage(ImageReader(Image.new("RGB", (600, 850), "navy")), 0, 0, 595, 842)
+        c.showPage()
     if picture:
         c.drawImage(ImageReader(Image.new("RGB", (600, 850), picture)), 0, 0, 595, 842)
         c.drawString(230, 8, under)
-    c.drawString(60, 780, text)
+    for i, line in enumerate(text.split("\n")):
+        c.drawString(60, 780 - 20 * i, line)
     c.save()
     return buf.getvalue()
 
@@ -415,8 +426,9 @@ def test_a_text_that_gave_way_to_a_picture_is_kept(watched_pdf):
 @pytest.mark.parametrize("readable", [True, False])
 def test_a_picture_that_was_always_there_holds_nothing_up(watched_pdf, monkeypatch, readable):
     monkeypatch.setattr(ocr, "available", lambda: readable)
-    watched_pdf(_pdf("Shore staff get twenty-four days of paid annual leave.", picture="white"), add=True)
-    assert watched_pdf(_pdf("Shore staff get 27 days of leave.", picture="white"))[0]["changed"] == ["rules.pdf"]
+    rule = "Shore staff get 24 days of paid annual leave.\n"
+    watched_pdf(_pdf(rule * 4, cover=True), add=True)
+    assert watched_pdf(_pdf(rule, cover=True))[0]["changed"] == ["rules.pdf"]
 
 
 @pytest.mark.skipif(not ocr.available(), reason="rapidocr is not installed")
@@ -469,7 +481,7 @@ def test_scans_that_are_still_waiting_can_be_read_by_another_retest(owner, servi
     assert (waiting["status"], waiting["scanned_pages"]) == ("ok", 1)
     ocr._save(ocr._cache(folder, ocr.sha256_bytes(scan)), {-1: ""})  # it was tried, and could not be read
     tried = next(f for f in c.get(f"{url}/files").json() if f["name"] == "scan.pdf")
-    assert (tried["problem"], tried["scanned_pages"]) == ("no_readable_text", 0)
+    assert (tried["problem"], tried["scanned_pages"], tried["failed_pages"]) == ("no_readable_text", 0, 1)
     assert _code(c.post(f"{url}/resume")) == (409, "nothing_changed")
     ocr.forget(folder, scan)
     assert c.post(f"{url}/resume").status_code == 200

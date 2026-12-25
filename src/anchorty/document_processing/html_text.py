@@ -6,6 +6,7 @@ they matter for the text: end tags that may be missing, merged table cells, cros
 
 from __future__ import annotations
 
+import codecs
 import re
 import time
 from collections import Counter
@@ -24,6 +25,7 @@ _BREAK = "\v"  # a line break in the text, told apart from the ones in the sourc
 _INVISIBLE = dict.fromkeys(map(ord, "\u00ad\u200b\u2060\ufeff"))
 _MAX_TABLES = 40  # one inside the other; real pages have two or three
 _SPAN = 20  # columns or rows that one cell is repeated for
+_REPEATS = 2_000_000  # characters that merged cells may add to a page; far more than any real one needs
 _PATIENCE_S = 5.0  # an ordinary page takes a few hundredths of a second
 
 
@@ -48,7 +50,7 @@ class _Table:
 
 
 def _span(value: str | None) -> int:
-    return min(int(value), _SPAN) if value and value.isascii() and value.isdigit() and int(value[:4]) else 1
+    return max(1, min(int(value[:4]), _SPAN)) if value and value.isascii() and value.isdigit() else 1
 
 
 class _Reader(HTMLParser):
@@ -64,6 +66,7 @@ class _Reader(HTMLParser):
         self._form = self._forms = 0
         self._tables: list[_Table] = []
         self._too_deep = 0
+        self._repeats = _REPEATS
         self._in_title = self._raised = False
 
     # ------------------------------------------------------------- output
@@ -100,23 +103,31 @@ class _Reader(HTMLParser):
                     self._emit(text)
             return
         columns: list[str] = []
-        for cell in [*row, None]:
-            while len(columns) in table.below:  # a cell from a row above belongs to this row as well
-                left, text = table.below.pop(at := len(columns))
+        above, table.below = table.below, {}
+
+        def from_above() -> None:
+            """Cells that reach down from an earlier row belong to this one as well."""
+            while len(columns) in above:
+                left, text = above.pop(at := len(columns))
                 columns.append(text)
                 if left > 1:
                     table.below[at] = (left - 1, text)
-                    if cell is None and at + 1 not in table.below:
-                        break
-            if cell is None:
-                break
+
+        for cell in row:
+            from_above()
             text = "; ".join(re.sub(r"^(- |## )", "", b).replace("\n", " ") for b in cell.blocks)
-            for _ in range(cell.columns):
-                if cell.rows > 1:
-                    table.below[len(columns)] = (cell.rows - 1, text[:200])
+            self._repeats -= len(text) * (cell.columns * cell.rows - 1)
+            wide, deep = (cell.columns, cell.rows) if self._repeats > 0 else (1, 1)
+            for _ in range(wide):
+                if deep > 1:
+                    table.below[len(columns)] = (deep - 1, text)
                 columns.append(text)
-        if any(columns):
-            self._emit(" | ".join(columns).rstrip(" |"))
+        from_above()
+        table.below |= {at: (left - 1, text) for at, (left, text) in above.items() if left > 1}  # this row ended early
+        while columns and not columns[-1]:
+            columns.pop()
+        if columns:
+            self._emit(" | ".join(columns))
 
     # -------------------------------------------------------------- input
     def _unwanted(self, tag: str, a: dict[str, str | None]) -> bool:
@@ -146,7 +157,8 @@ class _Reader(HTMLParser):
                 self._skipping.append(tag)
                 self._skipped[tag] += 1
             return
-        self._raised = tag == "sup"
+        if tag == "sup":
+            self._raised = True
         if tag == "br":
             self._text.append(_BREAK)
             return
@@ -226,15 +238,35 @@ class _Reader(HTMLParser):
         return self.blocks
 
 
-def _decode(data: bytes) -> str:
-    m = re.search(rb"charset=[\"']?([\w-]+)", data[:2048], re.I)
-    named = m.group(1).decode().lower() if m else "utf-8-sig"
-    for encoding in ("cp1252" if named in ("iso-8859-1", "latin1", "latin-1", "ascii", "us-ascii") else named, "utf-8-sig", "cp1252"):  # as browsers do
+_ENCODINGS = re.compile(r"utf-8|cp(125\d|874|866|932|949)|iso8859-\d+|koi8-[ru]|gb(k|2312|18030)|big5(hkscs)?|euc_(jp|kr)|shift_jis|iso2022_jp|mac-(roman|cyrillic)")
+
+
+def _encoding(name: str) -> str:
+    """What a browser takes this name for. Nothing if it is not an encoding for web pages; Python knows some that take forever."""
+    try:
+        known = codecs.lookup(name).name
+    except (LookupError, ValueError):
+        return ""
+    return "cp1252" if known in ("ascii", "iso8859-1") else known if _ENCODINGS.fullmatch(known) else ""
+
+
+def decode_page(data: bytes, named: str = "") -> str:
+    """The text of a page. `named` is the encoding its server gave, which counts more than what the page says about itself."""
+    if data[:2] in (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE):
+        return data.decode("utf-16", errors="replace")
+    m = re.search(rb"charset\s*=\s*[\"']?\s*([\w-]+)", data[:4096], re.I)
+    said = [e for e in (_encoding(named), _encoding(m.group(1).decode() if m else "")) if e]
+    if "iso2022_jp" not in said:
         try:
-            return data.decode(encoding)
-        except (UnicodeDecodeError, LookupError):
-            continue
-    return data.decode("latin-1")
+            return data.decode("utf-8-sig")  # no other encoding looks like this one by accident, so it is right even if the page says otherwise
+        except UnicodeDecodeError:
+            pass
+    text = ""
+    for encoding in (*said, "utf-8", "cp1252"):
+        text = data.decode(encoding, errors="replace")
+        if text.count("\ufffd") <= len(text) / 1000:  # a broken letter does not make the rest unreadable
+            break
+    return text.removeprefix("\ufeff")
 
 
 def _says_the_same(heading: str, title: str) -> bool:
@@ -267,7 +299,7 @@ def _kind(text: str) -> str:
 
 
 def read_html(data: bytes) -> str:
-    r, page, until = _Reader(), _decode(data), time.monotonic() + _PATIENCE_S
+    r, page, until = _Reader(), decode_page(data), time.monotonic() + _PATIENCE_S
     for at in range(0, len(page), 50_000):
         r.feed(page[at : at + 50_000])
         if time.monotonic() > until:

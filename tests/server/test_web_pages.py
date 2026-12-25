@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import httpx
 import pytest
 from conftest import LEAVE
@@ -287,3 +289,43 @@ def test_a_vanished_page_is_announced_once(web_agent, site, service):
     assert told() == 1 and gone() == [False] and c.get(url).json()["needs_retest"] is False
     del site[URL]
     assert told() == 2
+
+
+def test_a_page_that_stays_unreadable_is_announced_once(web_agent, site, service, monkeypatch):
+    c, url = web_agent
+    aid, now = url.rsplit("/", 1)[-1], {"t": 1_800_000_000.0}
+    monkeypatch.setattr(pages, "time", SimpleNamespace(time=lambda: now["t"]))
+    c.put(f"{url}/watch", json={"mode": "notify"})
+
+    def look() -> tuple[list[str], float | None]:
+        now["t"] += 86400
+        pages.check(service, service.db.owner(aid))
+        told = [n for e in service.store.next_events(aid, 0, 10_000) for n in (e.get("data") or {}).get("unreadable", [])]
+        return told, next(f["unread_since"] for f in c.get(f"{url}/files").json() if f["url"])
+
+    before, site[URL] = site[URL], "page_refused"
+    since = now["t"] + 86400
+    assert [look() for _ in range(5)] == [([], since)] * 3 + [(["site.example-leave.html"], since)] * 2
+    site[URL] = before
+    assert look() == (["site.example-leave.html"], None)
+    site[URL] = "page_refused"
+    assert [len(look()[0]) for _ in range(4)] == [1, 1, 1, 2]  # a new silence is news again
+
+
+def test_a_change_is_kept_even_if_telling_about_it_fails(web_agent, site, service, monkeypatch):
+    c, url = web_agent
+    site[URL] = _html(LEAVE.replace("24 days", "27 days"))
+
+    def broken(*_a, **_k) -> None:  # noqa: ANN002, ANN003
+        raise OSError("disk full")
+
+    monkeypatch.setattr(service.store, "add_event", broken)
+    assert pages.check(service, service.db.owner(url.rsplit("/", 1)[-1]))["changed"] == ["site.example-leave.html"]
+    assert c.get(url).json()["needs_retest"] is True
+
+
+def test_an_encoding_only_the_server_names_is_kept(monkeypatch):
+    page = "<p>24 дня отпуска</p>".encode("cp1251")
+    answer = httpx.Response(200, content=page, headers={"content-type": "text/html; charset=windows-1251"})
+    got = fetching.fetch("https://site.example/leave", resolve=lambda *_a: ["93.184.216.34"], transport=httpx.MockTransport(lambda _r: answer))
+    assert "24 дня отпуска" in got.data.decode()

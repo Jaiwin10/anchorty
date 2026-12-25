@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Anchorty: seven new screens</title>
+    <meta name="claude:search" content="A clickable preview of the Anchorty web app with made-up content: an underwater world of felt, with bottles, bubbles, diving octopuses, a crab, a lighthouse and an anglerfish. Shows what visitors needed, trying other AI models, web pages and photos as sources, sharing, a visitor's chat and connecting other AI apps." />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f7e9c6" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="guide"></div>
+    <script>
+      // The made-up server keeps everything in the tab's storage. Not every frame has one.
+      try { sessionStorage.length } catch {
+        Object.defineProperty(window, 'sessionStorage', { value: Object.create({
+          getItem(k) { return Object.hasOwn(this, k) ? this[k] : null }, setItem(k, v) { this[k] = String(v) }, removeItem(k) { delete this[k] }, clear() { for (const k of Object.keys(this)) delete this[k] },
+        }) })
+      }
+      for (const k of Object.keys(sessionStorage)) if (k.startsWith('demo')) sessionStorage.removeItem(k)
+    </script>
+    <script type="module" src="./preview.tsx"></script>
+  </body>
+</html>

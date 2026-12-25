@@ -148,6 +148,6 @@ test('kinds of events it doesn’t know change nothing', () => {
 test('pages being read from scans are counted, until something else happens', () => {
   const s = play(emptyBuild, { type: 'status', stage: 'reading' }, { type: 'phase', phase: 'reading' }, { type: 'scan', file: 'a.pdf', done: 2, total: 5 })
   expect(s.scan).toEqual({ file: 'a.pdf', done: 2, total: 5 })
-  expect(captionFor(s)).toEqual({ title: 'Reading scanned pages', body: 'Page 2 of 5 in a.pdf. Scans take longer than text.' })
+  expect(captionFor(s)).toEqual({ title: 'Reading scanned pages', body: 'Page 2 of 5, now a.pdf. Scans take longer than text.' })
   expect(play(s, phase('drafting')).scan).toBeUndefined()
 })

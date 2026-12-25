@@ -264,7 +264,7 @@ export class DemoApi implements Api {
     const reading: { after: number; event: Draft }[] = [{ after: 0, event: status('reading') }, { after: 0, event: { type: 'phase', phase: 'reading' } }]
     // photos are read one by one, and everything else waits for them
     const photos = s.files.filter((f) => f.scanned_pages), slow = photos.length * 1.6
-    photos.forEach((f, i) => reading.push({ after: 0.2 + i * 1.6, event: { type: 'scan', file: f.name, done: 1, total: 1 } }))
+    photos.forEach((f, i) => reading.push({ after: 0.2 + i * 1.6, event: { type: 'scan', file: f.name, done: i + 1, total: photos.length } }))
     if (s.unattended) this.runBuild(s, [...reading, { after: slow + 2.5, event: { type: 'phase', phase: 'checking' } }, { after: slow + 5, event: { type: 'phase', phase: 'drafting' } }])
     else if (this.data.questions.length) this.schedule(s, [...reading, { after: slow + 2.5, event: status('questions') }])
     else this.schedule(s, [...reading, { after: slow + 2.5, event: status('checking') }, { after: slow + 4.5, event: status('review') }])
@@ -301,6 +301,7 @@ export class DemoApi implements Api {
     const s = this.expect(id, 'paused', 'stopped', 'failed', 'ready')
     if (this.stage(s).stage === 'ready') {
       if (!(await this.agent(id)).needs_retest) throw new ApiError('nothing_changed')
+      if ((await this.trials(id)).trials.some((t) => t.status === 'waiting' || t.status === 'running')) return this.agent(id) // like the server, which has its hands full
       this.schedule(s, this.retest(this.finishes(s).length + 1))
       return this.agent(id)
     }

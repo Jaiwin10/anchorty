@@ -3,6 +3,7 @@ import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
 import type { Correction, Me, Topic } from '../api/types'
 import { AddPage } from '../create/AddPage'
+import { shortAddress } from '../create/address'
 import { Paper } from '../create/Paper'
 import paper from '../create/Paper.module.css'
 import { PROBLEMS, useFiles, type Item } from '../create/useFiles'
@@ -18,7 +19,7 @@ import { useAgentScreen } from './useAgentScreen'
 const STANDING: Record<Correction['status'], string> = { waiting_for_retest: 'Waiting for a test', tested: 'Tested', out_of_date: 'Out of date' }
 
 export function FilesPage() {
-  const api = useApi(), { agent, refresh } = useAgentScreen(), id = agent.id
+  const api = useApi(), { agent, refresh, news } = useAgentScreen(), id = agent.id
   const open = !agent.example && ['collecting', 'ready', 'stopped', 'failed'].includes(agent.stage)
   const title = useRef<HTMLHeadingElement>(null), [undoing, setUndoing] = useState(false)
   const [me, setMe] = useState<Me>(), [error, setError] = useState<string>(), [unread, setUnread] = useState(false), [round, setRound] = useState(0), [removing, setRemoving] = useState<Item>(), [swapping, setSwapping] = useState<string>()
@@ -31,7 +32,7 @@ export function FilesPage() {
       setError(sentence(e))
       setUnread(true)
     })
-  }, [api, reload, round, agent.version])
+  }, [api, reload, round, agent.version, news])
 
   const ready = files.items.filter((i) => i.state === 'ready')
   useEffect(() => { if (ready.length) refresh().catch(() => {}) }, [ready.length, refresh]) // a new file means there is something to test
@@ -59,8 +60,8 @@ export function FilesPage() {
       {open && ready.length === 1 && <p className={s.lead}>An agent needs at least one file, so this one can only be replaced.</p>}
       {error && <Notice tone="warn" action={unread && <Button kind="quiet" onClick={() => setRound(round + 1)}>Try again</Button>}>{error}</Notice>}
       <ul aria-label="Files" className={s.papers}>
-        {files.items.map((i) => (i.state !== 'ready' ? <Paper key={i.key} item={i} onRemove={() => void files.remove(i)} onRetry={() => files.retry(i)} /> : (
-          <Paper key={i.key} item={swapping === i.key ? { ...i, state: 'uploading' } : i}>
+        {files.items.map((i) => (i.state !== 'ready' ? <Paper key={i.key} item={i} tested={!!agent.version} onRemove={() => void files.remove(i)} onRetry={() => files.retry(i)} /> : (
+          <Paper key={i.key} item={swapping === i.key ? { ...i, state: 'uploading' } : i} tested={!!agent.version}>
             {open && (
               <span className={s.tools}>
                 {!i.url && <label className={s.swap}>
@@ -86,7 +87,7 @@ export function FilesPage() {
         {!agent.example && <Corrections editable={agent.stage === 'ready'} />}
       </div>
       {removing && (
-        <Confirm title={`Remove ${removing.name}?`} yes="Remove it" no="Keep it" returnTo={title} onClose={() => setRemoving(undefined)} onYes={async () => { await api.removeFile(id, removing.name).catch((e) => { if (codeOf(e) !== 'not_found') throw e }); await reload(); await refresh().catch(() => {}) }}>
+        <Confirm title={`Remove ${removing.url ? shortAddress(removing.url) : removing.name}?`} yes="Remove it" no="Keep it" returnTo={title} onClose={() => setRemoving(undefined)} onYes={async () => { await api.removeFile(id, removing.name).catch((e) => { if (codeOf(e) !== 'not_found') throw e }); await reload(); await refresh().catch(() => {}) }}>
           The agent forgets what’s in it after the next test. Until then it keeps answering as before.
         </Confirm>
       )}

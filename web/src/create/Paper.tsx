@@ -10,9 +10,10 @@ const PICTURE = /\.(png|jpe?g|webp)$/i
 
 /** Lets a long file name wrap after its separators rather than in the middle of a word. */
 const breakable = (name: string) => name.split(/(?<=[_\-./?&=])/).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)
-function size(i: Item): string {
+function size(i: Item, tested = false): string {
   if (i.lost) return `${i.lost === 'gone' ? 'It’s gone from the web.' : `It couldn’t be read since ${day(i.lost)}.`} The agent keeps the text it had.`
-  if (i.scanned) return `${i.scanned} scanned page${i.scanned === 1 ? '' : 's'}, read when it’s built`
+  if (i.scanned && tested) return `${i.scanned} scanned page${i.scanned === 1 ? '' : 's'} not read yet. The next test reads up to 60.`
+  if (i.scanned) return `${i.scanned} scanned page${i.scanned === 1 ? '' : 's'}, read when it’s built${i.scanned > 60 ? '. 60 at a time is the most' : ''}`
   const n = i.characters ?? 0, text = `${n.toLocaleString('en')} character${n === 1 ? '' : 's'}`
   return i.fromScan ? `${text}. Read from a scan, so check its numbers.` : text
 }
@@ -38,7 +39,7 @@ function Photo({ file }: { file?: File }) {
 }
 
 /** One source as a piece of felt: a sheet for a file, a little browser for a web page, a print for a photo. */
-export function Paper({ item, held, onRemove, onRetry, children }: { item: Item; held?: string; onRemove?(): void; onRetry?(): void; children?: ReactNode }) {
+export function Paper({ item, tested, held, onRemove, onRetry, children }: { item: Item; /** The agent has been through a test. */ tested?: boolean; held?: string; onRemove?(): void; onRetry?(): void; children?: ReactNode }) {
   const bad = item.state === 'refused' || item.state === 'failed', busy = item.state === 'uploading', web = !!(item.url || item.address), photo = !web && !bad && PICTURE.test(item.name)
   const look = [s.paper, bad && s.bad, busy && s.busy, web && s.web, !!item.lost && s.lost, photo && s.print, !photo && !!item.scanned && s.scan, 'felt'].filter(Boolean).join(' ')
   return (
@@ -47,7 +48,7 @@ export function Paper({ item, held, onRemove, onRetry, children }: { item: Item;
       {item.url ? <a className={s.name} href={item.url} target="_blank" rel="noreferrer"><Address url={item.url} /></a>
         : <span className={s.name} title={item.name}>{item.address ? <Address url={item.name} /> : breakable(item.name)}</span>}
       {!photo && <span className={s.kind} aria-hidden="true">{web ? 'WEB' : (item.name.split('.').pop() ?? '').slice(0, 4).toUpperCase()}</span>}
-      <small aria-live="polite">{item.problem ?? (item.state === 'waiting' ? held : undefined) ?? LINE[item.state] ?? size(item)}</small>
+      <small aria-live="polite">{item.problem ?? (item.state === 'waiting' ? held : undefined) ?? LINE[item.state] ?? size(item, tested)}</small>
       {item.state === 'failed' && <Button kind="quiet" onClick={onRetry}>Try again</Button>}
       {children}
       {onRemove && (

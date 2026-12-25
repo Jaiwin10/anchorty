@@ -15,10 +15,11 @@ const PHASES: Record<Phase, Caption> = {
   finishing: { title: 'Writing the report', body: 'Almost there.' },
 }
 
-export const scanCaption = (s: Scan): Caption => ({ title: 'Reading scanned pages', body: `Page ${s.done} of ${s.total} in ${s.file}. Scans take longer than text.` })
+export const scanCaption = (s: Scan): Caption => ({ title: 'Reading scanned pages', body: `Page ${s.done} of ${s.total}, now ${s.file}. Scans take longer than text.` })
 
 export function captionFor(s: BuildState, conflicts: Conflict[] = []): Caption {
   if (s.stage === 'ready') {
+    if (s.reason?.code === 'new_version_held_back') return { title: 'The new version isn’t used', body: '' }
     if (s.verdict === 'ready') return { title: 'It’s ready', body: '' }
     if (s.verdict === 'ready_with_caveats') return { title: 'Ready, with caveats', body: '' }
     return { title: 'Not ready yet', body: '' }

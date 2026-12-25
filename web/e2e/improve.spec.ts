@@ -103,7 +103,7 @@ for (const [size, viewport] of Object.entries({ computer: { width: 1280, height:
       await fine(page, 'describe with a photo')
       await page.getByRole('button', { name: 'Read my files' }).click()
       await expect(page.getByRole('heading', { name: 'Reading scanned pages' })).toBeVisible()
-      await expect(page.getByText('Page 1 of 1 in receipt.png.')).toBeVisible()
+      await expect(page.getByText('Page 1 of 1, now receipt.png.')).toBeVisible()
       await fine(page, 'reading a scan')
     })
   })

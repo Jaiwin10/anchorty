@@ -20,7 +20,6 @@ const MOST_LISTED = 40, MOST_DIVING = 6, LOOK_AGAIN_MS = 10_000
 const SUITS = ['peach', 'sky', 'lilac', 'cream']
 type Done = TrialResult & { better: string[]; worse: string[] }
 const count = (types: Results['by_type']) => Object.values(types).reduce((sum, t) => ({ passed: sum.passed + t.passed, total: sum.total + t.total }), { passed: 0, total: 0 })
-const going = (t: Trial) => t.status === 'waiting' || t.status === 'running'
 const resultOf = (t: Trial): Done | undefined => (t.status === 'done' && t.result && 'by_type' in t.result ? t.result : undefined)
 
 /** A model's name with whoever makes it in small print. */
@@ -38,7 +37,9 @@ export function Models() {
     return api.trials(id).then(setAll, (e) => setError(sentence(e)))
   }, [api, id])
   useEffect(() => { if (agent.version && !agent.example) void load() }, [load, agent.version, agent.example])
-  const running = all?.trials.find(going), from = agent.progress.last_event_id
+  // One that waited while the agent was tested anew never gets its turn.
+  const live = (t: Trial) => t.status === 'running' || (t.status === 'waiting' && !!t.current_version && agent.stage === 'ready')
+  const running = all?.trials.find(live), from = agent.progress.last_event_id
   useEffect(() => {
     if (!running) return setStopping(false)
     const stop = api.follow(id, from, {
@@ -65,10 +66,19 @@ export function Models() {
 
   const now = all.current, right = now && count(now.by_type)
   // Only answers to the same questions can hang side by side, and of each model only its last try.
-  const diving = all.trials.filter((t, i) => t.current_version && (going(t) || resultOf(t)) && all.trials.findIndex((o) => o.model === t.model && o.current_version && (going(o) || resultOf(o))) === i).slice(0, MOST_DIVING - 1)
+  const diving = all.trials.filter((t, i) => t.current_version && (live(t) || resultOf(t)) && all.trials.findIndex((o) => o.model === t.model && o.current_version && (live(o) || resultOf(o))) === i).slice(0, MOST_DIVING - 1)
   const others = all.trials.filter((t) => !diving.includes(t)), shown = diving.find((t) => t.id === picked && resultOf(t)) ?? diving.find(resultOf)
   const inUse = now?.model ?? 'Its current model', isChosen = (t: Trial) => agent.model === t.model && now?.model !== t.model
 
+  async function stay(model: string) {
+    setError(undefined)
+    try {
+      await api.switchModel(id, model)
+      await refresh().catch(() => {})
+    } catch (e) {
+      setError(sentence(e))
+    }
+  }
   async function stop() {
     setStopping(true)
     try {
@@ -147,7 +157,12 @@ export function Models() {
       {error && <Notice tone="warn">{error}</Notice>}
       {shown && now && (
         <SideBySide trial={shown} now={now} name={inUse}>
-          {isChosen(shown) ? <p>It takes over once you’ve tested the change.</p>
+          {isChosen(shown) ? (
+            <>
+              <p>It takes over once you’ve tested the change.</p>
+              {now.model && ['ready', 'stopped', 'failed'].includes(agent.stage) && !running && <Button kind="quiet" onClick={() => void stay(now.model!)}>{`Stay with ${now.model}`}</Button>}
+            </>
+          )
             : now.model !== shown.model && agent.pays === 'own' && ['ready', 'stopped', 'failed'].includes(agent.stage) && !running && (
               <>
                 <Button kind="light" onClick={() => setChoosing(shown)}>{`Switch to ${shown.model}`}</Button>
@@ -167,8 +182,9 @@ export function Models() {
                   <b>{t.model}</b>
                   <span>
                     {mine ? t.current_version ? `${mine.passed} of ${mine.total}.` : `${mine.passed} of ${mine.total} on an earlier version, with other questions. Try it again to compare.`
-                      : t.status === 'stopped' ? 'Stopped before it was finished.' : `It didn’t finish. ${sentence(new ApiError(t.result && 'code' in t.result ? t.result.code : 'unknown'))}`}
+                      : live(t) ? 'Still running, for an earlier version.' : ['stopped', 'waiting'].includes(t.status) ? 'Stopped before it was finished.' : `It didn’t finish. ${sentence(new ApiError(t.result && 'code' in t.result ? t.result.code : 'unknown'))}`}
                   </span>
+                  {live(t) && <div><Button kind="quiet" busy={stopping} onClick={() => void stop()}>Stop it</Button></div>}
                 </li>
               )
             })}

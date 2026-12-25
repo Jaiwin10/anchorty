@@ -54,6 +54,9 @@ node scripts/art/render.mjs crab lighthouse
 ```
 Without names it draws all of them.
 
+## A preview without a server
+`npx vite build -c scripts/preview/vite.config.ts` writes the real screens with the `showcase` content to `dist-preview/`, as plain files that work at any address.
+
 ## Home page and speed
 Add `?fps` to any address to see frames per second, how much detail the 3D scene has settled on and which graphics card draws it. The scene lowers its own detail when frames come slowly. `npm run build` fails if the first load has more than 170 kB of script or 300 kB of pictures, or any 3D code.
 

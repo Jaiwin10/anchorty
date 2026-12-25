@@ -308,12 +308,17 @@ test('an agent learns from a web page and its visitors, tries another model and 
   await fine(stranger, 'public chat')
   await stranger.getByRole('button', { name: 'Send message' }).click()
   await expect(stranger.getByText(/^Sent\./)).toBeVisible()
+  // what they ask from now on is nobody's business
+  await stranger.getByLabel('Your question').fill('Can I sue my manager in court?')
+  await stranger.keyboard.press('Enter')
+  await expect(stranger.getByRole('button', { name: 'Not helpful' })).toHaveCount(2)
 
   await nav('Visitors')
   await page.getByRole('list', { name: 'What it couldn’t answer' }).getByRole('button', { name: 'When are salaries paid? Asked once' }).click()
   await expect(page.getByRole('region', { name: 'The question' })).toContainText('Its answer was marked as not helpful.')
   await page.getByText('Their conversation').click()
   await expect(page.getByRole('region', { name: 'Message from kim@example.com' })).toContainText('When are salaries paid?')
+  await expect(page.getByRole('region', { name: 'Message from kim@example.com' })).not.toContainText('sue my manager')
   await fine(page, 'visitors')
   await page.getByRole('button', { name: 'Delete the message from kim@example.com' }).click()
   await page.getByRole('button', { name: 'Delete it' }).click()

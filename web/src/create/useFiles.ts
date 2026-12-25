@@ -29,7 +29,8 @@ export const PROBLEMS: Record<Exclude<SourceFile['status'], 'ok'>, string> = {
 }
 const known = (f: SourceFile) => ({ name: f.name, characters: f.characters, url: f.url ?? undefined, lost: f.gone ? 'gone' as const : f.unread_since ?? undefined, scanned: f.scanned_pages || undefined, fromScan: f.warnings?.some((w) => w.includes('read from a scan')) || undefined })
 /** Two ways to write the same address. */
-const plain = (address: string) => address.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '')
+const plain = (address: string) => address.trim().replace(/^https?:\/\//i, '').replace(/^[^/?#]+/, (site) => site.toLowerCase()).replace(/\/$/, '')
+const leadsTo = (i: Item, address: string) => [i.url, i.address].some((a) => a && plain(a) === plain(address))
 /** Trying again won't help with these. */
 const HOPELESS = ['too_large', 'too_many_files', 'bad_address', 'page_gone', 'page_refused', 'wrong_type']
 const mb = (bytes: number) => `${Math.round(bytes / 2 ** 20)} MB`
@@ -74,7 +75,7 @@ export function useFiles(limits: Me['limits'] | undefined, ready: boolean, agent
   /** Says why not, if this page can't be added. */
   const addPage = useCallback((address: string): string | undefined => {
     const here = now.current.filter((i) => i.state !== 'refused')
-    if (here.some((i) => plain(i.url ?? i.address ?? '') === plain(address))) return 'This page is already here.'
+    if (here.some((i) => leadsTo(i, address))) return 'This page is already here.'
     if (limits && here.length >= limits.files) return `${limits.files} files and pages is the most.`
     update((all) => [...all, { key: `f${next++}`, name: address, size: 0, state: 'waiting', address }])
   }, [limits, update])
@@ -101,8 +102,12 @@ export function useFiles(limits: Me['limits'] | undefined, ready: boolean, agent
           if (!same()) break
           if (!now.current.some((i) => i.key === key)) {
             if (found.kept) await api.removeFile(id, found.name) // removed while it was on its way
+          } else if (found.url && now.current.some((i) => i.key !== key && i.state === 'ready' && leadsTo(i, found.url!))) {
+            // it was typed differently, but the website led to a page that's here already
+            if (found.kept && !now.current.some((i) => i.state === 'ready' && i.name === found.name)) await api.removeFile(id, found.name)
+            patch(key, { state: 'refused', problem: 'This page is already here.' })
           } else if (found.status === 'ok') patch(key, { state: 'ready', size: found.size, ...known(found) })
-          else patch(key, { state: 'refused', problem: PROBLEMS[found.status], file: undefined })
+          else patch(key, { state: 'refused', problem: address && found.status === 'empty' ? 'There’s no text to read on this page.' : PROBLEMS[found.status], file: undefined })
         } catch (e) {
           const code = codeOf(e)
           patch(key, HOPELESS.includes(code)

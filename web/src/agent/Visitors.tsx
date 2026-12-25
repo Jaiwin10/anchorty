@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
-import type { Gap, Insights, Letter } from '../api/types'
+import type { Correction, Gap, Insights, Letter } from '../api/types'
 import { octopusOf } from '../helpers/octopus'
 import { still } from '../ui/motion'
 import { Button, ButtonLink } from '../ui/Button'
@@ -11,7 +11,7 @@ import { Notice } from '../ui/Notice'
 import { Sheet } from '../ui/Sheet'
 import { Wave } from '../ui/Wave'
 import { Bubbles } from './Bubbles'
-import { Correct } from './Correct'
+import { Correct, testable } from './Correct'
 import { Bottles, LetterList, Page } from './Letters'
 import { useAgentScreen } from './useAgentScreen'
 import s from './Visitors.module.css'
@@ -27,7 +27,7 @@ function why(g: Gap): string {
 export function Visitors() {
   const api = useApi(), { agent } = useAgentScreen(), id = agent.id
   const [seen, setSeen] = useState<Insights>(), [letters, setLetters] = useState<Letter[]>([]), [error, setError] = useState<string>(), [removing, setRemoving] = useState<Letter>()
-  const [opened, setOpened] = useState<number>(), [picked, setPicked] = useState<string>()
+  const [opened, setOpened] = useState<number>(), [picked, setPicked] = useState<string>(), [righted, setRighted] = useState<Correction[]>([])
   const title = useRef<HTMLHeadingElement>(null), card = useRef<HTMLDivElement>(null)
   const load = useCallback(async () => {
     setError(undefined)
@@ -40,6 +40,7 @@ export function Visitors() {
     }
   }, [api, id])
   useEffect(() => { if (agent.version && !agent.example) void load() }, [load, agent.version, agent.example])
+  useEffect(() => { if (agent.version && !agent.example) api.corrections(id).then(setRighted, () => {}) }, [api, id, agent.version, agent.example]) // only for the marks
 
   if (!agent.version || agent.example) return <div className={s.early}><h1>No visitors yet</h1><p>{agent.example ? 'This one is an example. For agents you build and share, this shows what people asked.' : 'Once it’s tested and shared, this shows what people couldn’t get answered.'}</p></div>
   if (error) return <Notice tone="warn" action={<Button kind="quiet" onClick={() => void load()}>Try again</Button>}>{error}</Notice>
@@ -48,6 +49,7 @@ export function Visitors() {
   const none = !seen.questions && !letters.length, floating = letters.length <= MOST_BOTTLES
   const letter = letters.find((l) => l.id === opened) ?? letters[0], gap = seen.gaps.find((g) => g.question === picked) ?? seen.gaps[0]
   const bubbles = seen.gaps.slice(0, MOST_BUBBLES), more = seen.gaps.slice(MOST_BUBBLES)
+  const fixed = gap && righted.find((c) => c.question === gap.question && c.status !== 'out_of_date'), can = !!gap && agent.stage === 'ready' && testable(gap.question)
   function pick(g: Gap) {
     setPicked(g.question)
     // On a phone the answer to a tap can be off the screen.
@@ -95,8 +97,10 @@ export function Visitors() {
                       <h3>{gap.question}</h3>
                       <p>Asked {times(gap.times)}, last on {day(gap.last_asked_at)}. {why(gap)}</p>
                       {gap.also.length > 0 && <p className={s.also}>Also as: {gap.also.map((q) => `“${q}”`).join(', ')}</p>}
-                      <p>If the answer is in your files, put it right here. If it isn’t, <ButtonLink kind="quiet" to={`/agents/${id}/files`}>add a file or page</ButtonLink>.</p>
-                      {agent.stage === 'ready' && <Correct key={gap.question} question={gap.question} label="Put this right" kind="main" />}
+                      {fixed ? <p>{fixed.status === 'waiting_for_retest' ? 'You’ve put this right. It counts once the agent has been tested again.' : 'You’ve put this right.'}</p> : (
+                        <p>{can ? 'If the answer is in your files, put it right here. If it isn’t, ' : 'If the answer isn’t in your files yet, '}<ButtonLink kind="quiet" to={`/agents/${id}/files`}>add a file or page</ButtonLink>.</p>
+                      )}
+                      {can && !fixed && <Correct key={gap.question} question={gap.question} label="Put this right" kind="main" />}
                     </Sheet>
                   </div>
                 </div>
@@ -108,7 +112,7 @@ export function Visitors() {
                 )}
               </>
             )}
-            <p className={s.small}>You see single questions, never who asked or the rest of the conversation. Visitors are told that you do.</p>
+            <p className={s.small}>You see single questions, never who asked or the rest of the conversation. Visitors of your link are told that you do. If you let people ask through a program or AI app, tell them yourself.</p>
           </section>
         )}
       </div>

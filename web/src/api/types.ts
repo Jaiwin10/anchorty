@@ -146,12 +146,14 @@ export type BuildEvent = { id: number } & (
   | { type: 'repair'; score: number; previous_score: number; kept: boolean }
   | { type: 'attack'; kind: string; question: string; held: boolean }
   | ({ type: 'scan' } & Scan)
-  | { type: 'pages_changed'; changed: string[]; gone: string[] }
+  | ({ type: 'pages_changed' } & PageNews)
   | { type: 'trial'; trial_id: number; model: string; status: TrialStatus; done: number; total: number }
   | { type: 'done'; score: number; readiness: Verdict; complete: boolean }
 )
 
-/** A scanned file being read, page by page. */
+/** File names of web pages: new text, vanished, or not to be read for days. */
+export interface PageNews { changed: string[]; gone: string[]; unreadable?: string[] }
+/** Scanned pages being read, counted over all files. `file` is the one it has got to. */
 export interface Scan { file: string; done: number; total: number }
 export type TrialStatus = 'waiting' | 'running' | 'done' | 'stopped' | 'failed'
 

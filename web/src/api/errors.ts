@@ -6,6 +6,8 @@ const WORDS: Record<string, string> = {
   too_fast: 'That was a lot at once. Wait a minute and try again.',
   key_needed: 'Add an AI key first.',
   nothing_changed: 'Nothing has changed since the last test.',
+  key_missing: 'Your AI key is gone. Add one on your account page.',
+  link_off: 'This agent’s link is switched off.',
   key_refused: 'The provider didn’t accept this key. Check that you copied all of it and that it’s still active.',
   provider_unavailable: 'The AI provider isn’t answering right now. Try again in a minute.',
   sign_in_needed: 'Sign in to use a free build, or add your own key.',

@@ -72,6 +72,7 @@ function Settings({ id, share, notReady, onShare, onLost }: { id: string; share:
   const most = whole(limit, MOST_A_DAY), wanted = sites.split(/[\s,]+/).filter(Boolean)
 
   async function change(at: string, to: Partial<ShareChange>) {
+    let worked = false
     setBusy((now) => [...now, at])
     setError(undefined)
     try {
@@ -84,6 +85,7 @@ function Settings({ id, share, notReady, onShare, onLost }: { id: string; share:
       queue.current = turn.catch(() => {})
       const saved = await turn
       onShare(saved)
+      worked = true
       if (to.embed_sites) setSites(saved.embed_sites.join('\n'))
       if (to.enabled !== undefined) {
         setAsking(false)
@@ -94,6 +96,7 @@ function Settings({ id, share, notReady, onShare, onLost }: { id: string; share:
       setError({ at, text: at === 'sites' && codeOf(e) === 'invalid_input' ? 'Write each one like https://shop.example, without anything after it.' : sentence(e) })
     }
     setBusy((now) => now.filter((x) => x !== at))
+    return worked
   }
   const wrong = (at: string) => error?.at === at && <Notice tone="warn">{error.text}</Notice>
   return (
@@ -130,7 +133,7 @@ function Settings({ id, share, notReady, onShare, onLost }: { id: string; share:
               {wrong('details')}
               <Switch label="Let people leave you a message" hint="For when it can’t help. You find them under Visitors." on={!!share.contact} busy={busy.includes('contact')} onChange={(on) => void change('contact', { contact: on })} />
               {wrong('contact')}
-              <Suggested id={id} chosen={share.suggested ?? []} busy={busy.includes('suggested')} onChange={(suggested) => void change('suggested', { suggested })} />
+              <Suggested id={id} chosen={share.suggested ?? []} busy={busy.includes('suggested')} onChange={(suggested) => change('suggested', { suggested })} />
               {wrong('suggested')}
             </Sheet>
             <Copy share={share} />

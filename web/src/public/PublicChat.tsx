@@ -23,9 +23,9 @@ import { LinkProblem, offered, tally, useProof } from './useProof'
 
 /** After these, the question may have arrived all the same. */
 const UNSURE = ['offline', 'server_unreachable', 'interrupted']
-type Said = (PublicReply & { /** How this visitor marked it. */ helpful?: boolean }) | { id: number; role: 'user'; text: string }
+type Said = (PublicReply & { /** How this visitor marked it. */ helpful?: boolean; /** The conversation it was given in. */ chat?: string }) | { id: number; role: 'user'; text: string }
 interface Unsent { text: string; /** See api/message.ts. */ key: string }
-interface Talk { chat?: string; messages: Said[] }
+interface Talk { chat?: string; /** The conversation this visitor has sent to the owner. */ passedOn?: string; messages: Said[] }
 
 /** The shared link. On another website it's this same page without anything that leads away. */
 export function PublicChat() {
@@ -38,17 +38,24 @@ export function PublicChat() {
   useEffect(() => { if (talk.messages.length || pending) end.current?.scrollIntoView?.({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }) }, [talk.messages.length, pending])
   useEffect(() => () => { run.current++ }, [slug])
 
+  const now = useRef(talk) // an answer can come after marks and messages it knows nothing of
+  now.current = talk
+  function change(to: (talk: Talk) => Talk) {
+    now.current = to(now.current)
+    setTalk(now.current)
+  }
+
   async function send(words: string, key = messageId()) {
-    const mine = ++run.current
+    const mine = ++run.current, chatId = now.current.chat
     setPending({ text: words, key })
     setUnsent({ text: words, key })
     try {
-      const r = await answered(() => api.askPublic(slug, words, talk.chat, key)).catch((e) => {
-        if (codeOf(e) !== 'not_found' || !talk.chat) throw e
+      const r = await answered(() => api.askPublic(slug, words, chatId, key)).catch((e) => {
+        if (codeOf(e) !== 'not_found' || !chatId) throw e
         return api.askPublic(slug, words, undefined, key) // conversations are deleted after a while; this one starts again
       })
       if (run.current !== mine) return
-      setTalk({ chat: r.chat_id, messages: [...talk.messages, { id: r.message.id - 0.5, role: 'user', text: words }, r.message] })
+      change((t) => ({ ...t, chat: r.chat_id === t.passedOn ? undefined : r.chat_id, messages: [...t.messages, { id: r.message.id - 0.5, role: 'user', text: words }, { ...r.message, chat: r.chat_id }] }))
       setPending(undefined)
       forget()
     } catch (e) {
@@ -69,9 +76,10 @@ export function PublicChat() {
   const { passed, total } = tally(p), name = p.name ?? 'This agent', waiting = !!pending && pending.error === undefined, empty = !talk.messages.length && !pending
   const ideas = offered(p)
   function mark(id: number, helpful: boolean) {
-    if (!talk.chat) return
-    setTalk({ ...talk, messages: talk.messages.map((m) => (m.id === id && m.role === 'assistant' ? { ...m, helpful } : m)) })
-    api.vote(slug, talk.chat, id, helpful).catch(() => {}) // a mark that got lost isn't worth interrupting anyone for
+    const m = now.current.messages.find((x) => x.id === id), given = (m?.role === 'assistant' && m.chat) || now.current.chat
+    if (!given) return
+    change((t) => ({ ...t, messages: t.messages.map((x) => (x.id === id && x.role === 'assistant' ? { ...x, helpful } : x)) }))
+    api.vote(slug, given, id, helpful).catch(() => {}) // a mark that got lost isn't worth interrupting anyone for
   }
   return (
     <Page water="deeper" title={`Chat with ${name}`} aside={<ButtonLink kind="quiet" to="/">What is Anchorty?</ButtonLink>} bare={embedded}>
@@ -107,8 +115,8 @@ export function PublicChat() {
         </div>
         {pending?.error !== undefined && <Notice tone="warn" action={<Button kind="quiet" onClick={() => void send(pending.text, pending.key)}>Send again</Button>}>{UNSURE.includes(codeOf(pending.error)) ? codeOf(pending.error) !== 'interrupted' && <b>It may not have gone through. </b> : <b>Not sent. </b>}{sentence(pending.error)}</Notice>}
         {empty && ideas.length > 0 && <div className={chat.start}><ul aria-label="Try asking">{ideas.map((q) => <li key={q}><button type="button" onClick={() => void send(q)}>{q}</button></li>)}</ul></div>}
-        {p.takes_messages && <LeaveMessage slug={slug} chatId={talk.chat} onWriting={setWriting} />}
-        <p className={s.small}>It answers from its owner’s files and can be wrong. Conversations are deleted after 30 days.{p.questions_seen_by_owner && ' Its owner can see questions it couldn’t answer or that weren’t helpful, but not who asked.'} <LegalLinks newTab /></p>
+        {p.takes_messages && <LeaveMessage slug={slug} chatId={talk.chat} onWriting={setWriting} onPassedOn={(chatId) => change((t) => ({ ...t, chat: undefined, passedOn: chatId }))} />}
+        <p className={s.small}>It answers from its owner’s files and can be wrong. Conversations are deleted after 30 days.{p.questions_seen_by_owner && ` Its owner can see questions it couldn’t answer or that weren’t helpful, but not who asked${talk.passedOn ? ', apart from the conversation you sent along' : ''}.`} <LegalLinks newTab /></p>
         <div ref={end} />
         {!writing && <AskBox ref={box} text={text} onText={setText} waiting={waiting} onAsk={(words) => { setText(''); void send(words) }} placeholder="Ask it a question" />}
       </div>

@@ -191,3 +191,35 @@ test('a web page that is gone, or can’t be read any more, says so on its sheet
   expect(screen.getByText('It couldn’t be read since December 21. The agent keeps the text it had.')).toBeVisible()
   expect(screen.queryByText('2,840 characters')).toBeNull()
 })
+
+test('two addresses that lead to the same page are one page', async () => {
+  const { api, u } = await describe_()
+  let n = 0
+  api.addPage = async () => ({ ...PAGE, name: `p${++n}.html`, url: 'https://www.shop.example/returns' })
+  const gone = vi.spyOn(api, 'removeFile').mockResolvedValue(undefined)
+  await u.type(screen.getByLabelText('In a sentence or two'), 'Helps customers with returns')
+  await u.type(address(), 'shop.example/returns{Enter}')
+  await screen.findByRole('link', { name: /shop\.example/ }, LATER)
+  await u.type(address(), 'shop.example/returns{Enter}')
+  expect(screen.getByText('This page is already here.')).toBeVisible()
+  await u.clear(address())
+  await u.type(address(), 'shop.example/r{Enter}')
+  expect(await screen.findByText('This page is already here.', {}, LATER)).toBeVisible()
+  expect(gone).toHaveBeenCalledWith(expect.any(String), 'p2.html')
+  expect(screen.getAllByRole('link', { name: /shop\.example/ })).toHaveLength(1)
+})
+
+test('capital letters matter after the site’s name', async () => {
+  const { api, u } = await describe_(), add = vi.spyOn(api, 'addPage')
+  await u.type(screen.getByLabelText('In a sentence or two'), 'Helps customers with returns')
+  await u.type(address(), 'shop.example/Sizes{Enter}')
+  await u.type(address(), 'SHOP.example/sizes{Enter}')
+  await waitFor(() => expect(add).toHaveBeenCalledTimes(2), LATER)
+})
+
+test('pages left unread by the last test say when they will be read', async () => {
+  const { api, show } = await anAgent()
+  api.files = async () => [{ name: 'big.pdf', size: 1, status: 'ok', characters: 900, kept: true, scanned_pages: 40 }]
+  show('files')
+  expect(await screen.findByText('40 scanned pages not read yet. The next test reads up to 60.')).toBeVisible()
+})

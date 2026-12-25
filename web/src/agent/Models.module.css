@@ -27,6 +27,8 @@
 .water { --start: 82px; --way: 214px; height: 484px; display: grid; justify-items: center; align-content: start; }
 .water i { width: 7px; height: calc(var(--start) + var(--hang) * var(--way) + var(--gap, 0px)); border-radius: 0 0 4px 4px; background: repeating-linear-gradient(-38deg, #e9d6a4 0 5px, #bda871 5px 7px); transition: height 1.7s var(--glide); }
 .water img { width: 132px; height: 128px; object-fit: contain; object-position: 50% 100%; margin-top: calc(-9px - var(--gap, 0px)); animation: hover 5.5s ease-in-out infinite alternate; transition: scale 0.4s var(--spring); }
+/* everyone starts at the surface */
+@starting-style { .water i { height: 40px; } }
 /* without a helmet it's lower, so its rope reaches further into the box */
 .water:has(.own) { --gap: 24px; }
 .divers li:nth-child(even) img { animation-duration: 6.8s; animation-delay: -2s; }

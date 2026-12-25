@@ -1,4 +1,4 @@
-import { ApiError, type Agent, type AgentCard, type Api, type BuildEvent, type Changes, type ChatMessage, type ChatSummary, type Conflict, type Correction, type Follower, type Me, type NewCorrection, type PayWith, type ProgramKey, type Proof, type Provider, type PublicReply, type Question, type Reply, type Results, type Review, type ReviewChange, type Ruling, type Share, type ShareChange, type SourceFile, type Version } from '../types'
+import { ApiError, type Agent, type AgentCard, type Api, type BuildEvent, type Changes, type ChatMessage, type ChatSummary, type Conflict, type Correction, type Follower, type Insights, type Letter, type Me, type NewCorrection, type PageCheck, type PayWith, type ProgramKey, type Proof, type Provider, type PublicReply, type Question, type Reply, type Results, type Review, type ReviewChange, type Ruling, type Share, type ShareChange, type SourceFile, type Trial, type Trials, type Version, type Watch } from '../types'
 
 const BASE = '/api/v1'
 const RETRY_MS = 3000
@@ -46,6 +46,9 @@ export class HttpApi implements Api {
     form.append('file', file)
     return call<SourceFile>('POST', `/agents/${enc(id)}/files${replaces ? `?replaces=${enc(replaces)}` : ''}`, form)
   }
+  addPage = (id: string, url: string) => call<SourceFile>('POST', `/agents/${enc(id)}/pages`, { url })
+  watch = (id: string, mode: Watch) => call<Agent>('PUT', `/agents/${enc(id)}/watch`, { mode })
+  checkPages = (id: string) => call<PageCheck>('POST', `/agents/${enc(id)}/pages/check`)
   files = (id: string) => call<SourceFile[]>('GET', `/agents/${enc(id)}/files`)
   removeFile = (id: string, name: string) => call<void>('DELETE', `/agents/${enc(id)}/files/${enc(name)}`)
   start = (id: string) => call<Agent>('POST', `/agents/${enc(id)}/start`)
@@ -73,6 +76,16 @@ export class HttpApi implements Api {
   programKeys = (id: string) => call<ProgramKey[]>('GET', `/agents/${enc(id)}/api-keys`)
   addProgramKey = (id: string, name: string, dailyMessages: number) => call<ProgramKey & { key: string }>('POST', `/agents/${enc(id)}/api-keys`, { name, daily_messages: dailyMessages })
   removeProgramKey = (id: string, keyId: string) => call<void>('DELETE', `/agents/${enc(id)}/api-keys/${enc(keyId)}`)
+  vote = (slug: string, chatId: string, messageId: number, helpful: boolean) => call<void>('POST', `/public/${enc(slug)}/feedback`, { chat_id: chatId, message_id: messageId, helpful })
+  leaveMessage = async (slug: string, letter: { contact: string; note: string; chat_id?: string }) => { await call('POST', `/public/${enc(slug)}/contact`, letter) }
+  insights = (id: string) => call<Insights>('GET', `/agents/${enc(id)}/insights`)
+  inbox = (id: string) => call<Letter[]>('GET', `/agents/${enc(id)}/inbox`)
+  removeLetter = (id: string, letterId: number) => call<void>('DELETE', `/agents/${enc(id)}/inbox/${letterId}`)
+  suggestions = (id: string) => call<string[]>('GET', `/agents/${enc(id)}/suggestions`)
+  models = (provider: Provider) => call<string[]>('GET', `/keys/${provider}/models`)
+  trials = (id: string) => call<Trials>('GET', `/agents/${enc(id)}/trials`)
+  startTrial = (id: string, model: string) => call<Trial>('POST', `/agents/${enc(id)}/trials`, { model })
+  switchModel = (id: string, model: string) => call<Agent>('PUT', `/agents/${enc(id)}/model`, { model })
   proof = (slug: string) => call<Proof>('GET', `/public/${enc(slug)}`)
   askPublic = (slug: string, text: string, chatId?: string, messageId?: string) => call<{ chat_id: string; message: PublicReply }>('POST', `/public/${enc(slug)}/chat`, { text, chat_id: chatId, client_id: messageId })
   conflicts = (id: string) => call<Conflict[]>('GET', `/agents/${enc(id)}/conflicts`)

@@ -5,7 +5,7 @@ export type Verdict = 'untested' | 'testing' | 'ready' | 'ready_with_caveats' | 
 export type Provider = 'groq' | 'gemini' | 'openai' | 'openrouter'
 export type PayWith = Provider | 'free'
 
-export interface Reason { code: string; provider?: Provider; retry_at?: string | number | null }
+export interface Reason { code: string; provider?: Provider; retry_at?: string | number | null; version?: number }
 export interface Quote { source: string; quote: string }
 
 export interface Me {
@@ -25,7 +25,16 @@ export interface SourceFile {
   status: 'ok' | 'empty' | 'error' | 'unsupported'
   characters: number
   kept: boolean
+  /** Where a web page came from. */
+  url?: string | null
+  /** Pages that are only pictures. They're read when the agent is built or tested. */
+  scanned_pages?: number
+  warnings?: string[]
 }
+/** What to do about web pages that change. */
+export type Watch = 'off' | 'notify' | 'retest'
+/** File names. */
+export interface PageCheck { changed: string[]; gone: string[]; failed: string[] }
 
 export interface Question { id: string; question: string; why: string; default: string }
 
@@ -62,6 +71,9 @@ export interface Agent {
   /** The owner changed something the current version wasn't tested with. */
   needs_retest?: boolean
   example?: boolean
+  watch?: Watch
+  /** The AI model the owner chose, if any. */
+  model?: string | null
   provider: Provider | null
   pays: 'own' | 'pool' | null
   unattended: boolean
@@ -73,7 +85,7 @@ export interface Agent {
 /** An agent as lists show it. */
 export type AgentCard = Omit<Agent, 'progress' | 'can_chat' | 'waiting_behind'>
 
-export interface ShareChange { enabled: boolean; show_details: boolean; daily_messages: number; embed: boolean; /** Websites that may show it. Empty: any. */ embed_sites: string[]; /** Visitors may leave a message, and questions offered to them. Not on the share page yet. */ contact?: boolean; suggested?: string[] }
+export interface ShareChange { enabled: boolean; show_details: boolean; daily_messages: number; embed: boolean; /** Websites that may show it. Empty: any. */ embed_sites: string[]; /** Visitors may leave a message, and questions offered to them. */ contact?: boolean; suggested?: string[] }
 export interface Share extends ShareChange { slug: string | null; url: string | null; proof_url: string | null; embed_code: string | null }
 /** Lets another program ask the agent. The key itself is only known once, when it's made. */
 export interface ProgramKey { id: string; name: string; last4: string; daily_messages: number; created_at: number; last_used_at: number | null }
@@ -93,9 +105,31 @@ export interface Proof {
   independent_judge: boolean
   /** The owner gets to see single questions it couldn't answer, never who asked. */
   questions_seen_by_owner?: boolean
+  suggested?: string[]
+  /** Visitors may leave the owner a message. */
+  takes_messages?: boolean
   details: { questions: TestedQuestion[]; attacks: Attack[]; files: string[] } | null
 }
 export interface PublicReply { id: number; role: 'assistant'; text: string; declined: boolean; citations: { source: string | null; quote: string }[] }
+
+/** Questions that mean the same and weren't answered, or not well. */
+export interface Gap { question: string; times: number; last_asked_at: number; reasons: ('declined' | 'not_helpful')[]; also: string[] }
+export interface Insights { days: number; questions: number; conversations: number; answered: number; helpful: number; not_helpful: number; gaps: Gap[]; /** False if there were more than the server counts. */ complete: boolean }
+/** Something a visitor left for the owner. The conversation is there only if they sent it along. */
+export interface Letter { id: number; contact: string; note: string; created_at: number; conversation: { role: 'user' | 'assistant'; text: string }[] }
+
+export interface TrialResult { score: number; pass_rate: number; by_type: Results['by_type']; tokens_per_answer: number; seconds_per_answer: number | null }
+export interface Trial {
+  id: number
+  release: number
+  model: string
+  status: TrialStatus
+  created_at: number
+  result: (TrialResult & { tokens_used: number; better: string[]; worse: string[] }) | { code: string } | null
+  /** Asked the same questions as the version in use, so the two can be compared. */
+  current_version?: boolean
+}
+export interface Trials { current: (TrialResult & { model: string | null }) | null; trials: Trial[] }
 
 export type BuildEvent = { id: number } & (
   | { type: 'status'; stage: Stage; reason?: Reason | null }
@@ -106,8 +140,15 @@ export type BuildEvent = { id: number } & (
   | { type: 'score'; score: number; pass_rate: number }
   | { type: 'repair'; score: number; previous_score: number; kept: boolean }
   | { type: 'attack'; kind: string; question: string; held: boolean }
+  | ({ type: 'scan' } & Scan)
+  | { type: 'pages_changed'; changed: string[]; gone: string[] }
+  | { type: 'trial'; trial_id: number; model: string; status: TrialStatus; done: number; total: number }
   | { type: 'done'; score: number; readiness: Verdict; complete: boolean }
 )
+
+/** A scanned file being read, page by page. */
+export interface Scan { file: string; done: number; total: number }
+export type TrialStatus = 'waiting' | 'running' | 'done' | 'stopped' | 'failed'
 
 export interface Conflict {
   key: string
@@ -208,6 +249,11 @@ export interface Api {
   payWith(id: string, provider: Provider): Promise<Agent>
   /** `replaces` swaps a file, unless the new one can't be read. */
   addFile(id: string, file: File, replaces?: string): Promise<SourceFile>
+  /** A public web page as a file. */
+  addPage(id: string, url: string): Promise<SourceFile>
+  watch(id: string, mode: Watch): Promise<Agent>
+  /** Looks at the web pages now. */
+  checkPages(id: string): Promise<PageCheck>
   files(id: string): Promise<SourceFile[]>
   removeFile(id: string, name: string): Promise<void>
   start(id: string): Promise<Agent>
@@ -242,6 +288,19 @@ export interface Api {
   removeProgramKey(id: string, keyId: string): Promise<void>
   proof(slug: string): Promise<Proof>
   askPublic(slug: string, text: string, chatId?: string, messageId?: string): Promise<{ chat_id: string; message: PublicReply }>
+  vote(slug: string, chatId: string, messageId: number, helpful: boolean): Promise<void>
+  leaveMessage(slug: string, letter: { contact: string; note: string; chat_id?: string }): Promise<void>
+  insights(id: string): Promise<Insights>
+  inbox(id: string): Promise<Letter[]>
+  removeLetter(id: string, letterId: number): Promise<void>
+  /** Questions it answers well, to offer to visitors. */
+  suggestions(id: string): Promise<string[]>
+  /** What a saved key can use. */
+  models(provider: Provider): Promise<string[]>
+  trials(id: string): Promise<Trials>
+  startTrial(id: string, model: string): Promise<Trial>
+  /** From the next test on. */
+  switchModel(id: string, model: string): Promise<Agent>
   /** Sends every event after `after`, in order, until the returned function is called. */
   follow(id: string, after: number, on: Follower): () => void
 }

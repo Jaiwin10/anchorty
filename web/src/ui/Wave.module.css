@@ -1,0 +1,8 @@
+/* The pictures repeat every --tile, so moving by exactly one of them never shows a jump. */
+.wave { --tile: 980px; position: absolute; left: 0; right: 0; height: calc(var(--tile) * 0.1875); overflow: hidden; pointer-events: none; }
+.wave i { position: absolute; inset: 0 auto 0 0; width: calc(100% + var(--tile)); background: 0 0 / var(--tile) auto repeat-x; animation: drift var(--time) linear infinite; }
+.far i { --time: 95s; background-image: url(/art/wave-far.webp); animation-direction: reverse; }
+.mid i { --time: 64s; background-image: url(/art/wave-mid.webp); }
+.near i { --time: 46s; background-image: url(/art/wave-near.webp); animation-direction: reverse; }
+@keyframes drift { to { transform: translateX(calc(var(--tile) * -1)); } }
+@media (max-width: 700px) { .wave { --tile: 720px; } }

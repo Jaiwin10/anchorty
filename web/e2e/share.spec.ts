@@ -1,13 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { fine } from './fine'
 
 test.use({ reducedMotion: 'reduce' } as object)
 const pdf = (name: string) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('x') })
-async function fine(page: Page, name: string) {
-  const { violations } = await new AxeBuilder({ page: page as never }).analyze()
-  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${name} ${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} scrolls sideways`).toBeLessThanOrEqual(0)
-}
 
 for (const [size, viewport] of Object.entries({ computer: { width: 1100, height: 700 }, phone: { width: 360, height: 740 } }))
   test(`signing in, helpers and sharing, on a ${size}`, async ({ page }) => {

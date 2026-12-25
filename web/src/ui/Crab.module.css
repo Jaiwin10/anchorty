@@ -1,0 +1,7 @@
+.edge { container-type: inline-size; position: absolute; left: 14px; right: 14px; top: -47px; height: 55px; pointer-events: none; }
+.edge span { position: absolute; right: 0; top: 0; width: 92px; }
+.edge img { display: block; width: 92px; height: 55px; transform-origin: 50% 90%; transition: transform 0.4s var(--spring); }
+.edge[data-busy] span { animation: walk 3.4s ease-in-out infinite; }
+.edge[data-busy] img { animation: scuttle 0.17s ease-in-out infinite alternate; }
+@keyframes walk { 0%, 8% { transform: translateX(0); } 46%, 54% { transform: translateX(calc(92px - 100cqw)); } 92%, 100% { transform: translateX(0); } }
+@keyframes scuttle { from { transform: rotate(-5deg) translateY(0); } to { transform: rotate(5deg) translateY(-3px); } }

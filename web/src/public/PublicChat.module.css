@@ -5,3 +5,41 @@
 .tested { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin-top: 4px; }
 .small { font-size: 14px; color: var(--mist); }
 @media (max-width: 480px) { .who { align-items: start; } .who img { width: 64px; } }
+.votes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 15px; }
+.votes button { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 6px 16px 6px 11px; border-radius: 14px; font-size: 15px; font-weight: 600; box-shadow: inset 0 0 0 2px rgb(16 31 92 / 0.4); transition: background 0.2s, color 0.2s; }
+.votes button:hover { box-shadow: inset 0 0 0 2px var(--navy); }
+.votes button:hover img { transform: translateX(3px) rotate(-6deg); }
+.votes img { transition: transform 0.35s var(--spring); }
+.votes button[aria-pressed='true'] { background: var(--navy); color: var(--cream); box-shadow: none; }
+/* a happy fish does a lap, an unhappy one turns over */
+.votes button[aria-pressed='true']:first-child img { animation: lap 0.7s var(--glide); }
+.votes button[aria-pressed='true']:last-child img { animation: over 0.6s var(--glide); }
+@keyframes lap { 0% { transform: translateX(-10px); } 45% { transform: translate(9px, -7px) rotate(-20deg); } 100% { transform: none; } }
+@keyframes over { from { transform: rotate(-180deg); } to { transform: none; } }
+
+/* ---------- a letter for the owner */
+.offer { display: flex; align-items: center; gap: 6px; width: fit-content; }
+.offer img { width: 38px; height: auto; transform-origin: 50% 80%; animation: bob 4.5s ease-in-out infinite alternate; }
+.letter { margin-inline: 0; }
+.letter h2 { font-size: 27px; padding-right: 74px; }
+.letter form { display: grid; gap: 16px; margin-top: 14px; }
+.letter textarea { min-height: 96px; font-size: 17px; padding: 12px 18px; border-radius: 14px; }
+.letter h2:focus, .sent p:focus { outline: none; box-shadow: none; }
+.beside { position: absolute; z-index: 2; right: clamp(10px, 4vw, 34px); top: -46px; width: 78px; height: auto; rotate: 14deg; pointer-events: none; }
+.along { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.along input { width: 20px; height: 20px; accent-color: var(--blue); }
+.kept { font-size: 14px; color: var(--soft); }
+.row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+/* and off it goes */
+.sent { position: relative; isolation: isolate; height: 240px; border-radius: 24px; overflow: clip; container-type: inline-size; color: var(--navy); animation: open 0.5s var(--glide); }
+.sent > img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.sent p { position: relative; z-index: 3; padding: 20px 24px; font-size: 18px; font-weight: 600; max-width: 24em; }
+.adrift { position: absolute; left: 0; bottom: 38px; width: 62px; animation: away 9s cubic-bezier(0.3, 0.1, 0.5, 1) forwards; }
+.adrift img { width: 62px; height: auto; transform-origin: 50% 80%; animation: bob 2.6s ease-in-out infinite alternate; }
+.far { bottom: -36px; }
+.mid { bottom: -92px; }
+@keyframes bob { from { transform: rotate(-7deg) translateY(3px); } to { transform: rotate(9deg) translateY(-4px); } }
+@keyframes away { from { transform: translateX(26px); } to { transform: translateX(calc(100cqw - 104px)); } }
+@keyframes open { from { clip-path: inset(0 0 100% 0 round 24px); } to { clip-path: inset(0 0 0 0 round 24px); } }
+@media (max-width: 480px) { .sent { height: 270px; } .sent p { padding: 18px 20px; font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .adrift { left: auto; right: 44px; } }

@@ -1,7 +1,7 @@
-import { ApiError, type Agent, type AgentCard, type Api, type Asked, type BuildEvent, type Changes, type ChatMessage, type Conflict, type Correction, type Follower, type Me, type NewCorrection, type PayWith, type ProgramKey, type Proof, type Provider, type PublicReply, type Question, type Reason, type Reply, type Results, type Review, type ReviewChange, type Ruling, type Share, type ShareChange, type SourceFile, type Stage, type Verdict, type Version } from '../types'
+import { ApiError, type Agent, type AgentCard, type Api, type Asked, type BuildEvent, type Changes, type ChatMessage, type Conflict, type Correction, type Follower, type Insights, type Letter, type Me, type NewCorrection, type PageCheck, type PayWith, type ProgramKey, type Proof, type Provider, type PublicReply, type Question, type Reason, type Reply, type Results, type Review, type ReviewChange, type Ruling, type Share, type ShareChange, type SourceFile, type Stage, type Trial, type Trials, type Verdict, type Version, type Watch } from '../types'
 
-/** What happens in the build. All but `procurement` use the HR demo. */
-export const SCENARIOS = ['hr', 'procurement', 'nokey', 'queued', 'paused', 'budget', 'failed', 'offline'] as const
+/** What happens in the build. All but `procurement` use the HR demo. `showcase` starts with agents that are finished, shared and have had visitors. */
+export const SCENARIOS = ['hr', 'showcase', 'procurement', 'nokey', 'queued', 'paused', 'budget', 'failed', 'offline'] as const
 export type Scenario = (typeof SCENARIOS)[number]
 
 interface Recording {
@@ -15,7 +15,7 @@ interface Recording {
 }
 type Draft = BuildEvent extends infer E ? (E extends BuildEvent ? Omit<E, 'id'> : never) : never
 interface Entry { at: number; event: Draft }
-interface Saved {
+export interface Saved {
   id: string
   brief: string
   unattended: boolean
@@ -32,15 +32,22 @@ interface Saved {
   filesChangedAt: number
   share?: Share
   programKeys?: ProgramKey[]
+  watch?: Watch
+  model?: string
+  letters?: Letter[]
+  asked?: { id: number; question: string; answer: string; declined: boolean; helpful?: boolean; at: number }[]
+  trials?: { id: number; model: string; release: number; created_at: number }[]
   /** Messages by the id their sender gave them. */
   sent?: Record<string, { chat_id: string; message: Reply }>
   /** The version chosen by going back, valid until another build finishes. */
   picked?: { finished: number; version: number }
 }
+/** How other models would do, as nobody has asked them: failures mended, answers broken, tokens and seconds an answer. */
+const MADE_UP: Record<string, [number, number, number, number]> = { 'openai/gpt-oss-20b': [1, 4, 640, 0.9], 'qwen/qwen3-32b': [4, 0, 870, 1.4], 'moonshotai/kimi-k2': [3, 1, 990, 3.1] }
 const EDITABLE: Stage[] = ['collecting', 'ready', 'stopped', 'failed']
 const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
-const LIMITS = { file_bytes: 25 * 2 ** 20, files: 20, agent_bytes: 100 * 2 ** 20, guest_hours: 24, file_types: ['csv', 'docx', 'md', 'pdf', 'pptx', 'txt', 'xlsx'] }
+const LIMITS = { file_bytes: 25 * 2 ** 20, files: 20, agent_bytes: 100 * 2 ** 20, guest_hours: 24, file_types: ['csv', 'docx', 'html', 'jpg', 'md', 'pdf', 'png', 'pptx', 'txt', 'webp', 'xlsx'] }
 const status = (stage: Stage, reason: Reason | null = null): Draft => ({ type: 'status', stage, reason })
 
 /** A stand-in for the server that replays a recorded build. Development and tests only. */
@@ -51,7 +58,22 @@ export class DemoApi implements Api {
 
   static async load(scenario: Scenario, speed = 1): Promise<DemoApi> {
     const recording = scenario === 'procurement' ? await import('./procurement.json') : await import('./hr.json')
-    return new DemoApi(scenario, recording.default as unknown as Recording, speed)
+    const api = new DemoApi(scenario, recording.default as unknown as Recording, speed)
+    if (scenario === 'showcase' && !Object.keys(sessionStorage).some((k) => k.startsWith('demo:'))) (await import('./showcase')).fill(api)
+    return api
+  }
+
+  /** Puts an agent there with a past: its builds are over, `ago` days back. Returns nothing the server wouldn't have. */
+  seed(id: string, name: string, ago: number, versions: number, more: Partial<Saved> = {}) {
+    const start = Date.now() - ago * 86_400_000, log: Entry[] = []
+    let at = start
+    for (let v = 1; v <= versions; v++) {
+      const steps = v === 1 ? this.script('hr') : this.retest(v)
+      log.push(...steps.map(({ after, event }) => ({ at: at + after * 1000, event })))
+      at += steps.at(-1)!.after * 1000 + 3_600_000
+    }
+    if (!versions) log.push({ at: start, event: status('review') })
+    this.write({ id, brief: name, unattended: false, provider: 'groq', files: this.data.files, review: { ...structuredClone(this.data.review), name }, log, rest: [], chats: [], rulings: {}, corrections: [], filesChangedAt: 0, ...more })
   }
 
   // ---------------------------------------------------------------- storage
@@ -180,7 +202,7 @@ export class DemoApi implements Api {
     return {
       id, name: ['collecting', 'reading', 'questions'].includes(stage) ? null : s.review.name, brief: s.brief, stage: waiting ? 'building' : stage, reason,
       verdict: version ? this.recorded(version).verdict! : stage === 'building' || stage === 'paused' ? 'testing' : stage === 'failed' || stage === 'stopped' ? 'not_built' : 'untested',
-      score: version ? this.recorded(version).score : null, version, needs_retest: stage === 'ready' && this.lastChange(s) > (this.finishes(s).at(-1) ?? 0), provider: s.provider, pays: 'own', unattended: s.unattended, can_chat: progress.draft_ready,
+      score: version ? this.recorded(version).score : null, version, needs_retest: stage === 'ready' && this.lastChange(s) > (this.finishes(s).at(-1) ?? 0), provider: s.provider, watch: s.watch ?? 'off', model: s.model ?? null, pays: 'own', unattended: s.unattended, can_chat: progress.draft_ready,
       waiting_behind: waiting && s.log.some((e) => e.at > Date.now()) ? 2 : null, progress,
     }
   }
@@ -203,9 +225,31 @@ export class DemoApi implements Api {
     if (s.files.filter((f) => f.name !== replaces).length >= LIMITS.files) throw new ApiError('too_many_files')
     const state = !LIMITS.file_types.includes(ext) ? 'unsupported' : /scan/i.test(file.name) ? 'empty' : 'ok'
     const known = this.data.files.find((f) => f.name === file.name)
-    const found: SourceFile = known ?? { name: file.name, size: file.size, status: state, characters: state === 'ok' ? Math.max(1, file.size) : 0, kept: state === 'ok' }
+    const picture = /\.(png|jpe?g|webp)$/i.test(file.name)
+    const found: SourceFile = known ?? { name: file.name, size: file.size, status: state, characters: state === 'ok' && !picture ? Math.max(1, file.size) : 0, kept: state === 'ok', scanned_pages: picture ? 1 : 0 }
     if (found.kept) this.write({ ...s, files: [...s.files.filter((f) => f.name !== replaces), found], filesChangedAt: Date.now() })
     return found
+  }
+  addPage = async (id: string, typed: string): Promise<SourceFile> => {
+    const s = this.expect(id, ...EDITABLE)
+    let url: URL
+    try {
+      url = new URL(/^https?:\/\//.test(typed) ? typed : `https://${typed}`)
+    } catch {
+      throw new ApiError('bad_address')
+    }
+    if (!url.hostname.includes('.')) throw new ApiError('bad_address')
+    const name = `${(url.hostname + url.pathname).replace(/[^a-z0-9.]+/gi, '-').replace(/-$/, '')}.html`, found: SourceFile = { name, size: 5200, status: 'ok', characters: 2840, kept: true, url: url.href }
+    this.write({ ...s, files: [...s.files, found], filesChangedAt: Date.now() })
+    return found
+  }
+  watch = async (id: string, watch: Watch) => {
+    this.write({ ...this.read(id), watch })
+    return this.agent(id)
+  }
+  checkPages = async (id: string): Promise<PageCheck> => {
+    this.expect(id, ...EDITABLE)
+    return { changed: [], gone: [], failed: [] }
   }
   files = async (id: string) => this.read(id).files
   removeFile = async (id: string, name: string) => {
@@ -217,10 +261,13 @@ export class DemoApi implements Api {
   start = async (id: string) => {
     const s = this.expect(id, 'collecting')
     if (!s.files.length) throw new ApiError('no_files')
-    const reading = [{ after: 0, event: status('reading') }, { after: 0, event: { type: 'phase', phase: 'reading' } as Draft }]
-    if (s.unattended) this.runBuild(s, [...reading, { after: 2.5, event: { type: 'phase', phase: 'checking' } }, { after: 5, event: { type: 'phase', phase: 'drafting' } }])
-    else if (this.data.questions.length) this.schedule(s, [...reading, { after: 2.5, event: status('questions') }])
-    else this.schedule(s, [...reading, { after: 2.5, event: status('checking') }, { after: 4.5, event: status('review') }])
+    const reading: { after: number; event: Draft }[] = [{ after: 0, event: status('reading') }, { after: 0, event: { type: 'phase', phase: 'reading' } }]
+    // photos are read one by one, and everything else waits for them
+    const photos = s.files.filter((f) => f.scanned_pages), slow = photos.length * 1.6
+    photos.forEach((f, i) => reading.push({ after: 0.2 + i * 1.6, event: { type: 'scan', file: f.name, done: 1, total: 1 } }))
+    if (s.unattended) this.runBuild(s, [...reading, { after: slow + 2.5, event: { type: 'phase', phase: 'checking' } }, { after: slow + 5, event: { type: 'phase', phase: 'drafting' } }])
+    else if (this.data.questions.length) this.schedule(s, [...reading, { after: slow + 2.5, event: status('questions') }])
+    else this.schedule(s, [...reading, { after: slow + 2.5, event: status('checking') }, { after: slow + 4.5, event: status('review') }])
     return this.agent(id)
   }
   questions = async (id: string) => {
@@ -264,6 +311,11 @@ export class DemoApi implements Api {
     return this.agent(id)
   }
   stop = async (id: string) => {
+    const running = (await this.trials(id)).trials.find((t) => t.status === 'waiting' || t.status === 'running')
+    if (running) {
+      this.schedule(this.read(id), [{ after: 0, event: { type: 'trial', trial_id: running.id, model: running.model, status: 'stopped', done: 0, total: 0 } }])
+      return this.agent(id)
+    }
     this.schedule(this.expect(id, 'building', 'paused'), [{ after: 0, event: status('stopped', { code: 'stopped_by_user' }) }])
     return this.agent(id)
   }
@@ -311,7 +363,7 @@ export class DemoApi implements Api {
     return out
   }
   // ------------------------------------------------------------------ sharing
-  share = async (id: string): Promise<Share> => this.read(id).share ?? { enabled: false, slug: null, url: null, proof_url: null, show_details: false, daily_messages: 100, embed: false, embed_sites: [], embed_code: null }
+  share = async (id: string): Promise<Share> => this.read(id).share ?? { enabled: false, slug: null, url: null, proof_url: null, show_details: false, daily_messages: 100, embed: false, embed_sites: [], embed_code: null, contact: false, suggested: [] }
   private async mayPublish(id: string) {
     if (!this.currentVersion(this.read(id))) throw new ApiError('not_tested_yet')
     if ((await this.me()).user?.kind !== 'google') throw new ApiError('sign_in_needed')
@@ -349,13 +401,78 @@ export class DemoApi implements Api {
     return {
       slug, name: s.review.name, purpose: s.review.purpose, verdict: r.verdict!, score: r.score, by_type: r.by_type, attacks: { total: r.attacks.length, held: r.attacks.filter((a) => a.held).length },
       weak_spots: { failed_by_type: failed, attacks_that_worked: [...new Set(r.attacks.filter((a) => !a.held).map((a) => a.kind))], blocking: r.blocking, caveats: r.caveats },
-      tested_at: r.tested_at, models: r.models, independent_judge: r.independent_judge, details: s.share!.show_details ? { questions: r.questions, attacks: r.attacks, files: s.files.map((f) => f.name) } : null,
+      tested_at: r.tested_at, models: r.models, independent_judge: r.independent_judge, questions_seen_by_owner: true, suggested: s.share!.suggested ?? [], takes_messages: !!s.share!.contact, details: s.share!.show_details ? { questions: r.questions, attacks: r.attacks, files: s.files.map((f) => f.name) } : null,
     }
   }
   askPublic = async (slug: string, text: string, chatId?: string, messageId?: string) => {
     const s = this.shared(slug), names = s.share!.show_details, { message: m } = await this.say(s.id, text, undefined, messageId)
     const message: PublicReply = { id: Date.now(), role: 'assistant', text: m.text, declined: m.declined, citations: m.citations.map((c) => ({ source: names ? c.source : null, quote: c.quote })) }
+    const now = this.read(s.id)
+    this.write({ ...now, asked: [...(now.asked ?? []), { id: message.id, question: text, answer: m.text, declined: m.declined, at: Date.now() / 1000 }] })
     return { chat_id: chatId ?? 'public', message }
+  }
+  vote = async (slug: string, _chatId: string, messageId: number, helpful: boolean) => {
+    const s = this.shared(slug)
+    this.write({ ...s, asked: s.asked?.map((a) => (a.id === messageId ? { ...a, helpful } : a)) })
+  }
+  leaveMessage = async (slug: string, letter: { contact: string; note: string; chat_id?: string }) => {
+    const s = this.shared(slug), conversation: Letter['conversation'] = letter.chat_id ? (s.asked ?? []).flatMap((a) => [{ role: 'user' as const, text: a.question }, { role: 'assistant' as const, text: a.answer }]) : []
+    this.write({ ...s, letters: [{ id: Date.now(), contact: letter.contact, note: letter.note, created_at: Date.now() / 1000, conversation }, ...(s.letters ?? [])] })
+  }
+  insights = async (id: string): Promise<Insights> => {
+    const asked = this.read(id).asked ?? [], gaps = new Map<string, Insights['gaps'][number]>()
+    for (const a of asked.filter((x) => x.declined || x.helpful === false)) {
+      const same = gaps.get(plain(a.question)), reason = a.helpful === false ? 'not_helpful' : 'declined'
+      gaps.set(plain(a.question), { question: a.question, times: (same?.times ?? 0) + 1, last_asked_at: a.at, reasons: [...new Set([...(same?.reasons ?? []), reason] as const)], also: [] })
+    }
+    return { days: 30, questions: asked.length, conversations: asked.length ? 1 : 0, answered: asked.filter((a) => !a.declined).length, helpful: asked.filter((a) => a.helpful).length, not_helpful: asked.filter((a) => a.helpful === false).length, gaps: [...gaps.values()].sort((a, b) => b.times - a.times), complete: true }
+  }
+  inbox = async (id: string) => this.read(id).letters ?? []
+  removeLetter = async (id: string, letterId: number) => {
+    const s = this.read(id)
+    this.write({ ...s, letters: s.letters?.filter((l) => l.id !== letterId) })
+  }
+  suggestions = async (id: string) => (await this.results(id)).questions.filter((q) => q.passed && q.type === 'answers').map((q) => q.question).sort((a, b) => a.length - b.length).slice(0, 6)
+
+  // ------------------------------------------------------------- other models
+  models = async (_provider: Provider) => ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3-32b', 'moonshotai/kimi-k2']
+  trials = async (id: string): Promise<Trials> => {
+    const s = this.read(id), n = this.currentVersion(s)
+    if (!n) return { current: null, trials: [] }
+    const now = this.recorded(n), news = this.happened(s)
+    return {
+      current: { model: 'openai/gpt-oss-120b', score: now.score, pass_rate: now.pass_rate, by_type: now.by_type, tokens_per_answer: 1130, seconds_per_answer: 2.3 },
+      trials: (s.trials ?? []).map((t): Trial => {
+        const last = news.filter((e) => e.type === 'trial' && e.trial_id === t.id).at(-1), status = last?.type === 'trial' ? last.status : 'waiting'
+        if (status !== 'done') return { ...t, status, current_version: t.release === n, result: null }
+        const [mended, broken, tokens, seconds] = MADE_UP[t.model] ?? [2, 1, 820, 1.6]
+        const better = now.questions.filter((q) => !q.passed).slice(0, mended), worse = now.questions.filter((q) => q.passed).slice(-broken || Infinity), by_type: Results['by_type'] = {}
+        for (const q of now.questions) {
+          const kind = (by_type[q.type] ??= { total: 0, passed: 0 })
+          kind.total++
+          kind.passed += Number(better.includes(q) || (q.passed && !worse.includes(q)))
+        }
+        const share = (now.questions.filter((q) => q.passed).length + better.length - worse.length) / now.questions.length
+        return { ...t, status, current_version: t.release === n, result: { score: share, pass_rate: share, by_type, tokens_per_answer: tokens, seconds_per_answer: seconds, tokens_used: tokens * now.questions.length, better: better.map((q) => q.question), worse: worse.map((q) => q.question) } }
+      }).reverse(),
+    }
+  }
+  seedTrial(id: string, model: string, at: number) {
+    const s = this.read(id), trial = { id: (s.trials?.length ?? 0) + 1, model, release: 1, created_at: at }, total = this.recorded(1).questions.length
+    this.write({ ...s, trials: [...(s.trials ?? []), trial], log: [...s.log, { at: at * 1000, event: { type: 'trial', trial_id: trial.id, model, status: 'done', done: total, total } } satisfies Entry].sort((a, b) => a.at - b.at) })
+  }
+  startTrial = async (id: string, model: string) => {
+    const s = this.expect(id, 'ready'), release = this.currentVersion(s)
+    if (!release) throw new ApiError('wrong_stage')
+    const trial = { id: (s.trials?.length ?? 0) + 1, model, release, created_at: Date.now() / 1000 }, total = this.recorded(release).questions.length
+    s.trials = [...(s.trials ?? []), trial]
+    const news = (status: Trial['status'], done: number): Draft => ({ type: 'trial', trial_id: trial.id, model, status, done, total })
+    this.schedule(s, [...Array.from({ length: total }, (_, i) => ({ after: 1.5 + i * 0.6, event: news('running', i + 1) })), { after: 2.5 + total * 0.6, event: news('done', total) }])
+    return (await this.trials(id)).trials[0]!
+  }
+  switchModel = async (id: string, model: string) => {
+    this.write({ ...this.expect(id, ...EDITABLE), model, filesChangedAt: Date.now() })
+    return this.agent(id)
   }
 
   conflicts = async (id: string): Promise<Conflict[]> => {

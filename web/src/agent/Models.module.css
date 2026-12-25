@@ -1,0 +1,124 @@
+.early { display: grid; gap: 16px; font-size: 18px; max-width: 36em; }
+.page { display: grid; gap: 30px; max-width: 1120px; }
+
+/* ---------- the tank: sky, surface, water, sand */
+.tank { position: relative; isolation: isolate; border-radius: 30px; overflow: clip; box-shadow: 0 18px 50px -12px rgb(3 7 35 / 0.6); }
+.sky { position: relative; isolation: isolate; padding: clamp(24px, 3.4vw, 42px) clamp(20px, 4vw, 48px) 170px; color: var(--navy); }
+.view { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.head { position: relative; z-index: 6; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px 40px; align-items: start; }
+.head h1 { font-size: clamp(36px, 4.6vw, 64px); }
+.head p { margin-top: 12px; font-size: 17px; max-width: 32em; }
+.start { display: grid; gap: 12px; }
+.start p { margin: 0; font-size: 15px; }
+.start form { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+.start form > div { flex: 1 1 210px; }
+.pick { display: grid; gap: 8px; }
+.pick label { font-weight: 600; }
+.pick select { width: 100%; min-height: 48px; padding: 0 14px; border: 2px solid rgb(16 31 92 / 0.55); border-radius: 14px; background: var(--pale); }
+.mid { bottom: -6px; }
+/* the ropes come out from behind this one, and it thins out into the water */
+.near { z-index: 4; position: relative; height: 172px; margin-top: -120px; mask: linear-gradient(#000 56%, transparent 98%); }
+
+.deep { position: relative; margin-top: -80px; background: linear-gradient(rgb(31 62 160) 30px, rgb(25 49 134) 190px, rgb(11 22 74) 500px); }
+.deep::before { content: ''; position: absolute; inset: 0; background: var(--felt); opacity: 0.12; mix-blend-mode: overlay; }
+.divers { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.divers li { position: relative; display: flex; flex-direction: column; }
+/* the first stretch lies behind the surface */
+.water { --start: 82px; --way: 214px; height: 484px; display: grid; justify-items: center; align-content: start; }
+.water i { width: 7px; height: calc(var(--start) + var(--hang) * var(--way) + var(--gap, 0px)); border-radius: 0 0 4px 4px; background: repeating-linear-gradient(-38deg, #e9d6a4 0 5px, #bda871 5px 7px); transition: height 1.7s var(--glide); }
+.water img { width: 132px; height: 128px; object-fit: contain; object-position: 50% 100%; margin-top: calc(-9px - var(--gap, 0px)); animation: hover 5.5s ease-in-out infinite alternate; transition: scale 0.4s var(--spring); }
+/* without a helmet it's lower, so its rope reaches further into the box */
+.water:has(.own) { --gap: 24px; }
+.divers li:nth-child(even) img { animation-duration: 6.8s; animation-delay: -2s; }
+.divers li:hover img { scale: 1.06; }
+@keyframes hover { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+/* a light from above on the one that is compared below */
+.divers li::before { content: ''; position: absolute; left: 50%; top: 0; width: min(300px, 100%); height: 458px; translate: -50% 0; clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); background: linear-gradient(rgb(214 255 63 / 0.5), rgb(214 255 63 / 0.02) 92%); mask: radial-gradient(circle, #000 36%, transparent 41%) 50% 0 / 10px 10px; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+.divers li[data-picked]::before { opacity: 1; }
+.water { position: relative; }
+/* how far down is far: measured at the feet */
+.mark { position: absolute; z-index: 0; left: 0; right: 0; top: calc(82px + var(--at) * 214px + 119px); padding: 0 0 0 14px; font-size: 14px; font-weight: 600; line-height: 1; color: var(--lime); border-bottom: 2px dashed rgb(214 255 63 / 0.75); padding-bottom: 6px; translate: 0 -20px; }
+.half { color: var(--mist); border-color: rgb(213 222 250 / 0.3); }
+
+.sand { position: relative; isolation: isolate; flex: 1; display: grid; justify-items: center; align-content: start; gap: 6px; margin-top: -26px; padding: 44px 16px 22px; text-align: center; color: var(--navy); font-size: 15px; }
+.sand::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #ecdaae var(--felt); background-blend-mode: soft-light; --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 26' preserveAspectRatio='none'%3E%3Cpath d='M0 13C67-3 133-3 200 13S333 29 400 13V26H0Z'/%3E%3C/svg%3E"); mask: var(--wave) top / 100.5% 26px no-repeat, linear-gradient(#000, #000) 0 25px / 100% 100% no-repeat; }
+.sand h2 { font: 600 17px/1.3 var(--text); letter-spacing: 0; overflow-wrap: anywhere; }
+.sand h2 small, .side th small { display: block; font-size: 13px; font-weight: 500; opacity: 0.8; }
+.sand h2 button { padding: 0; font-weight: inherit; line-height: inherit; text-align: inherit; }
+.sand h2 button span { text-decoration: underline; text-decoration-thickness: 1.5px; text-decoration-color: rgb(16 31 92 / 0.5); text-underline-offset: 6px; }
+/* the whole stretch can be pressed */
+.sand h2 button::after { content: ''; position: absolute; inset: -400px 0 0; border-radius: 24px; }
+.sand h2 button[aria-pressed='true'] span { text-decoration-thickness: 3px; text-decoration-color: currentColor; }
+.score { font: 900 31px/1 var(--digits); margin-top: 4px; }
+.tag, .better, .worse, .same { border-radius: 9px; padding: 3px 11px; font-size: 14px; font-weight: 600; }
+.tag { background: var(--navy); color: var(--lime); }
+.better { background: var(--navy); color: var(--lime); }
+.worse { background: var(--rose); color: var(--wine); }
+.same { box-shadow: inset 0 0 0 2px var(--navy); }
+.sand progress { width: min(150px, 100%); height: 12px; accent-color: var(--blue); }
+.sand > button { position: relative; font-size: 15px; }
+
+.breath { position: absolute; left: 50%; top: 128px; }
+.breath b { position: absolute; left: 34px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgb(169 198 251 / 0.9); opacity: 0; animation: breathe 2.6s linear infinite; }
+.breath b:nth-child(2) { left: 48px; scale: 0.65; animation-delay: 0.8s; }
+.breath b:nth-child(3) { left: 26px; scale: 0.8; animation-delay: 1.7s; }
+@keyframes breathe { 0% { transform: translateY(16px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(8px, -92px); opacity: 0; } }
+
+.nobody { --hang: 0.42; }
+.nobody img { opacity: 0.32; filter: grayscale(0.7); }
+.nobody i { opacity: 0.5; }
+.nobody .sand p { max-width: 13em; padding-top: 14px; }
+
+/* ---------- side by side */
+.side { display: grid; gap: 22px; padding: clamp(22px, 3.4vw, 40px); border-radius: 30px; background-color: #14266e; color: var(--cream); box-shadow: 0 18px 50px -12px rgb(3 7 35 / 0.6), inset 0 0 0 2px rgb(247 233 198 / 0.12); }
+.side table { width: 100%; border-collapse: collapse; }
+.side th, .side td { padding: 13px 18px 13px 0; text-align: left; vertical-align: middle; border-bottom: 2px dashed rgb(247 233 198 / 0.22); }
+.side th { font-weight: 600; }
+.side thead th { font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; vertical-align: bottom; }
+.side tbody th { width: 26%; font-size: 16px; }
+.side tr:last-child > * { border: 0; }
+.side td b { font: 900 27px/1 var(--digits); }
+.side td[data-best] > span:last-child, .side td[data-best] b { color: var(--lime); }
+.side td > span:last-child { font-weight: 600; }
+.fish { display: flex; flex-wrap: wrap; gap: 3px 5px; margin-bottom: 5px; }
+.differences { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px 40px; }
+.differences h3 { font: 600 16px/1.4 var(--text); margin-bottom: 6px; overflow-wrap: anywhere; }
+.differences li { position: relative; padding: 9px 0 9px 40px; font-size: 15px; border-bottom: 2px dashed rgb(247 233 198 / 0.18); }
+.differences li::before { content: ''; position: absolute; left: 0; top: 10px; width: 28px; height: 19px; background: url(/art/fish-pass.webp) center / contain no-repeat; }
+.row { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+
+.others h2 { font-size: 26px; margin-bottom: 6px; }
+.others li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2px 24px; padding: 13px 0; border-bottom: 2px dashed rgb(247 233 198 / 0.25); overflow-wrap: anywhere; }
+
+@media (max-width: 900px) { .head { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .tank, .side { margin-inline: calc(var(--gutter) * -1 + 6px); border-radius: 24px; }
+  .sky { padding-bottom: 130px; }
+  .near { margin-top: -92px; height: 128px; }
+  .deep { margin-top: -60px; padding: 72px 12px 14px; }
+  .mark { display: none; }
+  .divers { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .divers li { flex-direction: row; min-height: 132px; background: #ecdaae; border-radius: 20px; overflow: clip; }
+  .divers li[data-picked] { box-shadow: 0 0 0 4px var(--lime); }
+  .water { width: 112px; height: auto; flex: none; align-content: center; background: linear-gradient(rgb(44 79 196), rgb(16 31 92)); }
+  .water i { display: none; }
+  .water img { width: 92px; height: 90px; margin: 0; }
+  .divers li::before { display: none; }
+  .breath { top: 74px; }
+  .breath b { left: -30px; }
+  .sand { justify-items: start; text-align: left; align-content: center; padding: 14px 16px; margin: 0; }
+  .sand::before { display: none; }
+  .sand h2 button::after { inset: 0 0 0 -112px; }
+  .nobody .sand p { padding: 0; }
+  /* two models as two columns under each question */
+  .side table, .side tbody { display: block; }
+  .side thead { display: block; }
+  .side tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; padding: 14px 0; border-bottom: 2px dashed rgb(247 233 198 / 0.22); }
+  .side tr:last-child { border: 0; }
+  .side th, .side td { padding: 0; border: 0; }
+  .side tbody th { width: auto; grid-column: 1 / -1; font-size: 15px; }
+  .side thead td { display: none; }
+  .side thead th { font-size: 16px; }
+  .fish img { width: 22px; }
+  .others li { grid-template-columns: minmax(0, 1fr); }
+}

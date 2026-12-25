@@ -7,6 +7,7 @@ import { PROVIDERS } from '../create/PayWith'
 import { addressOf } from '../create/Step'
 import { SceneView, type SceneHandle } from '../scene/SceneView'
 import { Button, ButtonLink } from '../ui/Button'
+import { Angler } from '../ui/Angler'
 import { GuestNote } from '../ui/GuestNote'
 import { Notice } from '../ui/Notice'
 import { Page, useTitle } from '../ui/Page'
@@ -92,6 +93,7 @@ export function BuildPage() {
                 <GuestNote className={s.guest} />
               </div>
             )}
+          {!finished && !stuck && state.scan && <div className={s.lamp}><Angler scan={state.scan} /></div>}
           {!finished && !stuck && asked.length > 0 && (
             <div className={s.tally}>
               <span className={s.number} aria-hidden="true">{passed(state)}</span>

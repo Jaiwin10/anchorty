@@ -1,0 +1,15 @@
+.phone { width: 300px; padding: 11px; border-radius: 44px; background: #0a1440 var(--felt); background-blend-mode: soft-light; box-shadow: inset 0 0 0 2px rgb(247 233 198 / 0.22), 0 26px 50px -14px rgb(3 7 35 / 0.75); rotate: 1.6deg; }
+.screen { position: relative; display: flex; flex-direction: column; gap: 11px; min-height: 520px; padding: 30px 17px 74px; border-radius: 34px; overflow: hidden; background: url(/art/deeper.jpg) 50% 0 / auto 100%; color: var(--cream); font-size: 12.5px; line-height: 1.4; }
+.who { display: flex; gap: 10px; align-items: center; }
+.who b { font: 400 21px/1.08 var(--display); overflow-wrap: anywhere; }
+.what { color: var(--mist); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.tested { display: flex; flex-wrap: wrap; gap: 5px 9px; align-items: center; font-weight: 600; }
+.tested > span { font-size: 11.5px !important; }
+.ideas { display: grid; justify-items: start; gap: 7px; margin-top: 8px; }
+.ideas span { padding: 7px 12px; border-radius: 11px; font-weight: 600; box-shadow: inset 0 0 0 1.5px currentColor; background: rgb(10 20 64 / 0.45); animation: pop 0.5s var(--glide); }
+.leave { width: fit-content; margin-top: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; animation: pop 0.5s var(--glide); }
+.ask { position: absolute; left: 13px; right: 13px; bottom: 16px; display: flex; gap: 7px; }
+.ask span, .ask i { padding: 11px 14px; border-radius: 14px; font-style: normal; }
+.ask span { flex: 1; background: var(--pale); color: var(--soft); }
+.ask i { background: #c9c3b4; color: #4a4f6b; font-weight: 600; }
+@keyframes pop { from { scale: 0.7; opacity: 0; } }

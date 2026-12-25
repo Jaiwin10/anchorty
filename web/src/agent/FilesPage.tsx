@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
 import type { Correction, Me, Topic } from '../api/types'
+import { AddPage } from '../create/AddPage'
 import { Paper } from '../create/Paper'
 import paper from '../create/Paper.module.css'
 import { PROBLEMS, useFiles, type Item } from '../create/useFiles'
@@ -11,6 +12,7 @@ import { Notice } from '../ui/Notice'
 import { Sheet } from '../ui/Sheet'
 import { Changes } from './Changes'
 import s from './FilesPage.module.css'
+import { WebPages } from './WebPages'
 import { useAgentScreen } from './useAgentScreen'
 
 const STANDING: Record<Correction['status'], string> = { waiting_for_retest: 'Waiting for a test', tested: 'Tested', out_of_date: 'Out of date' }
@@ -61,9 +63,9 @@ export function FilesPage() {
           <Paper key={i.key} item={swapping === i.key ? { ...i, state: 'uploading' } : i}>
             {open && (
               <span className={s.tools}>
-                <label className={s.swap}>
+                {!i.url && <label className={s.swap}>
                   <input type="file" className="sr-only" accept={accept} aria-label={`Replace ${i.name}`} disabled={!!swapping} onChange={(e) => { void swap(i, e.target.files?.[0]); e.target.value = '' }} />Replace
-                </label>
+                </label>}
                 {ready.length > 1 && <Button kind="quiet" aria-label={`Remove ${i.name}`} onClick={() => setRemoving(i)}>Remove</Button>}
               </span>
             )}
@@ -75,6 +77,8 @@ export function FilesPage() {
           </li>
         )}
       </ul>
+      {open && <AddPage files={files} disabled={!me} crab={!ready.some((i) => i.url)} />}
+      {!agent.example && ready.some((i) => i.url) && <WebPages key={id} pages={ready} open={open} onChanged={async () => { await reload(); await refresh().catch(() => {}) }} />}
       {open && !!agent.version && (agent.needs_retest || agent.stage !== 'ready') && <div><Button kind="quiet" onClick={() => setUndoing(true)}>Undo file changes</Button></div>}
       {agent.version && agent.version > 1 && <Changes id={id} version={agent.version} title="What the last change did" />}
       <div className={s.two}>

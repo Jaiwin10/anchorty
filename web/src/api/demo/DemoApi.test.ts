@@ -196,3 +196,15 @@ test('continuing one failed build doesn’t change how the next one goes', async
   await vi.advanceTimersByTimeAsync(20_000)
   expect((await api.agent(other.id)).stage).toBe('failed')
 })
+
+test('the showcase opens with finished agents that have had visitors', async () => {
+  const api = await DemoApi.load('showcase'), agents = await api.agents()
+  expect(agents.map((a) => [a.name, a.stage, a.verdict]).sort()).toEqual([['HR Policy Assistant', 'ready', 'not_ready'], ['Onboarding buddy', 'ready', 'ready'], ['Travel desk', 'review', 'untested']])
+  const id = agents.find((a) => a.name === 'HR Policy Assistant')!.id, seen = await api.insights(id)
+  expect(seen.gaps[0]).toMatchObject({ times: 5 })
+  expect(await api.inbox(id)).toHaveLength(3)
+  expect((await api.trials(id)).trials.map((t) => t.status)).toEqual(['done', 'done'])
+  expect((await api.agent(id)).needs_retest).toBe(false)
+  await api.removeLetter(id, 3)
+  expect(await (await DemoApi.load('showcase')).inbox(id)).toHaveLength(2) // a reload doesn't start over
+})

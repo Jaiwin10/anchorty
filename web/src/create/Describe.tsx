@@ -10,6 +10,7 @@ import { GuestNote } from '../ui/GuestNote'
 import { Notice } from '../ui/Notice'
 import { Page } from '../ui/Page'
 import s from './Describe.module.css'
+import { AddPage } from './AddPage'
 import { clearDraft, loadDraft, saveDraft } from './draftStore'
 import { FileSheets } from './FileSheets'
 import { MakeRoom } from './MakeRoom'
@@ -129,8 +130,9 @@ export function Describe() {
         </section>
         <section aria-label="Files">
           <FileSheets files={files} limits={me?.limits} held={described ? undefined : 'Waiting for your description'} over={over} />
+          <AddPage files={files} disabled={!me} />
           {unusable && <Notice tone="warn">None of these files can be read. Add one with text in it.</Notice>}
-          {me && <p className={s.limits}>PDF, Word, Excel, PowerPoint, CSV or text. Up to {me.limits.files} files, {mb(me.limits.file_bytes)} MB each.</p>}
+          {me && <p className={s.limits}>PDF, Word, Excel, PowerPoint, CSV or text{me.limits.file_types.includes('png') && ', also photos and scans'}. Up to {me.limits.files} files, {mb(me.limits.file_bytes)} MB each.</p>}
         </section>
       </div>
     </Page>

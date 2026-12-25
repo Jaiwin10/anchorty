@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useApi } from './context'
-import { ApiError, type Agent } from './types'
+import { ApiError, type Agent, type Scan } from './types'
 
-const NEWS = ['status', 'draft_ready', 'conflicts_found', 'done']
+const NEWS = ['status', 'draft_ready', 'conflicts_found', 'pages_changed', 'done']
 
 /** An agent that stays up to date as it moves from stage to stage. */
 export function useAgent(id: string) {
   const api = useApi()
-  const [agent, setAgent] = useState<Agent>(), [error, setError] = useState<unknown>(), [attempt, setAttempt] = useState(0)
+  const [agent, setAgent] = useState<Agent>(), [error, setError] = useState<unknown>(), [attempt, setAttempt] = useState(0), [scan, setScan] = useState<Scan>()
   useEffect(() => {
     let left = false, stop = () => {}, soon: ReturnType<typeof setTimeout> | undefined
     const refresh = async () => {
@@ -19,7 +19,9 @@ export function useAgent(id: string) {
     refresh().then((first) => {
       if (left) return
       stop = api.follow(id, first.progress.last_event_id, {
-        event: (e) => { 
+        event: (e) => {
+          if (e.type === 'scan') setScan({ file: e.file, done: e.done, total: e.total })
+          else if (e.type === 'status' || e.type === 'phase') setScan(undefined)
           if (NEWS.includes(e.type)) refresh().catch(() => {})
           // Answers come quickly. One look every so often keeps the count close enough.
           else if (e.type === 'question') soon ??= setTimeout(() => { soon = undefined; refresh().catch(() => {}) }, 1500)
@@ -35,5 +37,5 @@ export function useAgent(id: string) {
     }
   }, [api, id, attempt])
   const refresh = useCallback(async () => setAgent(await api.agent(id)), [api, id])
-  return { refresh, agent: agent?.id === id ? agent : undefined, setAgent, error, retry: useCallback(() => setAttempt((n) => n + 1), []) }
+  return { refresh, scan, agent: agent?.id === id ? agent : undefined, setAgent, error, retry: useCallback(() => setAttempt((n) => n + 1), []) }
 }

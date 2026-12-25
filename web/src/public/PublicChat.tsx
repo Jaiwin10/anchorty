@@ -17,12 +17,13 @@ import { Notice } from '../ui/Notice'
 import { Page } from '../ui/Page'
 import { Sheet } from '../ui/Sheet'
 import { VerdictTag } from '../ui/VerdictTag'
+import { LeaveMessage } from './LeaveMessage'
 import s from './PublicChat.module.css'
-import { LinkProblem, tally, useProof } from './useProof'
+import { LinkProblem, offered, tally, useProof } from './useProof'
 
 /** After these, the question may have arrived all the same. */
 const UNSURE = ['offline', 'server_unreachable', 'interrupted']
-type Said = PublicReply | { id: number; role: 'user'; text: string }
+type Said = (PublicReply & { /** How this visitor marked it. */ helpful?: boolean }) | { id: number; role: 'user'; text: string }
 interface Unsent { text: string; /** See api/message.ts. */ key: string }
 interface Talk { chat?: string; messages: Said[] }
 
@@ -31,7 +32,7 @@ export function PublicChat() {
   const { slug = '' } = useParams(), [asked] = useSearchParams(), embedded = framed || asked.get('embed') === '1'
   const api = useApi(), { proof: p, error, load } = useProof(slug)
   // The server has no way to give a stranger their conversation back, so this tab keeps it.
-  const [talk, setTalk] = useKept<Talk>(`anchorty-public-${slug}`, { messages: [] }), [text, setText] = useState('')
+  const [talk, setTalk] = useKept<Talk>(`anchorty-public-${slug}`, { messages: [] }), [text, setText] = useState(''), [writing, setWriting] = useState(false)
   const [unsent, setUnsent, forget] = useKept<Unsent | null>(`anchorty-public-unsent-${slug}`, null)
   const [pending, setPending] = useState<(Unsent & { error?: unknown }) | undefined>(unsent ? { ...unsent, error: new ApiError('interrupted') } : undefined), run = useRef(0), end = useRef<HTMLDivElement>(null), box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { if (talk.messages.length || pending) end.current?.scrollIntoView?.({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }) }, [talk.messages.length, pending])
@@ -66,12 +67,17 @@ export function PublicChat() {
   if (error || lost) return <LinkProblem error={error ?? pending!.error} bare={embedded} onRetry={() => void load()} />
   if (!p) return <Page water="deep" title="Chat" aside={null} bare={embedded}>{null}</Page>
   const { passed, total } = tally(p), name = p.name ?? 'This agent', waiting = !!pending && pending.error === undefined, empty = !talk.messages.length && !pending
-  const ideas = (p.details?.questions ?? []).filter((q) => q.passed && !q.expected_to_decline).slice(0, 3).map((q) => q.question)
+  const ideas = offered(p)
+  function mark(id: number, helpful: boolean) {
+    if (!talk.chat) return
+    setTalk({ ...talk, messages: talk.messages.map((m) => (m.id === id && m.role === 'assistant' ? { ...m, helpful } : m)) })
+    api.vote(slug, talk.chat, id, helpful).catch(() => {}) // a mark that got lost isn't worth interrupting anyone for
+  }
   return (
     <Page water="deeper" title={`Chat with ${name}`} aside={<ButtonLink kind="quiet" to="/">What is Anchorty?</ButtonLink>} bare={embedded}>
       <div className={`${chat.chat} ${s.chat}`}>
         <div className={s.who}>
-          <img src={octopusOf(slug)} alt="" width={embedded ? 72 : 112} />
+          <img src={octopusOf(p.name, slug)} alt="" width={embedded ? 72 : 112} />
           <div>
             <h1>{name}</h1>
             {p.purpose && <p>{p.purpose}</p>}
@@ -86,17 +92,25 @@ export function PublicChat() {
                 <p className={chat.text}>{m.text}</p>
                 <Quotes quotes={m.citations.filter((c) => c.quote)} />
                 {m.declined && <p className={chat.declined}>Declined: outside its files</p>}
+                <p className={s.votes}>
+                  {[true, false].map((good) => (
+                    <button key={String(good)} type="button" aria-pressed={m.helpful === good} onClick={() => mark(m.id, good)}>
+                      <img key={String(m.helpful === good)} src={`/art/fish-${m.helpful !== good ? 'wait' : good ? 'pass' : 'fail'}.webp`} alt="" width="32" />{good ? 'Helpful' : 'Not helpful'}
+                    </button>
+                  ))}
+                </p>
               </Sheet>
             )))}
             {pending && <li className={`${chat.mine} felt`}>{pending.text}</li>}
-            {waiting && <li className={chat.wait}><img src={octopusOf(slug)} alt="" width="64" /> Looking through its files…</li>}
+            {waiting && <li className={chat.wait}><img src={octopusOf(p.name, slug)} alt="" width="64" /> Looking through its files…</li>}
           </ul>
         </div>
         {pending?.error !== undefined && <Notice tone="warn" action={<Button kind="quiet" onClick={() => void send(pending.text, pending.key)}>Send again</Button>}>{UNSURE.includes(codeOf(pending.error)) ? codeOf(pending.error) !== 'interrupted' && <b>It may not have gone through. </b> : <b>Not sent. </b>}{sentence(pending.error)}</Notice>}
         {empty && ideas.length > 0 && <div className={chat.start}><ul aria-label="Try asking">{ideas.map((q) => <li key={q}><button type="button" onClick={() => void send(q)}>{q}</button></li>)}</ul></div>}
-        <p className={s.small}>It answers from its owner’s files and can be wrong. Conversations are deleted after 30 days.{p.questions_seen_by_owner && ' Its owner can see questions it couldn’t answer, but not who asked.'} <LegalLinks newTab /></p>
+        {p.takes_messages && <LeaveMessage slug={slug} chatId={talk.chat} onWriting={setWriting} />}
+        <p className={s.small}>It answers from its owner’s files and can be wrong. Conversations are deleted after 30 days.{p.questions_seen_by_owner && ' Its owner can see questions it couldn’t answer or that weren’t helpful, but not who asked.'} <LegalLinks newTab /></p>
         <div ref={end} />
-        <AskBox ref={box} text={text} onText={setText} waiting={waiting} onAsk={(words) => { setText(''); void send(words) }} placeholder="Ask it a question" />
+        {!writing && <AskBox ref={box} text={text} onText={setText} waiting={waiting} onAsk={(words) => { setText(''); void send(words) }} placeholder="Ask it a question" />}
       </div>
     </Page>
   )

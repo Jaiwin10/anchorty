@@ -1,6 +1,6 @@
 """Web pages as an agent's files, and keeping an eye on them.
 
-With watching on, each page is looked at once a day. If its text changed, the new text replaces the old file and the owner
+With watching on, each page is looked at once a day. Only its text counts, so a new version of a scan goes unnoticed. If the text changed, the new text replaces the old file and the owner
 sees that a retest is due, or the retest starts by itself. A retest nobody asked for never replaces a better version.
 """
 
@@ -70,15 +70,18 @@ def check(service: Service, agent: dict) -> dict:
     folder: Path = service.workspace(agent).documents_dir
     changed, gone, failed = [], [], []
     for name, page in files.web_pages(folder).items():
+        if not (folder / name).is_file():
+            continue
         try:
+            before = (folder / name).read_bytes()
             now = fetch(page["url"])
             _note(folder, name, gone=False, gone_told=False)
-            here = folder / name
-            if here.is_file() and files.gist(name, now.data) != files.gist(name, here.read_bytes()):  # read alike, so that a better reader is no change
-                if not files.readable(name, now.data):  # nothing on it any more: the old text is worth keeping
+            new = files.load_bytes(name, now.data)
+            if new.text != files.load_bytes(name, before).text:  # both read alike, so that a better reader is no change
+                if not new.ok:  # nothing to read on it any more: the old text is worth keeping
                     raise ApiError(422, "no_readable_text", "There is no text on this page any more.")
                 service.db.mark_files_changed(agent["agent_id"])  # first: a retest too many is better than a change nobody hears of
-                if files.renew_page(folder, name, page["url"], now.data):
+                if files.renew_page(folder, name, page["url"], before, now.data):
                     service.db.mark_files_changed(agent["agent_id"])  # again: a build that ended in between has taken the mark away
                     changed.append(name)
             _note(folder, name, unread_since=None, unread_told=False)

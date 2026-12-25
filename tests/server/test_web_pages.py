@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 from types import SimpleNamespace
 
 import httpx
@@ -11,6 +12,7 @@ from hosted import drain
 from test_api import _code, app, browser  # noqa: F401 - fixtures
 from test_share import ON, owner  # noqa: F401 - fixtures
 
+from anchorty.document_processing import ocr
 from anchorty.server import fetch as fetching
 from anchorty.server import files, pages
 from anchorty.server.errors import ApiError
@@ -178,7 +180,6 @@ def test_automatic_retests_need_the_owners_own_key(web_agent, service):
 def test_a_photo_can_be_a_file(owner, service, worker):  # noqa: F811
     from tests.unit.test_html_and_scans import RULE, _picture
 
-    from anchorty.document_processing import ocr
 
     if not ocr.available():
         pytest.skip("rapidocr is not installed")
@@ -371,6 +372,70 @@ def test_a_page_that_came_back_before_it_was_told_is_not_called_gone(days, monke
     monkeypatch.setattr(pages, "_tell", late)
     assert days("page_gone")[1:3] == (0, False)
     assert days("page_gone")[1:3] == (1, True)
+
+
+def _pdf(text: str = "", picture: bool = False, stamp: str = "") -> bytes:
+    from PIL import Image
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen.canvas import Canvas
+
+    buf = io.BytesIO()
+    c = Canvas(buf)
+    c.setSubject(stamp)  # as if the website made the file anew for every visitor
+    c.drawString(60, 780, text)
+    if picture:
+        c.drawImage(ImageReader(Image.new("RGB", (600, 200), "white")), 20, 300, 500, 200)
+    c.save()
+    return buf.getvalue()
+
+
+@pytest.fixture
+def watched_pdf(web_agent, service, monkeypatch):  # noqa: ANN001, ANN201, F811
+    c, url = web_agent
+    aid, now = url.rsplit("/", 1)[-1], {"data": b""}
+    monkeypatch.setattr(pages, "fetch", lambda u: fetching.Fetched(u, "rules.pdf", now["data"]))
+
+    def look(data: bytes, add: bool = False) -> tuple[dict, bytes]:
+        now["data"] = data
+        found = pages.add_page(service, service.db.owner(aid), "https://site.example/rules.pdf") if add else pages.check(service, service.db.owner(aid))
+        return found, (service.workspace(service.db.owner(aid)).documents_dir / "rules.pdf").read_bytes()
+
+    c.delete(f"{url}/files/{PAGE}")
+    return look
+
+
+def test_a_pdf_that_became_a_picture_does_not_replace_the_text(watched_pdf):
+    good = _pdf("Shore staff get 24 days of paid annual leave.")
+    watched_pdf(good, add=True)
+    assert watched_pdf(_pdf(picture=True)) == ({"changed": [], "gone": [], "failed": ["rules.pdf"]}, good)
+    better = _pdf("Shore staff get 27 days of paid annual leave.")
+    assert watched_pdf(better) == ({"changed": ["rules.pdf"], "gone": [], "failed": []}, better)
+
+
+@pytest.mark.skipif(not ocr.available(), reason="rapidocr is not installed")
+def test_a_scan_that_is_made_anew_every_day_is_not_a_change(watched_pdf):
+    first = _pdf(picture=True, stamp="Monday")
+    assert watched_pdf(first, add=True)[0]["kept"] is True
+    assert watched_pdf(_pdf(picture=True, stamp="Tuesday")) == ({"changed": [], "gone": [], "failed": []}, first)
+
+
+def test_an_older_download_never_replaces_a_newer_one(web_agent, site, service, monkeypatch):
+    c, url = web_agent
+    aid, old, new = url.rsplit("/", 1)[-1], site[URL], _html(LEAVE.replace("24 days", "27 days"))
+    usual, nested = pages.fetch, []
+
+    def slow(u: str) -> fetching.Fetched:
+        got = usual(u)
+        if not nested:  # while this look still holds the old page, another one finds and saves the new one
+            nested.append(1)
+            site[URL] = new
+            assert pages.check(service, service.db.owner(aid))["changed"] == [PAGE]
+        return got
+
+    monkeypatch.setattr(pages, "fetch", slow)
+    site[URL] = old
+    assert pages.check(service, service.db.owner(aid))["changed"] == []
+    assert (service.workspace(service.db.owner(aid)).documents_dir / PAGE).read_bytes() == new
 
 
 def test_a_better_reader_is_not_a_change(web_agent, site, service, monkeypatch):

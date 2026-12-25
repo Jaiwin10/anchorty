@@ -16,7 +16,6 @@ from anchorty.document_processing.loaders import LoadedDocument, load_bytes, loa
 from anchorty.server.config import ServerSettings
 from anchorty.server.errors import ApiError
 from anchorty.utils.jsonx import read_json, write_json
-from anchorty.utils.text import sha256_bytes
 
 _CODES = {"ok": None, "empty": "no_readable_text", "error": "unreadable", "unsupported": "wrong_type"}
 _lock = threading.Lock()
@@ -58,18 +57,8 @@ def save_web_pages(folder: Path, pages: dict[str, dict]) -> None:
     write_json(folder / PAGES, {k: v for k, v in pages.items() if k in names})
 
 
-def gist(name: str, data: bytes) -> str:
-    """What tells two versions of a page apart: its text, so that new advertising is no change, or the file itself if it is only a picture."""
-    return load_bytes(name, data).text or sha256_bytes(data)
-
-
 def _to_read_later(doc: LoadedDocument) -> bool:
     return bool(doc.unread_pages) and ocr.available()
-
-
-def readable(name: str, data: bytes) -> bool:
-    doc = load_bytes(name, data)
-    return doc.ok or _to_read_later(doc)
 
 
 def describe(doc: LoadedDocument, size: int, url: str | None = None) -> dict:
@@ -140,10 +129,10 @@ def note_page(folder: Path, name: str, only_if: str = "", **facts: object) -> bo
         return True
 
 
-def renew_page(folder: Path, name: str, url: str, data: bytes) -> bool:
-    """Put the new text of a web page in place of the old. False if the owner removed or changed that file meanwhile."""
+def renew_page(folder: Path, name: str, url: str, before: bytes, data: bytes) -> bool:
+    """Put the new version of a web page in place of the one it was compared with. False if that one was removed or replaced meanwhile."""
     with changing(folder):
-        if web_pages(folder).get(name, {}).get("url") != url or not (folder / name).is_file():
+        if web_pages(folder).get(name, {}).get("url") != url or not (folder / name).is_file() or (folder / name).read_bytes() != before:
             return False
         fresh = folder / ".fresh"
         fresh.write_bytes(data)

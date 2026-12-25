@@ -46,6 +46,20 @@ class ModelIn(BaseModel):
         return v
 
 
+class SwitchIn(ModelIn):
+    model: str = Field("", max_length=120, description="Empty for the provider's usual model")
+
+    @field_validator("model", mode="before")
+    @classmethod
+    def _usual(cls, v: object) -> object:
+        return "" if v is None else v
+
+    @field_validator("model")
+    @classmethod
+    def _plain(cls, v: str) -> str:
+        return v and ModelIn._plain(v)
+
+
 def _summary(run: dict) -> dict:
     results = run["results"]
     kinds = {"answerable": "answers", "edge": "tricky", "out_of_scope": "declines"}
@@ -148,11 +162,12 @@ def add_routes(api: APIRouter, service: Service, Mine: object, Member: object, f
         return trial
 
     @api.put("/agents/{agent_id}/model")
-    def switch(agent: Mine, body: ModelIn) -> dict:
+    def switch(agent: Mine, body: SwitchIn) -> dict:
         """Use this model from the next retest on."""
         if agent["stage"] not in (sv.COLLECTING, sv.READY, sv.STOPPED, sv.FAILED):
             raise wrong_stage(agent)
         own_key(agent)
-        known_model(agent, body.model)
+        if body.model:
+            known_model(agent, body.model)
         db.set_model(agent["agent_id"], body.model)
         return full(db.agent(agent["agent_id"], agent["user_id"]))

@@ -565,6 +565,8 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         if extra_tokens:
             payload["extra_tokens"] = extra_tokens
         if not db.drop_waiting(agent["agent_id"]):
+            if (db.active_job(agent["agent_id"]) or {}).get("kind") == "trial":
+                raise ApiError(409, "busy", "This agent is trying another model. Stop that, or retest when it is done.")
             return True  # it just started again by itself
         if not db.begin(agent["agent_id"], (sv.PAUSED, sv.STOPPED, sv.FAILED, sv.READY), sv.WORKING[kind], kind, payload):
             return False

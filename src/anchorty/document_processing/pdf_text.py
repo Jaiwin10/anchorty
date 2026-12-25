@@ -25,6 +25,7 @@ _WORD = re.compile(rf"[\w{_BROKEN_WORD}]+(?:-[\w{_BROKEN_WORD}]+)*")
 _BREAK = re.compile(rf"(\S*[^\s{_BROKEN_WORD}]){_BROKEN_WORD}\s*([^\s{_BROKEN_WORD}]+)(\S*)")
 _NUMBERED = re.compile(r"(?:\(?\w{1,4}[.)]|\W)\s")  # "2. ", "(a) " or a bullet: the gap behind it is not a table's
 _SCAN_PIXELS = 400_000  # a page scanned as coarsely as a screen has 500,000
+_MANY = 5000  # drawings on a page; nobody waits for more to be looked at one by one
 ROW_GAP = 1.2  # a gap wider than this many letter heights separates table cells, not words
 
 
@@ -200,7 +201,7 @@ def what_is_on(data: bytes, numbers: list[int]) -> dict[int, str]:
                 page = pdf[n - 1]
                 width, height = page.get_size()
                 things, pixels, covered = max(0, raw.FPDFPage_GetAnnotCount(page)), 0, 0.0
-                for thing in itertools.islice(page.get_objects(), 5000):
+                for thing in itertools.islice(page.get_objects(), _MANY):
                     things += 1
                     if thing.type != raw.FPDF_PAGEOBJ_IMAGE:
                         continue
@@ -210,7 +211,7 @@ def what_is_on(data: bytes, numbers: list[int]) -> dict[int, str]:
                         covered += (right - left) * (top - bottom)
                     except pdfium.PdfiumError:  # damaged, but maybe not for whoever draws the page
                         pixels = _SCAN_PIXELS
-                big = pixels >= _SCAN_PIXELS or covered >= 0.5 * width * height  # the size on the page is unknown for nested pictures
+                big = pixels >= _SCAN_PIXELS or covered >= 0.5 * width * height or things >= _MANY  # sizes on the page are wrong for nested pictures
                 found[n] = "nothing" if not things else "picture" if big else "something"
                 page.close()
             return found

@@ -405,14 +405,18 @@ def watched_pdf(web_agent, service, monkeypatch):  # noqa: ANN001, ANN201, F811
     return look
 
 
-def test_a_pdf_that_became_a_picture_needs_someone_who_can_read_it(watched_pdf, monkeypatch):
-    good, scan, stamped = _pdf("Shore staff get 24 days of paid annual leave."), _pdf(picture="white"), _pdf(picture="white", under="Scanned with CamScanner")
+def test_a_text_that_gave_way_to_a_picture_is_kept(watched_pdf):
+    good = _pdf("Shore staff get 24 days of paid annual leave, and up to five of them can be carried over.")
     watched_pdf(good, add=True)
-    monkeypatch.setattr(ocr, "available", lambda: False)
-    assert watched_pdf(scan) == watched_pdf(stamped) == watched_pdf(_pdf()) == ({"changed": [], "gone": [], "failed": ["rules.pdf"]}, good)
-    monkeypatch.setattr(ocr, "available", lambda: True)
-    assert watched_pdf(_pdf())[0]["failed"] == ["rules.pdf"]  # a blank page is of no use to anyone
-    assert watched_pdf(scan) == ({"changed": ["rules.pdf"], "gone": [], "failed": []}, scan)  # the retest reads it, and never publishes a worse version
+    for worse in (_pdf(), _pdf(picture="white"), _pdf(picture="white", under="Scanned with CamScanner")):
+        assert watched_pdf(worse) == ({"changed": [], "gone": [], "failed": ["rules.pdf"]}, good)
+
+
+@pytest.mark.parametrize("readable", [True, False])
+def test_a_picture_that_was_always_there_holds_nothing_up(watched_pdf, monkeypatch, readable):
+    monkeypatch.setattr(ocr, "available", lambda: readable)
+    watched_pdf(_pdf("Shore staff get twenty-four days of paid annual leave.", picture="white"), add=True)
+    assert watched_pdf(_pdf("Shore staff get 27 days of leave.", picture="white"))[0]["changed"] == ["rules.pdf"]
 
 
 @pytest.mark.skipif(not ocr.available(), reason="rapidocr is not installed")
@@ -459,7 +463,11 @@ def test_scans_that_are_still_waiting_can_be_read_by_another_retest(owner, servi
     c, url = owner
     assert _code(c.post(f"{url}/resume")) == (409, "nothing_changed")
     folder = service.workspace(service.db.owner(url.rsplit("/", 1)[-1])).documents_dir
-    (folder / "scan.pdf").write_bytes(_pdf(picture="white"))
+    (folder / "scan.pdf").write_bytes(scan := _pdf(picture="white"))
+    assert files.scans_waiting(folder)
+    ocr._save(ocr._cache(folder, ocr.sha256_bytes(scan)), {-1: ""})  # it was tried, and could not be read
+    assert _code(c.post(f"{url}/resume")) == (409, "nothing_changed")
+    ocr.forget(folder, scan)
     assert c.post(f"{url}/resume").status_code == 200
 
 

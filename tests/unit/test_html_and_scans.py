@@ -213,7 +213,21 @@ def test_what_was_typed_is_never_replaced_by_what_was_seen(tmp_path):
     data = _pages(slide, slide)
     (tmp_path / "deck.pdf").write_bytes(data)
     ocr._save(ocr._cache(tmp_path, ocr.sha256_bytes(data)), {1: "ACME Hotline 0800 1O0 200", 2: "Closed on Mondays.\nHotline 0800 1O0 200"})
-    assert [p.text for p in load_path(tmp_path / "deck.pdf").pages] == ["Hotline 0800 100 200", "Hotline 0800 100 200\n\nClosed on Mondays."]
+    assert [p.text for p in load_path(tmp_path / "deck.pdf").pages] == ["Hotline 0800 100 200\n\nACME", "Hotline 0800 100 200\n\nClosed on Mondays."]
+
+
+@pytest.mark.parametrize(("typed", "seen", "new"), [
+    ("Hotline 0800 100 200", "Hotline 0800 1O0 200 ACME Ltd Berlin", "ACME Ltd Berlin"),  # read as one paragraph
+    ("Annual leave: 24 days", "Annual leave: 27 days", "Annual leave: 27 days"),  # looks alike and says something else
+    ("Scanned with CamScanner", "Closed on Mondays.\n\nScanned with Cam Scanner", "Closed on Mondays."),
+    ("Page 1 of 9", "Fee 10 EUR\nFee 20 EUR\nPage l of 9", "Fee 10 EUR\nFee 20 EUR"),
+    ("", "24 days\n\n25 days", "24 days\n\n25 days"),
+    ("Our values", "", ""),
+])
+def test_what_is_typed_and_seen_counts_once(typed, seen, new):
+    from anchorty.document_processing.loaders import _only_seen
+
+    assert _only_seen(seen, typed) == new
 
 
 @needs_ocr
@@ -250,8 +264,10 @@ def test_one_unreadable_page_does_not_cost_the_others(tmp_path, monkeypatch):
     assert ocr.read_scans(tmp_path) == {} and all(d.ok for d in load_folder(tmp_path))
     (tmp_path / "c.png").write_bytes(_picture(["c"]))
     texts = iter([RuntimeError("strange page"), RuntimeError("again")])
-    assert [ocr.read_scans(tmp_path) for _ in range(3)] == [{"c.png": 1}, {"c.png": 1}, {}]  # two attempts are enough
-    assert load_path(tmp_path / "c.png").status == "empty"
+    sha = ocr.sha256_bytes((tmp_path / "c.png").read_bytes())
+    assert [ocr.read_scans(tmp_path) for _ in range(2)] == [{"c.png": 1}] * 2 and ocr.failed(tmp_path, sha) == {1}
+    texts = iter(["It worked the third time, and nothing was lost."])
+    assert ocr.read_scans(tmp_path) == {} and load_path(tmp_path / "c.png").ok and ocr.failed(tmp_path, sha) == set()
 
 
 @needs_ocr

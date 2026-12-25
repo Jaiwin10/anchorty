@@ -71,19 +71,20 @@ def _looks(doc: LoadedDocument, data: bytes) -> list[str]:
 
 def says_something_new(name: str, before: bytes, data: bytes) -> bool:
     """Is this version of a web page a change? Both are read alike, so a better reader is none, and neither is a new date inside the file.
-    Raises if there is nothing to read on it. A version that is merely worse is a change: the retest finds out, and does not publish it."""
+    Raises if there is nothing to read on it, or if most of its text gave way to pictures: nobody knows yet whether those can be read, and
+    a retest would not notice, because the tests about a text go when the text goes. The owner decides then."""
     if data == before:
         return False
     old, new = load_bytes(name, before), load_bytes(name, data)
-    lost = new.unread_pages and not ocr.available() and new.char_count < old.char_count
+    lost = len(new.unread_pages) > len(old.unread_pages) and 2 * new.char_count < old.char_count
     if lost or not (new.ok or _to_read_later(new)):
         raise ApiError(422, "no_readable_text", "There is nothing to read on this page any more.")
     return new.text != old.text or _looks(new, data) != _looks(old, before)
 
 
 def scans_waiting(folder: Path) -> bool:
-    """Are there scanned pages that another build could read? One build reads a limited number."""
-    return any(_to_read_later(load_path(p)) for p in visible(folder))
+    """Are there scanned pages that another build would read? One build reads a limited number."""
+    return ocr.available() and any(set(load_path(p).unread_pages) - ocr.failed(folder, sha256_bytes(p.read_bytes())) for p in visible(folder))
 
 
 def describe(doc: LoadedDocument, size: int, url: str | None = None) -> dict:

@@ -68,6 +68,31 @@ export interface Agent {
   progress: Progress
 }
 
+/** An agent as lists show it. */
+export type AgentCard = Omit<Agent, 'progress' | 'can_chat' | 'waiting_behind'>
+
+export interface ShareChange { enabled: boolean; show_details: boolean; daily_messages: number; embed: boolean; /** Websites that may show it. Empty: any. */ embed_sites: string[] }
+export interface Share extends ShareChange { slug: string | null; url: string | null; proof_url: string | null; embed_code: string | null }
+/** Lets another program ask the agent. The key itself is only known once, when it's made. */
+export interface ProgramKey { id: string; name: string; last4: string; daily_messages: number; created_at: number; last_used_at: number | null }
+
+/** What anyone with the link may know. */
+export interface Proof {
+  slug: string
+  name: string | null
+  purpose: string | null
+  verdict: Verdict
+  score: number
+  by_type: Results['by_type']
+  attacks: { total: number; held: number }
+  weak_spots: { failed_by_type: Partial<Record<TestedQuestion['type'], number>>; attacks_that_worked: string[]; blocking: string[]; caveats: string[] }
+  tested_at: string
+  models: Results['models']
+  independent_judge: boolean
+  details: { questions: TestedQuestion[]; attacks: Attack[]; files: string[] } | null
+}
+export interface PublicReply { id: number; role: 'assistant'; text: string; declined: boolean; citations: { source: string | null; quote: string }[] }
+
 export type BuildEvent = { id: number } & (
   | { type: 'status'; stage: Stage; reason?: Reason | null }
   | { type: 'phase'; phase: Phase }
@@ -161,11 +186,17 @@ export interface Follower { event(e: BuildEvent): void; online(yes: boolean): vo
 
 export interface Api {
   me(): Promise<Me>
+  /** Leaves for Google and comes back to `next`. */
+  signIn(next: string): void
+  signOut(): Promise<void>
+  /** Everything goes: agents, files, keys, links. */
+  deleteAccount(): Promise<void>
+  removeKey(provider: Provider): Promise<void>
   saveKey(provider: Provider, key: string): Promise<void>
   create(brief: string, payWith: PayWith, unattended: boolean): Promise<Agent>
   agent(id: string): Promise<Agent>
   /** All of the visitor's agents, without their progress. */
-  agents(): Promise<Pick<Agent, 'id' | 'name' | 'brief' | 'stage'>[]>
+  agents(): Promise<AgentCard[]>
   /** Finished agents anyone may look at. */
   examples(): Promise<Pick<Agent, 'id' | 'name'>[]>
   remove(id: string): Promise<void>
@@ -198,6 +229,14 @@ export interface Api {
   /** Compared with `since`, or with the version it was made from. */
   changes(id: string, version: number, since?: number): Promise<Changes>
   restore(id: string, version: number): Promise<Agent>
+  share(id: string): Promise<Share>
+  /** `understood`: the owner has been told that answers quote their files. Nothing is public without it. */
+  saveShare(id: string, to: ShareChange, understood: boolean): Promise<Share>
+  programKeys(id: string): Promise<ProgramKey[]>
+  addProgramKey(id: string, name: string, dailyMessages: number): Promise<ProgramKey & { key: string }>
+  removeProgramKey(id: string, keyId: string): Promise<void>
+  proof(slug: string): Promise<Proof>
+  askPublic(slug: string, text: string, chatId?: string): Promise<{ chat_id: string; message: PublicReply }>
   /** Sends every event after `after`, in order, until the returned function is called. */
   follow(id: string, after: number, on: Follower): () => void
 }

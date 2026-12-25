@@ -1,0 +1,6 @@
+.ask { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; position: sticky; bottom: 0; padding: 18px 0 14px; z-index: 2; }
+.ask::before { content: ''; position: absolute; inset: 0 -16px; z-index: -1; background: linear-gradient(transparent, rgb(27 52 140 / 0.96) 34%); }
+@media (max-height: 380px) { .ask { position: static; } } /* a low frame needs its room for the answers */
+.ask textarea { flex: 1; min-height: 50px; max-height: 40vh; field-sizing: content; resize: none; padding: 12px 20px; line-height: 1.5; background: var(--pale); color: var(--navy); border: 0; border-radius: 18px; box-shadow: var(--lift); }
+.ask textarea::placeholder { color: var(--soft); }
+.over { width: 100%; background: var(--rose); color: var(--wine); border-radius: 10px; padding: 4px 14px; font-weight: 600; font-size: 14px; }

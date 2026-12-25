@@ -10,7 +10,7 @@ import { Questions } from './Questions'
 import { ReviewForm } from './Review'
 import s from './Step.module.css'
 
-export function addressOf(agent: Agent): string {
+export function addressOf(agent: Pick<Agent, 'id' | 'stage' | 'unattended'>): string {
   if (agent.stage === 'collecting') return '/new'
   if (agent.stage === 'reading' && agent.unattended) return `/agents/${agent.id}/build`
   if (agent.stage === 'checking' && agent.unattended) return `/agents/${agent.id}/build`

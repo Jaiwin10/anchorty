@@ -1,0 +1,3 @@
+.who { display: flex; align-items: center; gap: clamp(14px, 2vw, 24px); }
+/* on a phone, a guest finds the account under "Your helpers" */
+@media (max-width: 560px) { .wide { display: none; } }

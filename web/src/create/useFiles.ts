@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { currentVisit } from '../account/visit'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
 import type { Me, SourceFile } from '../api/types'
+import { hold, track } from './uploads'
 
 export interface Item {
   key: string
@@ -23,7 +25,7 @@ let next = 0
 export function useFiles(limits: Me['limits'] | undefined, ready: boolean, agentId: () => Promise<string>) {
   const api = useApi()
   const [items, setItems] = useState<Item[]>([])
-  const now = useRef(items), sending = useRef(false)
+  const now = useRef(items), sending = useRef(false), visit = useRef(currentVisit())
   const update = useCallback((change: (items: Item[]) => Item[]) => {
     now.current = change(now.current)
     setItems(now.current)
@@ -53,18 +55,27 @@ export function useFiles(limits: Me['limits'] | undefined, ready: boolean, agent
   }, [limits, update])
 
   const waiting = items.some((i) => i.state === 'waiting')
+  const held = ready ? 0 : items.filter((i) => i.state === 'waiting').length
+  useEffect(() => {
+    hold(held)
+    return () => hold(0)
+  }, [held])
   useEffect(() => {
     if (!ready || !waiting || sending.current) return
     sending.current = true
-    void (async () => {
+    const same = () => currentVisit() === visit.current
+    track((async () => {
       let item: Item | undefined
-      while ((item = now.current.find((i) => i.state === 'waiting' && i.file))) {
+      while (same() && (item = now.current.find((i) => i.state === 'waiting' && i.file))) {
         const { key, file } = item
         patch(key, { state: 'uploading', problem: undefined })
         try {
-          const found = await api.addFile(await agentId(), file!)
+          const id = await agentId()
+          if (!same()) break // someone signed out meanwhile, and what's left is not for whoever comes next
+          const found = await api.addFile(id, file!)
+          if (!same()) break
           if (!now.current.some((i) => i.key === key)) {
-            if (found.kept) await api.removeFile(await agentId(), found.name) // removed while it was on its way
+            if (found.kept) await api.removeFile(id, found.name) // removed while it was on its way
           } else if (found.status === 'ok') patch(key, { state: 'ready', name: found.name, characters: found.characters })
           else patch(key, { state: 'refused', problem: PROBLEMS[found.status], file: undefined })
         } catch (e) {
@@ -74,7 +85,7 @@ export function useFiles(limits: Me['limits'] | undefined, ready: boolean, agent
         }
       }
       sending.current = false
-    })()
+    })())
   }, [ready, waiting, api, agentId, patch])
 
   const remove = useCallback(async (item: Item) => {

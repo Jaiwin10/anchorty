@@ -65,6 +65,7 @@ export class Scene {
   private wordsMap = new CanvasTexture(document.createElement('canvas'))
   private rise = 0
   private resting = false
+  private gone = false // the graphics card dropped us; a picture has taken over
   private tired = false // even with the fewest pixels it's too slow, so the liquid goes too
   private shown: FishState[] = []
 
@@ -166,7 +167,7 @@ export class Scene {
     this.run(!(this.opening ?? this.input)?.still)
   }
   private run(moving: boolean) {
-    if (!moving || this.resting) {
+    if (!moving || this.resting || this.gone) {
       cancelAnimationFrame(this.frame)
       this.frame = 0
     } else if (!this.frame) {
@@ -282,6 +283,7 @@ export class Scene {
     this.pointer = { x: e.clientX, y: e.clientY, seen: true } }
   private lost = (e: Event) => {
     e.preventDefault()
+    this.gone = true
     cancelAnimationFrame(this.frame)
     this.onLost?.()
   }

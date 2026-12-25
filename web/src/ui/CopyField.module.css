@@ -1,0 +1,7 @@
+.field { display: grid; gap: 8px; width: 100%; }
+.field label { font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.tall { display: grid; gap: 10px; justify-items: start; }
+.value { flex: 1 1 220px; width: 100%; min-height: 48px; padding: 11px 16px; background: var(--pale); color: var(--navy); border: 2px solid rgb(16 31 92 / 0.55); border-radius: 14px; font-size: 15px; line-height: 1.45; resize: none; }
+.said { font-size: 15px; font-weight: 600; }
+.said:empty { margin-top: -8px; }

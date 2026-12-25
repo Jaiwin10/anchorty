@@ -117,7 +117,7 @@ export function makeOctopus(shared: Uniforms) {
 export function pointsOn(shape: BufferGeometry, count: number): Float32Array {
   const p = shape.getAttribute('position').array, triangles = p.length / 9, out = new Float32Array(count * 3)
   for (let i = 0; i < count; i++) {
-    const t = Math.floor(Math.random() * triangles) * 9, a = Math.random(), b = Math.random() * (1 - a)
+    const t = Math.floor(Math.random() * triangles) * 9, a = 1 - Math.sqrt(Math.random()), b = Math.random() * (1 - a)
     for (let k = 0; k < 3; k++) out[i * 3 + k] = p[t + k]! * a + p[t + 3 + k]! * b + p[t + 6 + k]! * (1 - a - b)
   }
   return out

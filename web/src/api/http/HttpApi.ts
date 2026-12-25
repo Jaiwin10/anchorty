@@ -1,4 +1,4 @@
-import { ApiError, type Agent, type Api, type BuildEvent, type Changes, type ChatMessage, type ChatSummary, type Conflict, type Correction, type Follower, type Me, type NewCorrection, type PayWith, type Provider, type Question, type Reply, type Results, type Review, type ReviewChange, type Ruling, type SourceFile, type Version } from '../types'
+import { ApiError, type Agent, type AgentCard, type Api, type BuildEvent, type Changes, type ChatMessage, type ChatSummary, type Conflict, type Correction, type Follower, type Me, type NewCorrection, type PayWith, type ProgramKey, type Proof, type Provider, type PublicReply, type Question, type Reply, type Results, type Review, type ReviewChange, type Ruling, type Share, type ShareChange, type SourceFile, type Version } from '../types'
 
 const BASE = '/api/v1'
 const RETRY_MS = 3000
@@ -30,10 +30,14 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 export class HttpApi implements Api {
   me = () => call<Me>('GET', '/me')
   saveKey = async (provider: Provider, key: string) => { await call('PUT', `/keys/${provider}`, { key }) }
+  signIn = (next: string) => { location.assign(`${BASE}/auth/google/start?next=${enc(next)}`) }
+  signOut = () => call<void>('POST', '/auth/sign-out')
+  deleteAccount = () => call<void>('DELETE', '/me')
+  removeKey = (provider: Provider) => call<void>('DELETE', `/keys/${provider}`)
   create = (brief: string, payWith: PayWith, unattended: boolean) => call<Agent>('POST', '/agents', { brief, pay_with: payWith, unattended })
   agent = (id: string) => call<Agent>('GET', `/agents/${enc(id)}`)
   examples = () => call<Agent[]>('GET', '/examples')
-  agents = () => call<Agent[]>('GET', '/agents')
+  agents = () => call<AgentCard[]>('GET', '/agents')
   remove = (id: string) => call<void>('DELETE', `/agents/${enc(id)}`)
   change = (id: string, to: { brief?: string; unattended?: boolean }) => call<Agent>('PUT', `/agents/${enc(id)}`, to)
   payWith = (id: string, provider: Provider) => call<Agent>('PUT', `/agents/${enc(id)}/pay-with`, { pay_with: provider })
@@ -64,6 +68,13 @@ export class HttpApi implements Api {
   versions = (id: string) => call<Version[]>('GET', `/agents/${enc(id)}/versions`)
   changes = (id: string, version: number, since?: number) => call<Changes>('GET', `/agents/${enc(id)}/versions/${version}/changes${since ? `?since=${since}` : ''}`)
   restore = (id: string, version: number) => call<Agent>('POST', `/agents/${enc(id)}/versions/${version}/restore`)
+  share = (id: string) => call<Share>('GET', `/agents/${enc(id)}/share`)
+  saveShare = (id: string, to: ShareChange, understood: boolean) => call<Share>('PUT', `/agents/${enc(id)}/share`, { ...to, understood_quotes: understood })
+  programKeys = (id: string) => call<ProgramKey[]>('GET', `/agents/${enc(id)}/api-keys`)
+  addProgramKey = (id: string, name: string, dailyMessages: number) => call<ProgramKey & { key: string }>('POST', `/agents/${enc(id)}/api-keys`, { name, daily_messages: dailyMessages })
+  removeProgramKey = (id: string, keyId: string) => call<void>('DELETE', `/agents/${enc(id)}/api-keys/${enc(keyId)}`)
+  proof = (slug: string) => call<Proof>('GET', `/public/${enc(slug)}`)
+  askPublic = (slug: string, text: string, chatId?: string) => call<{ chat_id: string; message: PublicReply }>('POST', `/public/${enc(slug)}/chat`, { text, chat_id: chatId })
   conflicts = (id: string) => call<Conflict[]>('GET', `/agents/${enc(id)}/conflicts`)
 
   follow(id: string, after: number, on: Follower): () => void {

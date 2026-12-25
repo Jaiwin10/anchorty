@@ -8,5 +8,5 @@ import { routes } from './routes'
 export function open(path: string, api: Api) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   const view = render(<ApiProvider api={api}><RouterProvider router={router} /></ApiProvider>)
-  return { ...view, address: () => router.state.location.pathname }
+  return { ...view, address: () => router.state.location.pathname, search: () => router.state.location.search }
 }

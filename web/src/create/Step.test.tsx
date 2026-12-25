@@ -204,3 +204,12 @@ test('an agent deleted while it is open says so', async () => {
   act(() => gone())
   expect(screen.getByText(/doesn’t exist any more/)).toBeVisible()
 })
+
+test('a topic can be renamed just to change its capitals', async () => {
+  const { u } = await at('review', 'hr'), can = await column('It can answer')
+  await u.click(can.getByRole('button', { name: 'Rename gym subsidy' }))
+  const box = screen.getByRole('textbox', { name: 'New name for gym subsidy' })
+  await u.clear(box)
+  await u.type(box, 'Gym subsidy{Enter}')
+  expect(can.getByText('Gym subsidy')).toBeVisible()
+})

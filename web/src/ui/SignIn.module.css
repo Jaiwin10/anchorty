@@ -1,0 +1,7 @@
+.sheet { display: grid; justify-items: center; gap: 14px; padding: 40px 44px 30px !important; }
+.sheet img { margin-top: -120px; }
+.google { display: inline-flex !important; align-items: center; justify-content: center; gap: 12px; }
+.sheet .google { width: 100%; }
+.google svg { box-sizing: content-box; padding: 5px; border-radius: 8px; background: #fff; }
+.result { position: fixed; z-index: 19; top: 76px; left: 50%; translate: -50% 0; width: min(640px, calc(100vw - 32px)); }
+.row { display: flex; flex-wrap: wrap; gap: 4px 22px; }

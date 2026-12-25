@@ -3,7 +3,9 @@ import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { ButtonLink } from './ui/Button'
 import { Cursor } from './ui/Cursor'
 import { Page } from './ui/Page'
+import { framed } from './ui/framed'
 import { way } from './ui/passage'
+import { SignInResult } from './ui/SignIn'
 import { SpeedCheck } from './ui/SpeedCheck'
 
 const checkSpeed = new URLSearchParams(location.search).has('fps')
@@ -41,7 +43,8 @@ export function Root() {
   return (
     <>
       <Outlet />
-      <Cursor />
+      <SignInResult />
+      {!framed && <Cursor />}
       <ScrollRestoration />
       {checkSpeed && <SpeedCheck />}
     </>

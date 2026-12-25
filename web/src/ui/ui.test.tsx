@@ -64,7 +64,7 @@ test('a warning is announced, information is not an interruption', () => {
 })
 
 test('a page has one main area and sets the tab title', () => {
-  render(<MemoryRouter><Page water="low" title="New agent"><h1>What should it do?</h1></Page></MemoryRouter>)
+  render(<MemoryRouter><Page water="low" title="New agent" aside={null}><h1>What should it do?</h1></Page></MemoryRouter>)
   expect(screen.getByRole('main')).toContainElement(screen.getByRole('heading', { level: 1 }))
   expect(document.title).toBe('New agent · Anchorty')
 })

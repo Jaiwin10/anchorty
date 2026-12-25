@@ -1,0 +1,39 @@
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 24px; margin-bottom: 26px; }
+.none { display: grid; justify-items: start; gap: 18px; font-size: 18px; max-width: 34em; }
+.find { max-width: 420px; margin-bottom: 20px; }
+/* every row is its own stretch of sea, with sand at the bottom */
+.sea { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); row-gap: 30px; border-radius: 26px; overflow: clip; }
+.sea li { position: relative; display: flex; flex-direction: column; }
+.water { height: 356px; display: grid; justify-items: center; align-content: start; border-top: 9px solid #dcc78f; }
+.water i { width: 7px; height: calc(26px + var(--hang) * 204px); border-radius: 0 0 4px 4px; background: repeating-linear-gradient(-38deg, #e9d6a4 0 5px, #bda871 5px 7px); transition: height 1s var(--glide); }
+.water img { margin-top: -6px; transition: transform 0.4s var(--spring); }
+.sea li:hover .water img { transform: scale(1.05) rotate(-3deg); }
+.sand { position: relative; isolation: isolate; flex: 1; display: grid; justify-items: center; align-content: start; gap: 6px; margin-top: -26px; padding: 42px 14px 12px; text-align: center; color: var(--navy); font-size: 15px; }
+/* the sand itself lies behind, so its wavy edge doesn't cut anything else off */
+.sand::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #ecdaae var(--felt); background-blend-mode: soft-light; --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 26' preserveAspectRatio='none'%3E%3Cpath d='M0 13C67-3 133-3 200 13S333 29 400 13V26H0Z'/%3E%3C/svg%3E"); mask: var(--wave) top / 100.5% 26px no-repeat, linear-gradient(#000, #000) 0 25px / 100% 100% no-repeat; }
+.sand h2, .what h2 { font-size: 21px; line-height: 1.15; overflow-wrap: anywhere; }
+.sand h2 { min-height: 2.3em; display: grid; align-content: center; }
+.sea a, .list a { text-decoration: none; }
+/* the whole stretch can be pressed */
+.sea a::after, .list a::after { content: ''; position: absolute; inset: 0; border-radius: 20px; }
+.sea a::after { inset: -330px 0 0; }
+.sea a:hover, .list a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.delete { position: relative; z-index: 1; font-size: 15px; margin-top: auto; }
+.list { background-color: var(--cream); color: var(--navy); border-radius: 26px; padding: 10px 30px; box-shadow: var(--lift); max-width: 1000px; }
+.list li { position: relative; border-bottom: 2px dashed rgb(16 31 92 / 0.2); }
+.list li:last-child { border: 0; }
+.what { display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr) auto; gap: 6px 20px; align-items: center; padding: 12px 0; }
+.data { margin-top: 8px; }
+.guest { width: fit-content; margin-top: 32px; font-size: 14px; background: var(--cream); color: var(--navy); border-radius: 12px; padding: 5px 14px; }
+@media (max-width: 700px) {
+  .sea { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+  .sea li { flex-direction: row; background: #ecdaae; border-radius: 22px; }
+  .water { width: 104px; height: auto; align-content: center; border: 0; flex: none; }
+  .water i { display: none; }
+  .water img { width: 92px; margin: 0; }
+  .sand { justify-items: start; text-align: left; padding: 14px 16px 8px 0; margin: 0; }
+  .sand::before { display: none; }
+  .sea a::after { inset: 0 0 0 -104px; }
+  .sand h2 { min-height: 0; }
+  .what { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}

@@ -5,6 +5,7 @@
 .standing { display: grid; gap: 12px; margin-bottom: 22px; max-width: 940px; }
 .standing form { color: var(--navy); }
 .main p.guest { width: fit-content; margin-top: 40px; font-size: 14px; background: var(--cream); color: var(--navy); border-radius: 12px; padding: 5px 14px; }
+.again { width: fit-content; }
 .lead { font-size: 18px; margin: 16px 0 24px; }
 .row { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
 @media (max-width: 860px) { .frame { display: block; } .main { padding: 18px var(--gutter) 40px; } .who img { width: 52px; } }

@@ -1,0 +1,13 @@
+.title { margin-bottom: 28px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; max-width: 1080px; }
+.side { display: grid; gap: 24px; }
+.part { display: grid; gap: 16px; justify-items: start; }
+.part > ul, .part > form { width: 100%; }
+.side h2 { font-size: 26px; margin-bottom: 8px; }
+.email { overflow-wrap: anywhere; }
+.keys li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 2px dashed rgb(16 31 92 / 0.2); }
+.keys small { display: block; font-size: 15px; color: var(--soft); }
+.keys .bad { color: var(--danger); }
+.end { margin-top: 72px; text-align: right; }
+.end button { color: #ffb3c4; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }

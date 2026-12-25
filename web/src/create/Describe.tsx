@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { currentVisit } from '../account/visit'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
-import type { Me, Provider } from '../api/types'
+import { ApiError, type Me, type Provider } from '../api/types'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { GuestNote } from '../ui/GuestNote'
@@ -23,7 +24,7 @@ export function Describe() {
   const [settled, setSettled] = useState(text.trim().length >= SHORTEST)
   const [busy, setBusy] = useState<'questions' | 'unattended'>(), [error, setError] = useState<string>(), [over, setOver] = useState(false)
   const [chosen, setChosen] = useState(() => loadDraft().provider), [round, setRound] = useState(0), [full, setFull] = useState(false)
-  const words = useRef(text), who = useRef(me), pay = useRef(chosen), making = useRef<Promise<string>>(undefined)
+  const words = useRef(text), who = useRef(me), pay = useRef(chosen), making = useRef<Promise<string>>(undefined), visit = useRef(currentVisit())
   words.current = text
   who.current = me
   pay.current = chosen
@@ -31,12 +32,13 @@ export function Describe() {
   const loadMe = useCallback(() => api.me().then(setMe), [api])
   /** The agent behind this page, made the first time something needs it. */
   const agentId = useCallback(() => {
+    if (currentVisit() !== visit.current) return Promise.reject(new ApiError('no_session'))
     const known = loadDraft().id
     if (known) return Promise.resolve(known)
     return (making.current ??= (async () => {
       const m = who.current, key = m && usableKey(m, pay.current)
       const agent = await api.create(words.current.trim(), key?.provider ?? (m?.free_build === 'available' ? 'free' : m?.providers[0] ?? 'groq'), false)
-      saveDraft({ id: agent.id })
+      if (currentVisit() === visit.current) saveDraft({ id: agent.id })
       return agent.id
     })().catch((e) => {
       if (codeOf(e) === 'too_many_agents') setFull(true)

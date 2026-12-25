@@ -14,7 +14,7 @@ export function usableKey(me: Me, chosen?: Provider) {
 }
 
 /** Asks for an AI key, checks it and forgets it. */
-export function KeyForm({ me, provider: first, onSaved, onCancel }: { me: Me; provider?: Provider | null; onSaved(provider: Provider): Promise<void> | void; onCancel?(): void }) {
+export function KeyForm({ me, provider: first, onSaved, onCancel, plain = false }: { /** Without its own sheet, for where it's already on one. */ plain?: boolean; me: Me; provider?: Provider | null; onSaved(provider: Provider): Promise<void> | void; onCancel?(): void }) {
   const api = useApi()
   const [provider, setProvider] = useState<Provider>(first ?? me.providers[0] ?? 'groq')
   const [key, setKey] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState<string>()
@@ -33,7 +33,7 @@ export function KeyForm({ me, provider: first, onSaved, onCancel }: { me: Me; pr
     setBusy(false)
   }
   return (
-    <form className={s.key} onSubmit={save}>
+    <form className={`${s.key} ${plain ? s.flat : ''}`} onSubmit={save}>
       <p>Building runs on your own AI key. It’s stored encrypted and never shown again.</p>
       <label htmlFor="provider">Key from</label>
       <select id="provider" value={provider} onChange={(e) => setProvider(e.target.value as Provider)}>

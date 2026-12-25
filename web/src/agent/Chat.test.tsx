@@ -264,3 +264,40 @@ test('leaving while an answer is on its way finds it on return', async () => {
   expect(within(talk()).getAllByText(OVERTIME)).toHaveLength(1)
   expect(screen.queryByText(/Not sent/)).toBeNull()
 })
+
+test('a message that fails after moving to another conversation isn’t lost', async () => {
+  const { api, id, show, u } = await anAgent(), real = api.say
+  await real(id, 'Will it rain?')
+  let fail = () => {}
+  api.say = () => new Promise((_, no) => { fail = () => no(new ApiError('provider_unavailable')) })
+  show('chat')
+  await u.type(await box(), `${OVERTIME}{Enter}`)
+  await u.click(await screen.findByText('Earlier conversations'))
+  await u.click(screen.getByRole('button', { name: 'Will it rain?' }))
+  await waitFor(() => expect(within(talk()).getByText('Will it rain?')).toBeVisible())
+  fail()
+  expect(await screen.findByText(/A message in another conversation didn’t go through/)).toBeVisible()
+  api.say = real
+  await u.click(screen.getByRole('button', { name: 'Go back to it' }))
+  expect(within(talk()).getByText(OVERTIME)).toBeVisible()
+  await u.click(screen.getByRole('button', { name: 'Send again' }))
+  expect(await screen.findByText(/capped at 40 hours per month\.$/)).toBeVisible()
+})
+
+test('an old answer arriving doesn’t forget words that failed since', async () => {
+  const { api, id, show, u } = await anAgent(), real = api.say
+  await real(id, 'Will it rain?')
+  let answer = () => {}
+  api.say = (...a) => new Promise((yes) => { answer = () => { void real(...a).then(yes) } })
+  show('chat')
+  await u.type(await box(), `${OVERTIME}{Enter}`)
+  await u.click(await screen.findByText('Earlier conversations'))
+  await u.click(screen.getByRole('button', { name: 'Will it rain?' }))
+  api.say = async () => { throw new ApiError('key_needed') }
+  await u.type(await box(), 'And tomorrow?{Enter}')
+  await screen.findByText(/Not sent/)
+  answer()
+  await waitFor(async () => expect((await api.chats(id)).length).toBe(2))
+  await new Promise((r) => setTimeout(r, 30))
+  expect(sessionStorage.getItem(`anchorty-unsent-${id}`)).toBe('And tomorrow?')
+})

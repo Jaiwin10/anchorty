@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { currentVisit } from '../account/visit'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
 import { ApiError, type ChatMessage, type ChatSummary, type Me, type Provider } from '../api/types'
 import { KeyForm } from '../create/PayWith'
+import { octopusOf } from '../helpers/octopus'
 import { useKept } from '../create/useKept'
+import { AskBox } from '../ui/AskBox'
 import { Button } from '../ui/Button'
 import { still } from '../ui/motion'
 import { Notice } from '../ui/Notice'
@@ -11,7 +14,6 @@ import s from './Chat.module.css'
 import { Answer } from './Message'
 import { useAgentScreen } from './useAgentScreen'
 
-const LONGEST = 4000
 const KEY_TROUBLE = ['key_refused', 'key_needed', 'free_chats_used_up']
 /** After these, the message may have arrived all the same. */
 const UNSURE = ['offline', 'server_unreachable', 'interrupted']
@@ -44,6 +46,7 @@ export function Chat() {
   const [chat, setChat] = useState<string>(), [messages, setMessages] = useState<ChatMessage[]>([]), [pending, setPending] = useState<Pending>()
   const [earlier, setEarlier] = useState<ChatSummary[]>([]), [ideas, setIdeas] = useState<string[]>([]), [text, setText] = useKept(`anchorty-typing-${id}`, ''), [problem, setProblem] = useState<string>()
   const [me, setMe] = useState<Me>(), [otherKey, setOtherKey] = useState(false)
+  const [missed, setMissed] = useState<Pending & { chat?: string }>() // it failed after the person had moved on
   const box = useRef<HTMLTextAreaElement>(null), end = useRef<HTMLDivElement>(null)
   const open = useRef(0), here = useRef(false) // open counts conversations, so a late answer can't land in the wrong one
 
@@ -119,7 +122,7 @@ export function Chat() {
   useEffect(() => { if (askKey) api.me().then(setMe, () => {}) }, [api, askKey])
 
   async function send(words: string, before?: unknown) {
-    const mine = open.current
+    const mine = open.current, visit = currentVisit()
     setPending({ text: words })
     setOtherKey(false)
     keep('unsent', id, words)
@@ -129,7 +132,8 @@ export function Chat() {
         if (found) return void (open.current === mine && adopt(found))
       }
       const r = await api.say(id, words, chat)
-      keep('unsent', id)
+      if (kept('unsent', id) === words) keep('unsent', id) // there may be newer ones by now
+      if (currentVisit() !== visit) return
       if (!here.current) return keep('chat', id, r.chat_id) // for when they come back
       if (open.current !== mine) return
       setChat(r.chat_id)
@@ -142,6 +146,7 @@ export function Chat() {
       await work
     } catch (error) {
       if (open.current === mine) setPending({ text: words, error })
+      else if (here.current && currentVisit() === visit) setMissed({ text: words, error, chat })
     }
     if (underway.get(id) === work) underway.delete(id)
   }
@@ -157,24 +162,19 @@ export function Chat() {
     }
     void send(words)
   }
+  function goBack({ chat: where, ...failed }: Pending & { chat?: string }) {
+    setMissed(undefined)
+    void show(where)
+    setPending(failed)
+    keep('unsent', id, failed.text)
+  }
   function startAfresh() {
     if (pending?.error !== undefined && !text) setText(pending.text) // unsent words move back into the box
     keep('unsent', id)
     void show()
     box.current?.focus()
   }
-  const waiting = !!pending && pending.error === undefined, over = text.length - LONGEST, can = !!text.trim() && over <= 0 && !pending
-  function ask(e?: FormEvent) {
-    e?.preventDefault()
-    if (!can) return
-    void send(text.trim())
-    setText('')
-  }
-  const enter = (e: KeyboardEvent) => {
-    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
-    e.preventDefault()
-    ask()
-  }
+  const waiting = !!pending && pending.error === undefined
   const others = earlier.filter((c) => c.id !== chat), empty = !messages.length && !pending
 
   return (
@@ -191,13 +191,14 @@ export function Chat() {
           )}
         </div>
       )}
+      {missed && <Notice tone="warn" action={<Button kind="quiet" onClick={() => goBack(missed)}>Go back to it</Button>}>A message in another conversation didn’t go through: “{missed.text.length > 80 ? `${missed.text.slice(0, 77)}…` : missed.text}”</Notice>}
       {problem && <Notice tone="warn" action={<Button kind="quiet" onClick={() => void show(kept('chat', id))}>Try again</Button>}>{problem}</Notice>}
       <div role="log" aria-label="Conversation" aria-busy={waiting}>
         <ul className={s.talk}>
           {messages.map((m, i) => (m.role === 'user' ? <li key={m.id} className={`${s.mine} felt`}>{m.text}</li>
             : <Answer key={m.id} reply={m} question={messages[i - 1]?.text ?? ''} agentId={id} canCorrect={agent.stage === 'ready' && !agent.example} readOnly={!!agent.example} />))}
           {pending && <li className={`${s.mine} felt`}>{pending.text}</li>}
-          {waiting && <li className={s.wait}><img src="/art/octo-cream.webp" alt="" width="64" /> Looking through its files…</li>}
+          {waiting && <li className={s.wait}><img src={octopusOf(id)} alt="" width="64" /> Looking through its files…</li>}
         </ul>
       </div>
       {pending?.error !== undefined && (
@@ -221,12 +222,7 @@ export function Chat() {
         </div>
       )}
       <div ref={end} />
-      <form className={s.ask} onSubmit={ask}>
-        <label className="sr-only" htmlFor="question">Your question</label>
-        <textarea ref={box} id="question" rows={1} placeholder="Ask a question about its files" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={enter} aria-describedby={over > 0 ? 'too-long' : undefined} />
-        <Button type="submit" kind="light" disabled={!can}>Ask</Button>
-        {over > 0 && <p id="too-long" className={s.over}>{over === 1 ? '1 character too many' : `${over.toLocaleString('en')} characters too many`}</p>}
-      </form>
+      <AskBox ref={box} text={text} onText={setText} waiting={!!pending} onAsk={(words) => { void send(words); setText('') }} placeholder="Ask a question about its files" />
     </div>
   )
 }

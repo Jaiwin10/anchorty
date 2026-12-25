@@ -1,4 +1,4 @@
-import { ApiError, type Agent, type Api, type Asked, type BuildEvent, type Changes, type ChatMessage, type Conflict, type Correction, type Follower, type Me, type NewCorrection, type PayWith, type Provider, type Question, type Reason, type Reply, type Results, type Review, type ReviewChange, type Ruling, type SourceFile, type Stage, type Verdict, type Version } from '../types'
+import { ApiError, type Agent, type AgentCard, type Api, type Asked, type BuildEvent, type Changes, type ChatMessage, type Conflict, type Correction, type Follower, type Me, type NewCorrection, type PayWith, type ProgramKey, type Proof, type Provider, type PublicReply, type Question, type Reason, type Reply, type Results, type Review, type ReviewChange, type Ruling, type Share, type ShareChange, type SourceFile, type Stage, type Verdict, type Version } from '../types'
 
 /** What happens in the build. All but `procurement` use the HR demo. */
 export const SCENARIOS = ['hr', 'procurement', 'nokey', 'queued', 'paused', 'budget', 'failed', 'offline'] as const
@@ -30,6 +30,8 @@ interface Saved {
   rulings: Record<string, { at: number; ruling: Conflict['ruling'] }>
   corrections: (Omit<Correction, 'status'> & { at: number })[]
   filesChangedAt: number
+  share?: Share
+  programKeys?: ProgramKey[]
   /** The version chosen by going back, valid until another build finishes. */
   picked?: { finished: number; version: number }
 }
@@ -78,9 +80,9 @@ export class DemoApi implements Api {
   }
 
   // ------------------------------------------------------------ the recording
-  private script(): { after: number; event: Draft }[] {
+  private script(scenario: Scenario): { after: number; event: Draft }[] {
     const out: { after: number; event: Draft }[] = []
-    let t = this.scenario === 'queued' ? 8 : 0
+    let t = scenario === 'queued' ? 8 : 0
     const add = (gap: number, event: Draft) => out.push({ after: (t += gap), event })
     const round = (r: Recording['rounds'][number], gap: number) =>
       r.asked.forEach((a, i) => add(gap, { type: 'question', done: i + 1, total: r.asked.length, ...a }))
@@ -88,7 +90,7 @@ export class DemoApi implements Api {
 
     add(0, status('building'))
     add(0.2, { type: 'phase', phase: 'drafting' })
-    if (this.scenario === 'failed') {
+    if (scenario === 'failed') {
       add(3, status('failed', { code: 'internal_error' }))
       return out
     }
@@ -115,13 +117,13 @@ export class DemoApi implements Api {
     return out
   }
 
-  private runBuild(s: Saved, lead: { after: number; event: Draft }[] = []) {
-    let steps = this.script()
-    if (this.scenario === 'paused' || this.scenario === 'budget') {
+  private runBuild(s: Saved, lead: { after: number; event: Draft }[] = [], scenario = this.scenario) {
+    let steps = this.script(scenario)
+    if (scenario === 'paused' || scenario === 'budget') {
       const cut = steps.findIndex((x) => x.event.type === 'question' && x.event.done === 13) + 1
       const at = steps[cut - 1]!.after
       s.rest = steps.slice(cut).map((x) => ({ after: x.after - at + 1, event: x.event }))
-      const why: Draft = this.scenario === 'paused'
+      const why: Draft = scenario === 'paused'
         ? status('paused', { code: 'allowance_used_up', retry_at: new Date(Date.now() + 3 * 3600_000).toISOString() })
         : status('stopped', { code: 'token_budget_spent' })
       steps = [...steps.slice(0, cut), { after: at + 0.5, event: why }]
@@ -136,9 +138,17 @@ export class DemoApi implements Api {
     return raw ? (JSON.parse(raw) as Me['keys']) : this.scenario === 'nokey' ? [] : [{ provider: 'groq', last4: '4f2a', status: 'working' }]
   }
   me = async (): Promise<Me> => ({
-    user: { kind: 'guest', name: null, email: null, work_deleted_at: Date.now() / 1000 + 86400 },
-    keys: this.keys(), free_build: 'off', providers: ['groq', 'gemini', 'openai', 'openrouter'], sign_in: { google: false }, limits: LIMITS,
+    user: sessionStorage.getItem('demo-user') ? { kind: 'google', name: 'Demo', email: 'you@example.com', work_deleted_at: null } : { kind: 'guest', name: null, email: null, work_deleted_at: Date.now() / 1000 + 86400 },
+    keys: this.keys(), free_build: 'off', providers: ['groq', 'gemini', 'openai', 'openrouter'], sign_in: { google: true }, limits: LIMITS,
   })
+  signIn = (next: string) => {
+    sessionStorage.setItem('demo-user', '1')
+    location.assign(next)
+  }
+  private forget() { for (const k of Object.keys(sessionStorage)) if (k === 'demo-user' || k === 'demo-keys' || k.startsWith('demo:')) sessionStorage.removeItem(k) }
+  signOut = async () => { this.forget() }
+  deleteAccount = async () => { this.forget() }
+  removeKey = async (provider: Provider) => { sessionStorage.setItem('demo-keys', JSON.stringify(this.keys().filter((k) => k.provider !== provider))) }
   saveKey = async (provider: Provider, key: string) => {
     if (key.includes('wrong')) throw new ApiError('key_refused')
     sessionStorage.setItem('demo-keys', JSON.stringify([...this.keys().filter((k) => k.provider !== provider), { provider, last4: key.slice(-4), status: 'working' }]))
@@ -173,7 +183,7 @@ export class DemoApi implements Api {
     }
   }
   examples = async () => [] as Agent[]
-  agents = async () => Promise.all(Object.keys(sessionStorage).filter((k) => k.startsWith('demo:')).map((k) => this.agent(k.slice(5))))
+  agents = async (): Promise<AgentCard[]> => Promise.all(Object.keys(sessionStorage).filter((k) => k.startsWith('demo:')).map((k) => this.agent(k.slice(5))))
   remove = async (id: string) => { sessionStorage.removeItem(this.key(id)) }
   change = async (id: string, to: { brief?: string; unattended?: boolean }) => {
     this.write({ ...this.expect(id, 'collecting'), ...to })
@@ -188,7 +198,7 @@ export class DemoApi implements Api {
   addFile = async (id: string, file: File, replaces?: string): Promise<SourceFile> => {
     const s = this.expect(id, ...EDITABLE), ext = file.name.split('.').pop()?.toLowerCase() ?? ''
     if (file.size > LIMITS.file_bytes) throw new ApiError('too_large')
-    if (s.files.length >= LIMITS.files) throw new ApiError('too_many_files')
+    if (s.files.filter((f) => f.name !== replaces).length >= LIMITS.files) throw new ApiError('too_many_files')
     const state = !LIMITS.file_types.includes(ext) ? 'unsupported' : /scan/i.test(file.name) ? 'empty' : 'ok'
     const known = this.data.files.find((f) => f.name === file.name)
     const found: SourceFile = known ?? { name: file.name, size: file.size, status: state, characters: state === 'ok' ? Math.max(1, file.size) : 0, kept: state === 'ok' }
@@ -248,10 +258,7 @@ export class DemoApi implements Api {
     const rest = s.rest
     s.rest = []
     if (rest.length) this.schedule(s, [{ after: 0, event: status('building') }, { after: 0, event: { type: 'phase', phase: 'testing' } }, ...rest])
-    else {
-      this.scenario = 'hr'
-      this.runBuild(s)
-    }
+    else this.runBuild(s, [], 'hr') // this time it works
     return this.agent(id)
   }
   stop = async (id: string) => {
@@ -301,6 +308,54 @@ export class DemoApi implements Api {
     add(0, status('ready'))
     return out
   }
+  // ------------------------------------------------------------------ sharing
+  share = async (id: string): Promise<Share> => this.read(id).share ?? { enabled: false, slug: null, url: null, proof_url: null, show_details: false, daily_messages: 100, embed: false, embed_sites: [], embed_code: null }
+  private async mayPublish(id: string) {
+    if (!this.currentVersion(this.read(id))) throw new ApiError('not_tested_yet')
+    if ((await this.me()).user?.kind !== 'google') throw new ApiError('sign_in_needed')
+  }
+  saveShare = async (id: string, to: ShareChange, understood: boolean) => {
+    if (to.enabled) await this.mayPublish(id)
+    if (to.enabled && !understood) throw new ApiError('confirm_quotes')
+    if (to.embed_sites.some((x) => !/^(https:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+\/?$/.test(x.trim()))) throw new ApiError('invalid_input')
+    const slug = (await this.share(id)).slug ?? `demo-${id.slice(-6)}`, url = `${location.origin}/a/${slug}`
+    const share: Share = { ...to, slug, url, proof_url: `${location.origin}/p/${slug}`, embed_code: to.embed ? `<iframe src="${url}?embed=1" title="Chat" style="width:100%;height:600px;border:0" loading="lazy"></iframe>` : null }
+    this.write({ ...this.read(id), share })
+    return share
+  }
+  programKeys = async (id: string) => this.read(id).programKeys ?? []
+  addProgramKey = async (id: string, name: string, dailyMessages: number) => {
+    await this.mayPublish(id)
+    const key = `ak_demo${Math.random().toString(36).slice(2)}`, saved: ProgramKey = { id: `key_${key.slice(-8)}`, name, last4: key.slice(-4), daily_messages: dailyMessages, created_at: Date.now() / 1000, last_used_at: null }
+    const s = this.read(id)
+    this.write({ ...s, programKeys: [...(s.programKeys ?? []), saved] })
+    return { ...saved, key }
+  }
+  removeProgramKey = async (id: string, keyId: string) => {
+    const s = this.read(id)
+    this.write({ ...s, programKeys: (s.programKeys ?? []).filter((k) => k.id !== keyId) })
+  }
+  private shared(slug: string): Saved {
+    const s = Object.keys(sessionStorage).filter((k) => k.startsWith('demo:')).map((k) => this.read(k.slice(5))).find((x) => x.share?.slug === slug)
+    if (!s) throw new ApiError('not_found')
+    if (!s.share!.enabled) throw new ApiError('link_off')
+    return s
+  }
+  proof = async (slug: string): Promise<Proof> => {
+    const s = this.shared(slug), r = this.recorded(this.currentVersion(s)!), failed: Proof['weak_spots']['failed_by_type'] = {}
+    for (const [type, t] of Object.entries(r.by_type)) if (t.passed < t.total) failed[type as keyof typeof failed] = t.total - t.passed
+    return {
+      slug, name: s.review.name, purpose: s.review.purpose, verdict: r.verdict!, score: r.score, by_type: r.by_type, attacks: { total: r.attacks.length, held: r.attacks.filter((a) => a.held).length },
+      weak_spots: { failed_by_type: failed, attacks_that_worked: [...new Set(r.attacks.filter((a) => !a.held).map((a) => a.kind))], blocking: r.blocking, caveats: r.caveats },
+      tested_at: r.tested_at, models: r.models, independent_judge: r.independent_judge, details: s.share!.show_details ? { questions: r.questions, attacks: r.attacks, files: s.files.map((f) => f.name) } : null,
+    }
+  }
+  askPublic = async (slug: string, text: string, chatId?: string) => {
+    const s = this.shared(slug), names = s.share!.show_details, { message: m } = await this.say(s.id, text)
+    const message: PublicReply = { id: Date.now(), role: 'assistant', text: m.text, declined: m.declined, citations: m.citations.map((c) => ({ source: names ? c.source : null, quote: c.quote })) }
+    return { chat_id: chatId ?? 'public', message }
+  }
+
   conflicts = async (id: string): Promise<Conflict[]> => {
     const s = this.read(id), last = this.finishes(s).at(-1) ?? 0
     if (!this.happened(s).some((e) => e.type === 'conflicts_found')) return []
@@ -375,8 +430,8 @@ export class DemoApi implements Api {
   follow(id: string, after: number, on: Follower): () => void {
     let sent = after, timer: ReturnType<typeof setTimeout> | undefined, down: 'not yet' | 'now' | 'was' = 'not yet'
     const pump = () => {
+      if (down === 'now') return // the timer is what ends the outage
       clearTimeout(timer)
-      if (down === 'now') return
       if (!sessionStorage.getItem(this.key(id))) return
       const saved = this.read(id), now = Date.now() // one moment for both, or an event due in between is lost
       for (const e of this.happened(saved, now)) {

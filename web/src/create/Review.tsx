@@ -54,11 +54,11 @@ function Form({ id, problem, loaded, onSaved }: { id: string; problem?: string; 
   }
   /** A topic as last checked, or still to be checked if it is new. */
   const fresh = (topic: string): Topic => loaded.answers.find((t) => t.topic === topic) ?? { topic, status: 'unchecked', missing: '', quotes: [] }
-  const taken = (topic: string) => [...names(e.answers), ...e.declines].some((t) => t.toLowerCase() === topic.toLowerCase())
+  const taken = (topic: string, except?: Topic) => [...names(e.answers.filter((t) => t !== except)), ...e.declines].some((t) => t.toLowerCase() === topic.toLowerCase())
   const remove = (t: Topic) => set({ answers: e.answers.filter((x) => x !== t) })
   const row = (t: Topic, detail: ReactNode) => (
     <TopicRow key={t.topic} name={t.topic} detail={detail} onRemove={() => remove(t)}
-      onRename={(to) => { if (!taken(to)) set({ answers: e.answers.map((x) => (x === t ? fresh(to) : x)) }) }}
+      onRename={(to) => { if (!taken(to, t)) set({ answers: e.answers.map((x) => (x === t ? fresh(to) : x)) }) }}
       onDecline={() => set({ answers: e.answers.filter((x) => x !== t), declines: [...e.declines, t.topic] })} />
   )
   const of = (...states: Topic['status'][]) => e.answers.filter((t) => states.includes(t.status))

@@ -204,3 +204,82 @@ test('settings this page doesn’t show are left as they are', async () => {
   expect(save.mock.lastCall![1]).toMatchObject({ show_details: true, contact: true, suggested: ['How long is probation?'] })
   void id
 })
+
+// ---------------------------------------------------------------- hearing from visitors, and other AI apps
+test('visitors may leave messages if the owner wants that', async () => {
+  const { api, id, u } = await on()
+  await u.click(screen.getByRole('switch', { name: 'Let people leave you a message' }))
+  await waitFor(async () => expect((await api.share(id)).contact).toBe(true))
+})
+
+test('questions to offer visitors: picked from what it answers well, or written', async () => {
+  const { api, id, u } = await on()
+  const offers = within(await screen.findByRole('list', { name: 'It answers these well' }))
+  const first = offers.getAllByRole('button')[0]!, words = first.textContent!
+  await u.click(first)
+  await waitFor(async () => expect((await api.share(id)).suggested).toEqual([words]))
+  await u.type(screen.getByLabelText('Or write one'), 'How long is probation?{Enter}')
+  await waitFor(async () => expect((await api.share(id)).suggested).toEqual([words, 'How long is probation?']))
+  await u.click(screen.getByRole('button', { name: 'Remove How long is probation?' }))
+  await waitFor(async () => expect((await api.share(id)).suggested).toEqual([words]))
+})
+
+test('four suggested questions are the most', async () => {
+  const { api, id, show, u } = await signedIn()
+  await api.saveShare(id, { enabled: true, show_details: false, daily_messages: 100, embed: false, embed_sites: [], suggested: ['One question?', 'Two questions?', 'Three questions?', 'Four questions?'] }, true)
+  show('share')
+  expect(await screen.findByText(/Four is the most/)).toBeVisible()
+  expect(screen.queryByLabelText('Or write one')).toBeNull()
+  void u
+})
+
+test('a new key comes with what other AI apps need', async () => {
+  const { u } = await on()
+  await u.type(screen.getByLabelText('What is it for?'), 'Claude')
+  await u.click(screen.getByRole('button', { name: 'Make a key' }))
+  const key = (await screen.findByLabelText<HTMLInputElement>('Your new key')).value
+  const code = screen.getByLabelText<HTMLTextAreaElement>('Paste this into a terminal').value
+  expect(code).toBe(`claude mcp add --transport http hr-policy-assistant ${location.origin}/api/v1/mcp --header "Authorization: Bearer ${key}"`)
+  await u.click(screen.getByRole('tab', { name: 'Other AI apps' }))
+  const other = JSON.parse(screen.getByLabelText<HTMLTextAreaElement>('Settings for the app').value)
+  expect(other.mcpServers['hr-policy-assistant']).toEqual({ type: 'http', url: `${location.origin}/api/v1/mcp`, headers: { Authorization: `Bearer ${key}` } })
+})
+
+test('the tabs work with the arrow keys', async () => {
+  const { u } = await on()
+  await u.type(screen.getByLabelText('What is it for?'), 'Claude')
+  await u.click(screen.getByRole('button', { name: 'Make a key' }))
+  screen.getByRole('tab', { name: 'Claude Code' }).focus()
+  await u.keyboard('{ArrowRight}')
+  expect(screen.getByRole('tab', { name: 'Other AI apps' })).toHaveFocus()
+  expect(screen.getByRole('tab', { name: 'Other AI apps' })).toHaveAttribute('aria-selected', 'true')
+  await u.keyboard('{ArrowLeft}{ArrowLeft}')
+  expect(screen.getByRole('tabpanel', { name: 'Your own programs' })).toBeVisible()
+  expect(screen.getByLabelText<HTMLTextAreaElement>('An example to start from').value).toContain('/api/v1/ask')
+})
+
+test('a small copy of the public chat shows what a change does', async () => {
+  const { u } = await on(), copy = () => document.querySelector('[data-copy]')!
+  await waitFor(() => expect(copy().textContent).toContain('Tested: 19 of 24 passed'))
+  expect(copy().textContent).not.toContain('Leave a message')
+  expect(copy()).toHaveAttribute('aria-hidden', 'true')
+  await u.click(screen.getByRole('switch', { name: 'Let people leave you a message' }))
+  await waitFor(() => expect(copy().textContent).toContain('Leave a message'))
+  const words = within(await screen.findByRole('list', { name: 'It answers these well' })).getAllByRole('button')[0]!
+  const question = words.textContent!
+  await u.click(words)
+  await waitFor(() => expect(copy().textContent).toContain(question))
+})
+
+test('how to use a key can be read again later, without the key', async () => {
+  const { u } = await on()
+  expect(screen.queryByText('How to use a key')).toBeNull()
+  await u.type(screen.getByLabelText('What is it for?'), 'Claude')
+  await u.click(screen.getByRole('button', { name: 'Make a key' }))
+  expect(screen.queryByText('How to use a key')).toBeNull()
+  await u.click(screen.getByRole('button', { name: 'I’ve saved it' }))
+  await u.click(screen.getByText('How to use a key'))
+  const code = screen.getByLabelText<HTMLTextAreaElement>('Paste this into a terminal').value
+  expect(code).toContain('/api/v1/mcp')
+  expect(code).toContain('Bearer YOUR_KEY')
+})

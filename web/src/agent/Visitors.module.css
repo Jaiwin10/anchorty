@@ -1,0 +1,40 @@
+.early { display: grid; gap: 16px; font-size: 18px; max-width: 36em; }
+.shore { max-width: 1120px; border-radius: 30px; overflow: clip; box-shadow: 0 18px 50px -12px rgb(3 7 35 / 0.6); }
+
+.sky { position: relative; isolation: isolate; height: 340px; color: var(--navy); overflow: clip; }
+.sky.tall { height: 545px; }
+/* where the last wave turns into deep water */
+.sky::after { content: ''; position: absolute; z-index: 5; inset: auto 0 0; height: 84px; background: linear-gradient(transparent, rgb(29 58 147)); pointer-events: none; }
+.view { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+.head { position: relative; z-index: 4; padding: clamp(24px, 3.4vw, 42px) clamp(20px, 4vw, 48px) 0; max-width: 700px; }
+.head h1 { font-size: clamp(36px, 4.6vw, 64px); }
+.head h1:focus { outline: none; box-shadow: none; }
+.head p { margin: 12px 0 18px; font-size: 17px; max-width: 34em; }
+.far { bottom: 62px; }
+.mid { bottom: 12px; }
+.near { bottom: -52px; }
+/* bottles and the look-out sit between the far wave and the middle one */
+.afloat { position: absolute; left: 0; right: 0; bottom: 98px; }
+.lookout { position: absolute; right: clamp(24px, 9vw, 130px); bottom: 66px; animation: peek 5s ease-in-out infinite alternate; }
+@keyframes peek { from { transform: translateY(16px) rotate(-4deg); } to { transform: translateY(-4px) rotate(4deg); } }
+
+.water { position: relative; z-index: 1; display: grid; gap: 56px; padding: 26px clamp(18px, 4vw, 48px) 44px; color: var(--cream); background: linear-gradient(rgb(29 58 147), rgb(20 40 112) 380px, rgb(12 24 80)); }
+.water::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--felt); opacity: 0.1; mix-blend-mode: overlay; }
+.mail { display: grid; gap: 22px; }
+.below { display: grid; gap: 14px; }
+.lead { display: flex; gap: 16px; align-items: center; font-size: 17px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 34px; align-items: start; }
+.card { position: sticky; top: 18px; padding-top: 26px; }
+.card section { display: grid; gap: 12px; }
+.card h3 { font: 600 21px/1.32 var(--text); overflow-wrap: anywhere; }
+.card p { font-size: 16px; }
+.card p a { display: inline; min-height: 0; padding: 0; }
+.also { color: var(--soft); overflow-wrap: anywhere; }
+.more summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.more button { width: 100%; min-height: 48px; padding: 9px 0; text-align: left; font-weight: 600; border-bottom: 2px dashed rgb(247 233 198 / 0.3); overflow-wrap: anywhere; }
+.more button:hover, .more button[aria-pressed='true'] { color: var(--lime); }
+.more small { display: block; font-size: 14px; font-weight: 500; color: var(--mist); }
+.small { font-size: 14px; color: var(--mist); }
+.mail .small { text-align: center; }
+@media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); gap: 10px; } .card { position: static; scroll-margin: 16px; } }
+@media (max-width: 700px) { .shore { margin-inline: calc(var(--gutter) * -1 + 6px); border-radius: 24px; } .sky { height: 380px; } .sky.tall { height: 545px; } .far { bottom: 48px; } .mid { bottom: 8px; } .near { bottom: -40px; } .afloat { bottom: 76px; } }

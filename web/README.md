@@ -29,8 +29,9 @@ Run `npm run dev` in `web/` and open http://localhost:5173/new?scenario=hr. It r
 | `queued` | A build waiting its turn |
 | `paused`, `budget`, `failed` | Builds that stop halfway |
 | `offline` | A lost connection |
+| `showcase` | Agents with a past: visitors, messages, web pages, tries with other AI models. Start at http://localhost:5173/agents/show-hr/visitors?scenario=showcase |
 
-A file with "scan" in its name counts as unreadable. The recordings come from `scripts/make_demo.py`.
+A file with "scan" in its name counts as unreadable, a photo as a page to be read when the build starts. The recordings come from `scripts/make_demo.py`.
 
 ## Check it
 - `npm test` and `npm run typecheck`
@@ -41,9 +42,20 @@ A file with "scan" in its name counts as unreadable. The recordings come from `s
 - `src/api/`: the server's shapes, the real client and the stand-in. Screens only know the `Api` interface.
 - `src/create/`: describe, questions, review.
 - `src/build/`: `buildState.ts` turns events into the state of a build. The words and the sea both come from that state, so neither can show something the server didn't report.
-- `src/agent/`: chat, conflicts, results, files and versions, inside `AgentFrame`.
+- `src/agent/`: chat, conflicts, results, files, versions, sharing, visitors and other AI models, inside `AgentFrame`.
+- `src/public/`: what people outside see, the proof page and the public chat.
 - `src/scene/`: the 3D sea, loaded only on the build page.
 - `src/ui/`, `src/look/`: shared pieces, colours, fonts and the felt texture.
+
+## Pictures
+The felt creatures and waves in `public/art/` are drawn by code in `scripts/art/`, with the same felt as the 3D sea. To change one, edit `creatures.ts`, run `npm run dev`, and in another terminal:
+```bash
+node scripts/art/render.mjs crab lighthouse
+```
+Without names it draws all of them.
+
+## A preview without a server
+`npx vite build -c scripts/preview/vite.config.ts` writes the real screens with the `showcase` content to `dist-preview/`, as plain files that work at any address.
 
 ## Home page and speed
 Add `?fps` to any address to see frames per second, how much detail the 3D scene has settled on and which graphics card draws it. The scene lowers its own detail when frames come slowly. `npm run build` fails if the first load has more than 170 kB of script or 300 kB of pictures, or any 3D code.

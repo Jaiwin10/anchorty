@@ -1,6 +1,7 @@
 import { beforeAll, expect, test } from 'vitest'
 import type { Agent, BuildEvent } from '../api/types'
 import hr from '../api/demo/hr.json'
+import { captionFor } from './captions'
 import { emptyBuild, fish, fromAgent, passed, reduceBuild, type BuildState } from './buildState'
 
 type Draft = BuildEvent extends infer E ? (E extends BuildEvent ? Omit<E, 'id'> : never) : never
@@ -140,6 +141,13 @@ test('a retest of a finished agent starts from nothing', () => {
 
 test('kinds of events it doesn’t know change nothing', () => {
   const s = play(emptyBuild, ...first)
-  const after = reduceBuild(s, { id: s.lastId + 1, type: 'scan', file: 'a.pdf', done: 1, total: 3 } as never)
+  const after = reduceBuild(s, { id: s.lastId + 1, type: 'something_new', value: 1 } as never)
   expect(after).toEqual({ ...s, lastId: s.lastId + 1 })
+})
+
+test('pages being read from scans are counted, until something else happens', () => {
+  const s = play(emptyBuild, { type: 'status', stage: 'reading' }, { type: 'phase', phase: 'reading' }, { type: 'scan', file: 'a.pdf', done: 2, total: 5 })
+  expect(s.scan).toEqual({ file: 'a.pdf', done: 2, total: 5 })
+  expect(captionFor(s)).toEqual({ title: 'Reading scanned pages', body: 'Page 2 of 5, now a.pdf. Scans take longer than text.' })
+  expect(play(s, phase('drafting')).scan).toBeUndefined()
 })

@@ -5,3 +5,4 @@
 .value { flex: 1 1 220px; width: 100%; min-height: 48px; padding: 11px 16px; background: var(--pale); color: var(--navy); border: 2px solid rgb(16 31 92 / 0.55); border-radius: 14px; font-size: 15px; line-height: 1.45; resize: none; }
 .said { font-size: 15px; font-weight: 600; }
 .said:empty { margin-top: -8px; }
+.code { field-sizing: content; max-height: 260px; background: #0a1440; color: var(--lime); border-color: rgb(213 222 250 / 0.35); font: 500 14px/1.6 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }

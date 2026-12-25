@@ -1,0 +1,38 @@
+/* a stretch of sand with a stitched, wavy edge */
+.beach { position: relative; isolation: isolate; padding: 52px clamp(20px, 3.4vw, 38px) 32px; color: var(--navy); }
+.beach::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 0 0 28px 28px; background: #ecdaae var(--felt); background-blend-mode: soft-light; --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 30' preserveAspectRatio='none'%3E%3Cpath d='M0 20C120-4 260-2 420 13S760 32 920 15 1120-1 1200 10V30H0Z'/%3E%3C/svg%3E"); mask: var(--wave) top / 100% 30px no-repeat, linear-gradient(#000, #000) 0 29px / 100% 100% no-repeat; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; }
+.found:empty { display: none; }
+.found { margin-top: 12px; padding: 10px 18px; width: fit-content; border-radius: 6px 18px 18px 18px; background: var(--navy); color: var(--cream); font-weight: 600; overflow-wrap: anywhere; animation: say 0.45s var(--glide); }
+@keyframes say { from { scale: 0.85; opacity: 0; } }
+.beach fieldset { border: 0; padding: 0; margin-top: 14px; position: relative; }
+.beach legend { font-weight: 600; }
+/* the crab's way along the tops of the stones */
+.walk { position: relative; height: 68px; margin-top: 2px; }
+.walk > span { position: absolute; left: 0; bottom: -7px; width: calc(100% / 3); display: grid; justify-items: center; transform: translateX(calc(var(--at) * 100%)); transition: transform 0.75s cubic-bezier(0.45, 0.05, 0.25, 1); }
+.walk img { width: 122px; height: 72px; transform-origin: 50% 92%; animation: scuttle 0.15s ease-in-out 5 alternate; }
+.walk[data-busy] > span { animation: patrol 2.6s ease-in-out infinite alternate; }
+.walk[data-busy] img { animation-iteration-count: infinite; }
+@keyframes scuttle { from { transform: rotate(-5deg); } to { transform: rotate(5deg) translateY(-3px); } }
+@keyframes patrol { from { transform: translateX(0); } to { transform: translateX(200%); } }
+.stones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.stones label { display: flex; gap: 12px; align-items: flex-start; padding: 18px 20px 20px; border-radius: 24px 28px 22px 30px; background-color: #fff3d2; font-weight: 600; cursor: pointer; box-shadow: var(--lift); transition: background-color 0.25s, color 0.25s; }
+.stones label:nth-child(2) { border-radius: 30px 22px 28px 24px; }
+.stones label:has(:checked) { background-color: var(--navy); color: var(--lime); }
+.stones label:has(:disabled) { cursor: not-allowed; opacity: 0.75; }
+.stones label:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px; }
+.stones input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--lime); }
+.stones input:focus-visible { outline: 0; box-shadow: none; }
+.stones small { display: block; margin-top: 4px; font-size: 14.5px; font-weight: 500; line-height: 1.45; color: var(--soft); }
+.stones label:has(:checked) small { color: var(--mist); }
+@media (max-width: 760px) {
+  .beach { padding-inline: 18px; }
+  .stones { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 12px; margin-top: 10px; }
+  .stones label { padding-right: 96px; }
+  /* one above the other: it climbs up and down at the side */
+  .walk { position: absolute; z-index: 1; right: 6px; bottom: 0; top: 34px; height: auto; width: 88px; pointer-events: none; }
+  .walk > span { bottom: auto; top: 0; width: 100%; height: calc((100% - 24px) / 3 + 12px); padding-bottom: 12px; place-content: center; transform: translateY(calc(var(--at) * 100%)); }
+  .walk img { width: 84px; height: 50px; }
+  .walk[data-busy] > span { animation-name: climb; }
+}
+@keyframes climb { from { transform: translateY(0); } to { transform: translateY(200%); } }

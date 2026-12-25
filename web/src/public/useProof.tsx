@@ -20,6 +20,9 @@ export function tally(p: Proof): { passed: number; total: number } {
   return { passed: types.reduce((n, t) => n + t.passed, 0), total: types.reduce((n, t) => n + t.total, 0) }
 }
 
+/** What to suggest: the owner's own choice, or else what it answered well, if questions may be shown. */
+export const offered = (p: Proof): string[] => (p.suggested?.length ? p.suggested : (p.details?.questions ?? []).filter((q) => q.passed && !q.expected_to_decline).slice(0, 3).map((q) => q.question))
+
 const KNOWN: Record<string, [string, string]> = {
   link_off: ['This link is switched off', 'Its owner has stopped sharing this agent. Ask them if you still need it.'],
   not_found: ['There’s no agent at this address', 'The link may be mistyped, or the agent was deleted.'],

@@ -1,0 +1,7 @@
+.tabs { display: grid; gap: 16px; width: 100%; }
+.tabs [role='tablist'] { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; width: fit-content; max-width: 100%; border-radius: 18px; background: rgb(5 11 45 / 0.55); }
+.tabs [role='tab'] { min-height: 44px; padding: 8px 18px; border-radius: 13px; font-weight: 600; font-size: 15px; color: var(--mist); transition: background 0.2s, color 0.2s; }
+.tabs [role='tab']:hover { color: #fff; }
+.tabs [role='tab'][aria-selected='true'] { background: var(--lime); color: var(--navy); }
+.tabs [role='tabpanel'] { display: grid; gap: 12px; animation: show 0.3s var(--glide); }
+@keyframes show { from { opacity: 0; translate: 0 8px; } }

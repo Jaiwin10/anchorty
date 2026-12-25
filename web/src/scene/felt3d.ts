@@ -5,14 +5,14 @@ import {
 import { FISH_FRAGMENT, FISH_VERTEX, SOLID_FRAGMENT, SOLID_VERTEX } from './shaders'
 
 export type Uniforms = Record<string, IUniform>
-interface Part { shape: BufferGeometry; colour: string; at?: Matrix4; sway?: number }
+export interface Part { shape: BufferGeometry; colour: string; at?: Matrix4; sway?: number }
 
 const CREAM = '#ffe7ad', CREAM_DEEP = '#ffdd98', ROPE = '#f3e2b8', ANCHOR = '#3f69ef', INK = '#0c1748'
-const place = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, s: [number, number, number] = [1, 1, 1]) =>
+export const place = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, s: [number, number, number] = [1, 1, 1]) =>
   new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(rx, ry, rz)), new Vector3(...s))
 
 /** Several shapes as one, each with its own colour. */
-function sew(parts: Part[]): BufferGeometry {
+export function sew(parts: Part[]): BufferGeometry {
   const position: number[] = [], normal: number[] = [], colour: number[] = [], sway: number[] = []
   for (const part of parts) {
     const g = part.shape.index ? part.shape.toNonIndexed() : part.shape
@@ -38,7 +38,7 @@ function instanced(from: BufferGeometry): InstancedBufferGeometry {
 }
 
 /** Felt: the same shape drawn many times, each a little larger and with fewer fibres left. */
-function felted(shape: BufferGeometry, shared: Uniforms, { shells, length, scale, ambient = 1, sway = 0 }: { shells: number; length: number; scale: number; ambient?: number; sway?: number }) {
+export function felted(shape: BufferGeometry, shared: Uniforms, { shells, length, scale, ambient = 1, sway = 0 }: { shells: number; length: number; scale: number; ambient?: number; sway?: number }) {
   const g = instanced(shape)
   g.setAttribute('aS', new InstancedBufferAttribute(Float32Array.from({ length: shells }, (_, i) => i / (shells - 1)), 1))
   g.instanceCount = shells

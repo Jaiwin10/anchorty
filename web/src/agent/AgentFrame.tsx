@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
-import type { Agent, Me, Provider } from '../api/types'
+import type { Agent, Me, PageNews as PageNewsEvent, Provider, SourceFile } from '../api/types'
 import { useAgent } from '../api/useAgent'
+import { shortAddress } from '../create/address'
 import { KeyForm, PROVIDERS, usableKey } from '../create/PayWith'
 import { addressOf } from '../create/Step'
 import { octopusOf } from '../helpers/octopus'
@@ -20,20 +21,20 @@ import s from './AgentFrame.module.css'
 import type { AgentScreen } from './useAgentScreen'
 
 const SCREENS: Record<string, { label: string; water: Water }> = {
-  chat: { label: 'Chat', water: 'deep' }, results: { label: 'Results', water: 'deeper' }, files: { label: 'Files', water: 'deeper' }, versions: { label: 'Versions', water: 'deeper' }, share: { label: 'Share', water: 'deeper' }, conflicts: { label: 'Conflicts', water: 'deep' },
+  chat: { label: 'Chat', water: 'deep' }, results: { label: 'Results', water: 'deeper' }, files: { label: 'Files', water: 'deeper' }, versions: { label: 'Versions', water: 'deeper' }, share: { label: 'Share', water: 'deeper' }, visitors: { label: 'Visitors', water: 'deeper' }, models: { label: 'AI models', water: 'deeper' }, conflicts: { label: 'Conflicts', water: 'deep' },
 }
 
 /** Everything around an agent's screens: where you are, who it is, how far it can be trusted. */
 export function AgentFrame() {
   const { id = '' } = useParams(), { pathname } = useLocation(), navigate = useNavigate(), api = useApi()
-  const { agent, refresh, error, retry } = useAgent(id)
+  const { agent, refresh, news, error, retry } = useAgent(id)
   const [lost, setLost] = useState<Me>() // an agent that isn't found may just mean the session has ended
   useEffect(() => { if (error && codeOf(error) === 'not_found') api.me().then(setLost, () => {}) }, [api, error])
   const at = SCREENS[pathname.split('/')[3] ?? ''] ?? SCREENS.chat!
   // Nothing to talk to yet: back to setting it up, or to the build.
   const elsewhere = agent && !agent.version && !agent.can_chat && !agent.example ? addressOf(agent) : undefined
   useEffect(() => { if (elsewhere) navigate(elsewhere, { replace: true }) }, [elsewhere, navigate])
-  const screen = useMemo(() => agent && ({ agent, refresh } satisfies AgentScreen), [agent, refresh])
+  const screen = useMemo(() => agent && ({ agent, refresh, news } satisfies AgentScreen), [agent, refresh, news])
 
   if (error && lost?.user === null && lost.sign_in.google)
     return (
@@ -56,16 +57,16 @@ export function AgentFrame() {
   const ready = agent.verdict === 'ready' || agent.verdict === 'ready_with_caveats', later = agent.version || agent.example ? undefined : 'After its first test'
   const name = agent.name ?? 'Your agent'
   return (
-    <Page water={at.label === 'Results' && ready ? 'floor' : at.water} title={`${name}: ${at.label.toLowerCase()}`} framed>
+    <Page water={at.label === 'Results' && ready ? 'floor' : at.water} title={`${name}: ${at.label === 'AI models' ? at.label : at.label.toLowerCase()}`} framed>
       <div className={s.frame}>
-        <RopeNav label="This agent" knots={[{ to: 'chat', label: 'Chat' }, { to: 'results', label: 'Results', later }, { to: 'files', label: 'Files' }, ...(agent.example ? [] : [{ to: 'versions', label: 'Versions', later }, { to: 'share', label: 'Share', later }])]} />
+        <RopeNav label="This agent" knots={[{ to: 'chat', label: 'Chat' }, { to: 'results', label: 'Results', later }, { to: 'files', label: 'Files' }, ...(agent.example ? [] : [{ to: 'versions', label: 'Versions', later }, { to: 'share', label: 'Share', later }, { to: 'visitors', label: 'Visitors', later }])]} />
         <main className={s.main}>
           <div className={s.who}>
-            <img src={octopusOf(id)} alt="" width="62" />
+            <img src={octopusOf(agent.name, id)} alt="" width="62" />
             <p className={s.name}>{name}</p>
             <VerdictTag verdict={agent.verdict} />
           </div>
-          {!agent.example && <Standing agent={agent} onStarted={() => navigate(`/agents/${id}/build`)} onChanged={refresh} />}
+          {!agent.example && <Standing agent={agent} news={news} onStarted={() => navigate(`/agents/${id}/build`)} onChanged={refresh} />}
           <Outlet context={screen} />
           <GuestNote className={s.guest} />
         </main>
@@ -75,7 +76,7 @@ export function AgentFrame() {
 }
 
 /** One line on whether what you see is what was tested. */
-function Standing({ agent, onStarted, onChanged }: { agent: Agent; onStarted(): void; onChanged(): Promise<void> }) {
+function Standing({ agent, news, onStarted, onChanged }: { agent: Agent; news?: PageNewsEvent; onStarted(): void; onChanged(): Promise<void> }) {
   const api = useApi()
   const [busy, setBusy] = useState(false), [error, setError] = useState<string>(), [me, setMe] = useState<Me>(), [askKey, setAskKey] = useState(false), [round, setRound] = useState(0), [dropping, setDropping] = useState(false)
   useEffect(() => { if (askKey) api.me().then((m) => { setMe(m); setError(undefined) }, (e) => setError(sentence(e))) }, [api, askKey, round])
@@ -104,8 +105,10 @@ function Standing({ agent, onStarted, onChanged }: { agent: Agent; onStarted(): 
     setBusy(true)
     setError(undefined)
     try {
-      await api.resume(agent.id)
-      onStarted()
+      const { stage } = await api.resume(agent.id)
+      if (stage !== 'ready') return onStarted()
+      setError('It’s trying another AI model right now. Test your changes once that’s over, or stop it under AI models.')
+      setBusy(false)
     } catch (e) {
       if (codeOf(e) === 'key_needed') setAskKey(true)
       setError(sentence(e))
@@ -144,13 +147,21 @@ function Standing({ agent, onStarted, onChanged }: { agent: Agent; onStarted(): 
       </div>
     )
   }
-  if (!agent.needs_retest) return null
-  const saved = me && usableKey(me)
+  const held = agent.reason?.code === 'new_version_held_back' ? agent.reason.version : undefined, watched = agent.watch && agent.watch !== 'off'
+  if (!held && !agent.needs_retest) return null
+  const saved = me && usableKey(me), again = () => (agent.pays === 'pool' ? setAskKey(true) : void test())
   return (
     <div className={s.standing}>
-      <Notice tone="info" action={!askKey && <Button kind="quiet" busy={busy} onClick={() => (agent.pays === 'pool' ? setAskKey(true) : void test())}>Test the changes</Button>}>
-        You’ve made changes it hasn’t been tested with.
-      </Notice>
+      {held ? (
+        <Notice tone="info" action={<span className={s.row}><Button kind="quiet" onClick={() => setDropping(true)}>{`Use version ${held} anyway`}</Button>{!askKey && <Button kind="quiet" busy={busy} onClick={again}>Test again</Button>}</span>}>
+          Something it reads on the web has changed, so version {held} was tested. It did worse, so version {agent.version} is still the current one. Another test includes everything you’ve changed since.
+        </Notice>
+      ) : (
+        <Notice tone="info" action={!askKey && <Button kind="quiet" busy={busy} onClick={again}>Test the changes</Button>}>
+          {watched ? 'Its web pages or something you changed are new since its last test.' : 'You’ve made changes it hasn’t been tested with.'}
+        </Notice>
+      )}
+      <PageNews agentId={agent.id} news={news} />
       {error && <Notice tone="warn" action={askKey && !me && <Button kind="quiet" onClick={() => setRound(round + 1)}>Try again</Button>}>{error}</Notice>}
       {askKey && me && (
         <>
@@ -159,6 +170,23 @@ function Standing({ agent, onStarted, onChanged }: { agent: Agent; onStarted(): 
           <KeyForm me={me} provider={agent.provider} onSaved={payAndTest} />
         </>
       )}
+      {held && dropping && (
+        <Confirm title={`Use version ${held}?`} yes="Use it" no={`Keep version ${agent.version}`} onClose={() => setDropping(false)} onYes={async () => { await api.restore(agent.id, held); await onChanged() }}>
+          It knows the new text of your web pages, but did worse in its test. Files and pages you’ve added, replaced or removed since that test are dropped, and there’s no way to get them back here. You can go back to version {agent.version} under Versions.
+        </Confirm>
+      )}
     </div>
   )
+}
+
+/** Which web pages are new, as long as the news came while someone was here. */
+function PageNews({ agentId, news }: { agentId: string; news?: PageNewsEvent }) {
+  const api = useApi(), [files, setFiles] = useState<SourceFile[]>()
+  useEffect(() => { if (news) api.files(agentId).then(setFiles, () => {}) }, [api, agentId, news])
+  if (!news || !files) return null
+  const named = (names: string[]) => names.map((n) => files.find((x) => x.name === n)?.url ?? n).map(shortAddress).join(', '), parts: string[] = []
+  if (news.changed.length) parts.push(`${named(news.changed)} ${news.changed.length === 1 ? 'has' : 'have'} changed on the web.`)
+  if (news.gone.length) parts.push(`${named(news.gone)} ${news.gone.length === 1 ? 'is' : 'are'} gone from the web.`)
+  if (news.unreadable?.length) parts.push(`${named(news.unreadable)} couldn’t be read for days.`)
+  return parts.length ? <p role="status">{parts.join(' ')}</p> : null
 }

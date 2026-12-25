@@ -1,6 +1,6 @@
 .lead { margin: 16px 0 24px; font-size: 18px; max-width: 34em; }
 .row { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
 .waiting { display: grid; justify-items: center; gap: 14px; text-align: center; max-width: 620px; margin: 2vh auto 0; }
-.waiting img { transform-origin: 50% 0; animation: swing 3.6s ease-in-out infinite; }
+.waiting > img { transform-origin: 50% 0; animation: swing 3.6s ease-in-out infinite; }
 .waiting p { font-size: 18px; background: var(--cream); border-radius: 14px; padding: 8px 18px; }
 @keyframes swing { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }

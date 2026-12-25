@@ -1,17 +1,11 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { fine } from './fine'
 
 test.use({ reducedMotion: 'reduce' } as object)
 const pdf = (name: string) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('x') })
 const LONG = { timeout: 40_000 }
 const OVERTIME = 'What is the maximum number of overtime hours I can work in a month?'
 
-async function fine(page: Page, name: string) {
-  const { violations } = await new AxeBuilder({ page: page as never }).analyze()
-  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${name} ${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} scrolls sideways`).toBeLessThanOrEqual(0)
-  await page.screenshot({ path: `test-results/look/agent-${name}-${page.viewportSize()!.width}.png` })
-}
 /** A finished agent, on its chat. */
 async function finished(page: Page) {
   await page.goto('/new?scenario=hr&speed=60')

@@ -3,7 +3,6 @@
 .env.*
 hosted.env
 !.env.example
-.streamlit/secrets.toml
 
 # Python
 __pycache__/
@@ -40,3 +39,4 @@ web/dist/
 web/test-results/
 web/playwright-report/
 .superpowers/
+web/dist-preview/

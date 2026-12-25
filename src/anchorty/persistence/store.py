@@ -2,7 +2,7 @@
 
 Large artifacts (definitions, eval sets, reports) live as JSON files under data/agents/<id>/; the database
 indexes them and stores everything that must survive a restart. WAL mode + a process-wide lock make it safe
-for the Streamlit UI thread and the background factory thread to share.
+for the web service's threads and the background worker to share.
 """
 
 from __future__ import annotations

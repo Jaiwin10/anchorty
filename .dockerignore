@@ -5,7 +5,6 @@ hosted.env
 data
 docs
 tests
-frontend
 web/node_modules
 web/dist
 web/e2e

@@ -2,7 +2,7 @@
 
 Resolution order (later wins):
   1. Defaults in this file
-  2. Environment variables / `.env` (python-dotenv) / Streamlit secrets (injected into env by app.py)
+  2. Environment variables / `.env` (python-dotenv)
   3. Non-secret UI overrides persisted in `<data_dir>/settings.json`
 
 Secrets (API keys) are only ever read from the environment and are never written to disk.

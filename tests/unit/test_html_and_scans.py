@@ -109,8 +109,8 @@ def test_a_blank_picture_is_empty_not_waiting_for_ever(tmp_path):
 
 def test_without_the_reader_scans_are_simply_unreadable(tmp_path, monkeypatch):
     monkeypatch.setattr(ocr, "available", lambda: False)
-    shutil.copy(os.path.join(os.path.dirname(__file__), "..", "..", "docs", "screenshots", "01-overview.png"), tmp_path / "a.png")
-    assert ocr.read_scans(tmp_path) == {} and load_path(tmp_path / "a.png").status == "empty"
+    shutil.copy(os.path.join(os.path.dirname(__file__), "..", "..", "web", "public", "art", "crab.webp"), tmp_path / "a.webp")
+    assert ocr.read_scans(tmp_path) == {} and load_path(tmp_path / "a.webp").status == "empty"
 
 
 def test_tables_inside_tables_lose_nothing():

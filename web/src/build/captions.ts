@@ -1,4 +1,4 @@
-import type { Conflict, Phase, Reason } from '../api/types'
+import type { Conflict, Phase, Reason, Scan } from '../api/types'
 import type { BuildState } from './buildState'
 
 export interface Caption { title: string; body: string }
@@ -15,8 +15,11 @@ const PHASES: Record<Phase, Caption> = {
   finishing: { title: 'Writing the report', body: 'Almost there.' },
 }
 
+export const scanCaption = (s: Scan): Caption => ({ title: 'Reading scanned pages', body: `Page ${s.done} of ${s.total}, now ${s.file}. Scans take longer than text.` })
+
 export function captionFor(s: BuildState, conflicts: Conflict[] = []): Caption {
   if (s.stage === 'ready') {
+    if (s.reason?.code === 'new_version_held_back') return { title: 'The new version isn’t used', body: '' }
     if (s.verdict === 'ready') return { title: 'It’s ready', body: '' }
     if (s.verdict === 'ready_with_caveats') return { title: 'Ready, with caveats', body: '' }
     return { title: 'Not ready yet', body: '' }
@@ -33,6 +36,7 @@ export function captionFor(s: BuildState, conflicts: Conflict[] = []): Caption {
     return s.lastRepair.kept
       ? { title: 'That repair helped', body: 'The better version stays. One more look at what still fails.' }
       : { title: 'That repair made it worse', body: 'So it was thrown away, and the earlier version stays.' }
+  if (s.scan) return scanCaption(s.scan)
   return s.phase ? PHASES[s.phase] : { title: 'Getting started', body: 'You can close this page. The build carries on, and shows here when you come back.' }
 }
 

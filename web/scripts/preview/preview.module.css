@@ -1,0 +1,18 @@
+.over { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 14px; background: rgb(10 20 64 / 0.62); overflow-y: auto; }
+.guide { position: relative; width: min(760px, 100%); padding: clamp(20px, 3.4vw, 32px); border-radius: 30px; background-color: var(--cream); color: var(--navy); box-shadow: 0 30px 80px -10px rgb(3 7 35 / 0.8); animation: up 0.6s var(--glide); }
+@keyframes up { from { translate: 0 40px; opacity: 0; } }
+.guide h2 { font-size: clamp(28px, 4.4vw, 42px); }
+.guide p { margin: 8px 0 12px; max-width: 36em; }
+.guide ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 2px 16px; }
+.guide li button { display: flex; gap: 14px; align-items: center; width: 100%; min-height: 62px; padding: 4px 14px 4px 8px; border-radius: 18px; text-align: left; transition: background 0.2s; }
+.guide li button:hover, .guide li button:focus-visible { background: rgb(169 198 251 / 0.55); }
+.guide li span { flex: none; display: grid; place-items: center; width: 56px; height: 54px; }
+.guide li img { max-width: 56px; max-height: 54px; transition: transform 0.4s var(--spring); }
+.guide li button:hover img { transform: rotate(-7deg) scale(1.1); }
+.guide b { font-size: 17px; }
+.guide small { display: block; font-size: 14px; font-weight: 500; color: var(--soft); }
+.guide label { display: flex; gap: 10px; align-items: center; min-height: 44px; margin-top: 12px; font-size: 15px; }
+.guide input { width: 20px; height: 20px; accent-color: var(--blue); }
+/* on the edge, where no screen has anything to press */
+.again { position: fixed; z-index: 60; right: 0; top: 46%; writing-mode: vertical-rl; min-width: 40px; padding: 18px 9px; border-radius: 14px 0 0 14px; background: var(--lime); color: var(--navy); font-weight: 600; font-size: 15px; box-shadow: 0 6px 20px rgb(3 7 35 / 0.45); }
+@media (max-width: 700px) { .again { min-width: 30px; padding: 14px 4px; font-size: 14px; } }

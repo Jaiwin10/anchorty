@@ -1,0 +1,18 @@
+.bubbles { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 6px; }
+.bubbles li { width: var(--size); aspect-ratio: 1; animation: rise 0.9s var(--glide) backwards; animation-delay: calc(min(var(--i), 8) * 55ms); }
+/* no two next to each other at the same height */
+.bubbles li:nth-child(3n + 1) { margin-top: 26px; }
+.bubbles li:nth-child(3n + 2) { margin-top: -14px; }
+.bubbles li:nth-child(4n) { margin-top: 38px; }
+.bubbles button { position: relative; width: 100%; height: 100%; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 17% 15%; border-radius: 50%; background: url(/art/bubble.webp) center / 100% 100% no-repeat; color: #fff8e4; text-align: center; animation: float 7s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -1.7s); transition: scale 0.45s var(--spring); }
+.bubbles button:hover { scale: 1.045; }
+.bubbles button::after { content: ''; position: absolute; inset: 2.4%; border-radius: 50%; border: 4px solid var(--lime); scale: 0.9; opacity: 0; transition: scale 0.4s var(--spring), opacity 0.15s; pointer-events: none; }
+.bubbles button[aria-pressed='true']::after { scale: 1; opacity: 1; }
+.bubbles b { font: 900 30px/1 var(--digits); color: var(--lime); }
+.bubbles span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 1.27; overflow-wrap: anywhere; hyphens: auto; text-wrap: balance; }
+.bubbles img { position: absolute; bottom: 11%; }
+/* the words make room for the fish */
+.bubbles button:has(img) span { -webkit-line-clamp: 3; }
+@keyframes rise { from { translate: 0 90px; scale: 0.6; opacity: 0; } }
+@keyframes float { from { transform: translate(-3px, 5px); } to { transform: translate(3px, -6px); } }
+@media (max-width: 700px) { .bubbles li { width: calc(var(--size) * 0.94); } .bubbles span { font-size: 14px; } }

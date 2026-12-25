@@ -26,9 +26,11 @@
 .list button { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 46px; padding: 8px 0; text-align: left; font-size: 14px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; border-bottom: 2px dashed rgb(16 31 92 / 0.2); }
 .list img { flex: none; }
 .page p.guest { width: fit-content; font-size: 14px; background: var(--cream); color: var(--navy); border-radius: 12px; padding: 5px 14px; text-shadow: none; }
+.lamp { position: absolute; right: clamp(10px, 3vw, 90px); bottom: clamp(130px, 21vh, 220px); }
 .pending { position: absolute !important; left: var(--gutter); top: 86px; width: min(540px, calc(100% - var(--gutter) * 2)); display: grid; gap: 14px; pointer-events: auto; }
 .line { color: var(--cream); position: absolute; left: var(--gutter); right: var(--gutter); bottom: 22px; pointer-events: none; }
 @media (max-width: 760px) {
+  .lamp { right: 50%; translate: 50% 0; scale: 0.8; bottom: 92px; }
   .say, .stopped { top: 78px; }
   .say p, .stopped > p { font-size: 16px; margin-top: 10px; }
   .number { display: none; }

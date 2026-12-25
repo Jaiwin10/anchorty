@@ -197,7 +197,7 @@ export function Chat() {
           {messages.map((m, i) => (m.role === 'user' ? <li key={m.id} className={`${s.mine} felt`}>{m.text}</li>
             : <Answer key={m.id} reply={m} question={messages[i - 1]?.text ?? ''} agentId={id} canCorrect={agent.stage === 'ready' && !agent.example} readOnly={!!agent.example} />))}
           {pending && <li className={`${s.mine} felt`}>{pending.text}</li>}
-          {waiting && <li className={s.wait}><img src={octopusOf(id)} alt="" width="64" /> Looking through its files…</li>}
+          {waiting && <li className={s.wait}><img src={octopusOf(agent.name, id)} alt="" width="64" /> Looking through its files…</li>}
         </ul>
       </div>
       {pending?.error !== undefined && (

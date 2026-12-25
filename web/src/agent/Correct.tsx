@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useApi } from '../api/context'
 import { sentence } from '../api/errors'
-import { Button } from '../ui/Button'
+import { Button, type Kind } from '../ui/Button'
 import { Field } from '../ui/Field'
 import s from './Chat.module.css'
 import { useAgentScreen } from './useAgentScreen'
 
+/** The server's limits for a test question. */
+export const testable = (question: string) => question.length >= 8 && question.length <= 500
+
 /** Turns a wrong answer into a question for the next test. */
-export function Correct({ question }: { question: string }) {
+export function Correct({ question, label = 'This is wrong', kind: look = 'quiet' }: { question: string; label?: string; kind?: Kind }) {
   const api = useApi(), { agent, refresh } = useAgentScreen()
   const [state, setState] = useState<'closed' | 'open' | 'saved'>('closed'), [kind, setKind] = useState<'answer' | 'decline'>('answer')
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState<string>()
   // The button that was pressed is gone, so focus moves on to what took its place.
   const first = useRef<HTMLInputElement>(null), thanks = useRef<HTMLParagraphElement>(null)
   useEffect(() => { (state === 'open' ? first : thanks).current?.focus() }, [state])
-  if (question.length < 8 || question.length > 500) return null // the server's limits for a test question
+  if (!testable(question)) return null
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -31,7 +34,7 @@ export function Correct({ question }: { question: string }) {
     setBusy(false)
   }
   if (state === 'saved') return <p ref={thanks} tabIndex={-1} role="status">Thanks. It becomes a question the next time the agent is tested.</p>
-  if (state === 'closed') return <Button kind="quiet" className={s.wrong} onClick={() => setState('open')}>This is wrong</Button>
+  if (state === 'closed') return <Button kind={look} className={s.wrong} onClick={() => setState('open')}>{label}</Button>
   return (
     <form className={s.correct} onSubmit={save}>
       <fieldset>

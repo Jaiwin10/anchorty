@@ -25,6 +25,7 @@ export function ResultPanel({ id, state, results, retested = false, onOpen }: { 
   return (
     <Sheet as="section" aria-label="Result" className={s.panel}>
       <h1>{captionFor(state).title}</h1>
+      {state.reason?.code === 'new_version_held_back' && <p>{`Version ${state.reason.version} did worse in its test, so version ${results.version} is still the current one. This is how version ${results.version} did:`}</p>}
       <p>{summary(results)}</p>
       {!results.independent_judge && <p className={s.note}>It was judged by an AI from its own family, which can be lenient.</p>}
       <TypeBars types={results.by_type} />

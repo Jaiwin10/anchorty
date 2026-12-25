@@ -31,7 +31,7 @@ export function ProofPage() {
   return (
     <Page water={ready ? 'floor' : 'deeper'} title={`${name}: proof`} aside={<ButtonLink kind="quiet" to="/">What is Anchorty?</ButtonLink>}>
       <div className={s.two}>
-        <div className={`${s.art} ${ready ? s.landed : ''}`} aria-hidden="true"><img src="/art/anchor.webp" alt="" width="230" /><img src={octopusOf(slug)} alt="" /></div>
+        <div className={`${s.art} ${ready ? s.landed : ''}`} aria-hidden="true"><img src="/art/anchor.webp" alt="" width="230" /><img src={octopusOf(p.name, slug)} alt="" /></div>
         <Sheet as="section" stitched className={s.proof} aria-label="Proof">
           <VerdictTag verdict={p.verdict} />
           <h1>{name}</h1>

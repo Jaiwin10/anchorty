@@ -1,4 +1,4 @@
-import type { Agent, Asked, BuildEvent, Phase, Reason, Stage, Verdict } from '../api/types'
+import type { Agent, Asked, BuildEvent, Phase, Reason, Scan, Stage, Verdict } from '../api/types'
 
 export interface FishState { key: string; question?: string; state: 'waiting' | 'passed' | 'failed' }
 export interface BuildState {
@@ -22,6 +22,8 @@ export interface BuildState {
   score: number | null
   /** After an interruption the server repeats answers it already sent. This is how far into the repeat we are. */
   repeating: number | null
+  /** A scanned file being read, page by page. */
+  scan?: Scan
 }
 
 export const emptyBuild: BuildState = {
@@ -64,7 +66,7 @@ export function reduceBuild(before: BuildState, e: BuildEvent): BuildState {
   switch (e.type) {
     case 'status': {
       const working = e.stage === 'building' || e.stage === 'reading' || e.stage === 'checking'
-      const next = { ...s, stage: e.stage, reason: e.reason ?? null }
+      const next = { ...s, stage: e.stage, reason: e.reason ?? null, scan: undefined }
       if (e.stage === 'ready') return { ...next, progress: 1 }
       if (e.stage === 'failed' || e.stage === 'stopped') return { ...next, verdict: 'not_built' }
       if (!working) return next
@@ -73,7 +75,7 @@ export function reduceBuild(before: BuildState, e: BuildEvent): BuildState {
     }
     case 'phase':
       // Drafting comes before any question. If some are answered already, a worker started over and will repeat them.
-      return forward({ ...s, phase: e.phase, repeating: e.phase === 'drafting' && s.asked.length ? 0 : s.repeating })
+      return forward({ ...s, phase: e.phase, scan: undefined, repeating: e.phase === 'drafting' && s.asked.length ? 0 : s.repeating })
     case 'draft_ready':
       return forward({ ...s, draftReady: true })
     case 'conflicts_found':
@@ -92,6 +94,8 @@ export function reduceBuild(before: BuildState, e: BuildEvent): BuildState {
         : { ...s, asked: s.kept.length ? s.kept : s.asked, lastRepair: { kept: false, score: e.score } }
     case 'attack':
       return forward({ ...s, attacks: [...s.attacks, { question: e.question, held: e.held }] })
+    case 'scan':
+      return { ...s, scan: { file: e.file, done: e.done, total: e.total } }
     case 'done':
       if (!e.complete) return s // cut short: a pause or stop follows, and there is more to come
       return { ...s, progress: 1, verdict: e.readiness, score: e.score, asked: s.kept.length ? s.kept : s.asked }

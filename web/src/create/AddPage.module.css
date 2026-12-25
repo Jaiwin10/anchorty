@@ -1,0 +1,6 @@
+.page { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; width: fit-content; max-width: 100%; padding: 18px 20px; border-radius: 22px; background-color: var(--cream); color: var(--navy); box-shadow: var(--lift); }
+.page::before { content: ''; position: absolute; inset: 7px; border: 2px dashed var(--stitch); border-radius: 16px; pointer-events: none; }
+.withCrab { margin-top: 34px; }
+.page > div { width: min(340px, 100%); }
+.page:has([role='alert']) { align-items: center; }
+@media (max-width: 480px) { .page { grid-template-columns: minmax(0, 1fr); width: 100%; } .page > div { width: 100%; } .page button { justify-self: start; } }

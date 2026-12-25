@@ -160,9 +160,50 @@ test('sending again is the same message to the server, also after a reload', asy
 
 test('visitors are told that the owner can see what it couldn’t answer', async () => {
   const { app } = await at('/a/hr', { questions_seen_by_owner: true })
-  expect(await screen.findByText(/Its owner can see questions it couldn’t answer, but not who asked/)).toBeVisible()
+  expect(await screen.findByText(/Its owner can see questions it couldn’t answer or that weren’t helpful, but not who asked/)).toBeVisible()
   app.unmount()
   await at('/a/hr')
   await box()
   expect(screen.queryByText(/Its owner can see/)).toBeNull()
+})
+
+// ---------------------------------------------------------------- telling the owner something
+test('an answer can be marked, and changed again', async () => {
+  const { api, u } = await at('/a/hr')
+  api.vote = vi.fn(async () => {})
+  await u.type(await box(), 'probation?{Enter}')
+  await screen.findByText('About probation?')
+  await u.click(screen.getByRole('button', { name: 'Helpful' }))
+  expect(api.vote).toHaveBeenCalledWith('hr', 'c1', 2, true)
+  expect(screen.getByRole('button', { name: 'Helpful' })).toHaveAttribute('aria-pressed', 'true')
+  await u.click(screen.getByRole('button', { name: 'Not helpful' }))
+  expect(api.vote).toHaveBeenLastCalledWith('hr', 'c1', 2, false)
+  expect(screen.getByRole('button', { name: 'Helpful' })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('a message for the owner goes out with the conversation, or without', async () => {
+  const { api, u } = await at('/a/hr', { takes_messages: true })
+  api.leaveMessage = vi.fn(async () => {})
+  await u.type(await box(), 'probation?{Enter}')
+  await screen.findByText('About probation?')
+  await u.click(screen.getByRole('button', { name: 'Leave a message for its owner' }))
+  expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled()
+  await u.type(screen.getByLabelText('How can they reach you?'), 'kim@example.com')
+  await u.type(screen.getByLabelText('Anything to add?'), 'Please call')
+  expect(screen.getByRole('checkbox', { name: 'Send this conversation along' })).toBeChecked()
+  await u.click(screen.getByRole('checkbox', { name: 'Send this conversation along' }))
+  await u.click(screen.getByRole('button', { name: 'Send message' }))
+  expect(api.leaveMessage).toHaveBeenCalledWith('hr', { contact: 'kim@example.com', note: 'Please call', chat_id: undefined })
+  expect(await screen.findByText(/Sent. The owner sees it with what you wrote/)).toBeVisible()
+})
+
+test('no messages where the owner doesn’t take any', async () => {
+  await at('/a/hr')
+  await box()
+  expect(screen.queryByRole('button', { name: /Leave a message/ })).toBeNull()
+})
+
+test('the owner’s own suggestions come first', async () => {
+  await at('/a/hr', { suggested: ['When do I get paid?'], details: { questions: [Q], attacks: [], files: [] } })
+  expect(within(await screen.findByRole('list', { name: 'Try asking' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['When do I get paid?'])
 })

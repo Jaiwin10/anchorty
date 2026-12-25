@@ -6,6 +6,8 @@ import { AgentFrame } from './agent/AgentFrame'
 import { Chat } from './agent/Chat'
 import { Conflicts } from './agent/Conflicts'
 import { FilesPage } from './agent/FilesPage'
+import { Models } from './agent/Models'
+import { Visitors } from './agent/Visitors'
 import { ResultsPage } from './agent/ResultsPage'
 import { SharePage } from './agent/Share'
 import { Versions } from './agent/Versions'
@@ -38,6 +40,8 @@ export const routes: RouteObject[] = [
           { path: 'files', element: <FilesPage /> },
           { path: 'versions', element: <Versions /> },
           { path: 'share', element: <SharePage /> },
+          { path: 'visitors', element: <Visitors /> },
+          { path: 'models', element: <Models /> },
           { path: 'conflicts/:key', element: <Conflicts /> },
         ],
       },

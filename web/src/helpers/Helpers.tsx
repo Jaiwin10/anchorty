@@ -88,7 +88,7 @@ export function Helpers() {
         <ul aria-label="Your helpers" data-look={hanging ? 'hanging' : 'list'} className={hanging ? s.sea : `${s.list} felt`}>
           {shown.map((a) => (
             <li key={a.id} style={hanging ? { '--hang': depthOf(a) } as object : undefined}>
-              {hanging && <div className={s.water} aria-hidden="true"><i /><img src={octopusOf(a.id)} alt="" width="124" /></div>}
+              {hanging && <div className={s.water} aria-hidden="true"><i /><img src={octopusOf(a.name, a.id)} alt="" width="124" /></div>}
               <div className={hanging ? s.sand : s.what}>
                 <h2><Link to={a.version ? `/agents/${a.id}/chat` : addressOf(a)} onClick={() => open(a)}>{nameOf(a)}</Link></h2>
                 <VerdictTag verdict={a.verdict} />

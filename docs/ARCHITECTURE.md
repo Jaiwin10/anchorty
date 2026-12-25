@@ -43,7 +43,7 @@ audit log (`events`) records each stage, warning and decision against the run id
 
 | Package | Owns | Contract (Pydantic) |
 |---|---|---|
-| `config` | settings resolution (defaults → env/.env/Streamlit secrets → UI overrides) | `Settings` (secrets env-only) |
+| `config` | settings resolution (defaults → env/.env → saved overrides) | `Settings` (secrets env-only) |
 | `llm` | provider adapters, role routing, fallback, rate limiting, cache, budget, telemetry, JSON validation with feedback retries | `ChatMessage`, `LLMResponse` |
 | `document_processing` | loading, profiling, chunking | `LoadedDocument`, `Chunk` |
 | `retrieval` | embeddings, vector store abstraction, BM25, hybrid RRF retrieval, rank diagnostics | `RetrievalResult` |

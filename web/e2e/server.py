@@ -25,11 +25,28 @@ from anchorty.config import Settings  # noqa: E402
 from anchorty.persistence.store import Store  # noqa: E402
 from anchorty.server.app import create_app  # noqa: E402
 from anchorty.server.config import ServerSettings  # noqa: E402
+from anchorty.server import pages  # noqa: E402
 from anchorty.server.db import ServerDB  # noqa: E402
+from anchorty.server.errors import ApiError  # noqa: E402
+from anchorty.server.fetch import Fetched  # noqa: E402
 from anchorty.server.service import Service  # noqa: E402
 from anchorty.server.worker import Worker  # noqa: E402
 
 PORT, THINKING_S = 8123, 0.4
+RETURNS = ["Customers may return any item within 30 days of delivery. Refunds are paid within 5 working days.",
+           "Customers may return any item within 60 days of delivery. Refunds are paid within 5 working days."]
+
+
+def website(url: str) -> Fetched:
+    """A shop's page that says something else at every look. The real fetch refuses addresses on this computer."""
+    if "missing" in url:
+        raise ApiError(422, "page_gone", "There is no page at this address.")
+    text = RETURNS[len(looks) % 2]
+    looks.append(url)
+    return Fetched(url if url.startswith("http") else f"https://{url}", "shop-example-returns.html", f"<html><body><h1>Returns</h1><p>{text}</p></body></html>".encode())
+
+
+looks: list[str] = []
 
 
 class SlowClients(SimClients):
@@ -55,6 +72,7 @@ def google(req: httpx.Request) -> httpx.Response:
 
 
 if __name__ == "__main__":
+    pages.fetch = website
     data = Path(tempfile.mkdtemp(prefix="anchorty-e2e-"))
     settings = Settings(data_dir=data, embedder="hashing", vector_backend="numpy", min_eval_cases=20, run_token_budget=5_000_000, llm_cache=False,
                         default_chunk_size=400, default_chunk_overlap=60)

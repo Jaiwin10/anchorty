@@ -86,15 +86,17 @@ Everybody keeps talking to the current version until a retest is done.
 - `GET /agents/{id}/files` says `gone: true` for a page that is no longer there, and `unread_since` (a time) while a page cannot be read.
   The last text is kept in both cases.
 - `POST /agents/{id}/pages/check` looks now. It returns the file names that `changed`, are `gone`, or `failed` to be checked or saved.
+- `failed_pages` in the file list counts scanned pages that could not be read. Each build tries them again.
 - Scanned pages, `png`, `jpg` and `webp` files are accepted with `scanned_pages` above 0 and `characters` 0. They are read when the agent
   starts or is retested, up to 60 pages. Their `warnings` say that numbers should be checked.
-- Citations carry the `url` of a web page.
+- Citations carry the `url` of a web page, in answers and in test results.
 
 ## Trying other AI models
 - `GET /keys/{provider}/models` lists what a saved key can use.
 - `POST /agents/{id}/trials` `{model}` asks the current version's own test questions with that model. `GET` returns `current` and `trials`, each with
   `score`, `pass_rate`, `by_type`, `tokens_per_answer` and `seconds_per_answer` (the model's own time; null if unknown); trials also list what got `better` and `worse`. `POST /stop` stops one.
-- `PUT /agents/{id}/model` `{model}` switches. People keep the tested model until a retest is done.
+- `PUT /agents/{id}/model` `{model}` switches. People keep the tested model until a retest is done. An empty `model` goes back to the usual one.
+- `resume` answers `409 busy` while a trial runs. A trial that still waits gives way to the retest and becomes `stopped`.
 
 ## Learning from visitors
 - `GET /agents/{id}/insights?days=` counts questions and lists `gaps`: questions the agent declined or that got a thumbs down, grouped by
@@ -102,7 +104,7 @@ Everybody keeps talking to the current version until a retest is done.
   page says so with `questions_seen_by_owner`, and the interface has to show that to visitors.
 - `POST /public/{slug}/feedback` `{chat_id, message_id, helpful}`.
 - With `contact: true` in the share settings visitors can `POST /public/{slug}/contact` `{contact, note?, chat_id?}`. It lands in
-  `GET /agents/{id}/inbox`, with the conversation if `chat_id` was given. Deleted after 90 days, or with `DELETE /agents/{id}/inbox/{id}`.
+  `GET /agents/{id}/inbox`, with the conversation up to that moment if `chat_id` was given. Deleted after 90 days, or with `DELETE /agents/{id}/inbox/{id}`.
 - `suggested` in the share settings are up to four questions to offer visitors; `GET /agents/{id}/suggestions` proposes some that pass.
 
 ## Sharing

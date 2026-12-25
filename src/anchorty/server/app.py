@@ -565,6 +565,8 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         if extra_tokens:
             payload["extra_tokens"] = extra_tokens
         if not db.drop_waiting(agent["agent_id"]):
+            if (db.active_job(agent["agent_id"]) or {}).get("kind") == "trial":
+                raise ApiError(409, "busy", "This agent is trying another model. Stop that, or retest when it is done.")
             return True  # it just started again by itself
         if not db.begin(agent["agent_id"], (sv.PAUSED, sv.STOPPED, sv.FAILED, sv.READY), sv.WORKING[kind], kind, payload):
             return False
@@ -577,7 +579,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         if agent["stage"] not in (sv.PAUSED, sv.STOPPED, sv.FAILED, sv.READY):
             raise wrong_stage(agent)
         has_files(agent)
-        if agent["stage"] == sv.READY and not releases.needs_retest(service, agent):
+        if agent["stage"] == sv.READY and not releases.needs_retest(service, agent) and not files.scans_waiting(service.workspace(agent).documents_dir):
             raise ApiError(409, "nothing_changed", "Nothing has changed since the last test.")
         extra = body.extra_tokens if body else 0
         if agent["funding"] == "own":

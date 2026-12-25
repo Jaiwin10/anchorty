@@ -37,6 +37,16 @@ def _cache(folder: Path, sha: str) -> Path:
 
 def cached(folder: Path, sha: str) -> dict[int, str]:
     """Page number to text, for the pages of this file that were read already."""
+    return {n: text for n, text in _saved(folder, sha).items() if n > 0}
+
+
+def failed(folder: Path, sha: str) -> set[int]:
+    """Pages that could not be read when it was tried. Every build tries again, but nobody should start one only for them."""
+    return {-n for n in _saved(folder, sha) if n < 0}
+
+
+def _saved(folder: Path, sha: str) -> dict[int, str]:
+    """The same with the failures: page 7 is noted as -7 if it could not be read."""
     try:
         return {int(k): v for k, v in json.loads(_cache(folder, sha).read_text(encoding="utf-8")).items()}
     except (OSError, ValueError):
@@ -92,24 +102,29 @@ def _reading_order(lines: list) -> list:
 
 
 def read_scans(folder: Path, on_page: Callable[[str, int, int], None] | None = None, max_pages: int = MAX_PAGES) -> dict[str, int]:
-    """Read every page in `folder` that has no text of its own yet. Returns how many pages were left unread per file."""
+    """Read every page in `folder` that is only a picture. Pages without any text come first, since the others may not be scans at all, and
+    pages that could not be read before come last. Returns how many pages were left unread per file."""
     if not available() or not folder.is_dir():
         return {}
     from anchorty.document_processing.loaders import load_path
 
-    todo: list[tuple[Path, str, list[int]]] = []
+    todo: list[tuple[int, Path, list[int]]] = []
     for p in sorted(folder.iterdir()):
         if p.is_file() and not p.name.startswith(".") and (doc := load_path(p)).unread_pages:
-            todo.append((p, doc.sha256, doc.unread_pages))
+            some_text, tried = {page.number for page in doc.pages}, failed(folder, sha256_bytes(p.read_bytes()))
+            for turn in range(3):
+                if pages := [n for n in doc.unread_pages if (2 if n in tried else int(n in some_text)) == turn]:
+                    todo.append((turn, p, pages))
     if not todo:
         return {}
     left: dict[str, int] = {}
     total, done = min(max_pages, sum(len(pages) for *_, pages in todo)), 0
     with _ONE_AT_A_TIME:
         reader = _Reader()
-        for path, sha, pages in todo:
+        for _, path, pages in sorted(todo, key=lambda x: x[0]):
             data = path.read_bytes()
-            found = cached(folder, sha)
+            sha = sha256_bytes(data)
+            found = _saved(folder, sha)
             for n in pages:
                 if done >= max_pages:
                     left[path.name] = left.get(path.name, 0) + 1
@@ -117,8 +132,10 @@ def read_scans(folder: Path, on_page: Callable[[str, int, int], None] | None = N
                 try:
                     img = open_image(data) if path.suffix.lower() in IMAGE_KINDS else pdf_text.render_page(data, n, LONG_SIDE)
                     found[n] = reader.text(img)
+                    found.pop(-n, None)
                 except Exception:  # one strange page must not cost the others; it stays unread, so the next build tries again
                     log.exception("Page %d of %s could not be read", n, path.name)
+                    found[-n] = ""
                     left[path.name] = left.get(path.name, 0) + 1
                 done += 1
                 _save(_cache(folder, sha), found)  # page by page: a restart does not begin again

@@ -7,6 +7,7 @@ error so the UI and reports can show them instead of silently dropping documents
 from __future__ import annotations
 
 import io
+import re
 import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -14,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 from anchorty.document_processing import ocr
-from anchorty.utils.text import sha256_bytes, slugify
+from anchorty.utils.text import sha256_bytes, sha256_text, slugify
 
 SUPPORTED_EXTENSIONS = {".pdf": "pdf", ".docx": "docx", ".txt": "txt", ".md": "md", ".csv": "csv",
                         ".xlsx": "xlsx", ".pptx": "pptx", ".html": "html", ".htm": "html", **ocr.IMAGE_KINDS}
@@ -83,19 +84,39 @@ def _doc_id(filename: str, digest: str) -> str:
     return f"{slugify(Path(filename).stem, 28)}-{digest[:6]}"
 
 
+_LOOKALIKES = str.maketrans("oil|sbz", "0111582")  # what a reader of pictures mixes up
+
+
+def _only_seen(seen: str, typed: str) -> str:
+    """What was read from a picture, without the lines that are typed on the page as well: those have no reading mistakes in them.
+    In doubt a line stays as it is. "27 days" below a typed "24 days" is something the owner has to know."""
+    def plain(line: str) -> str:
+        return "".join(line.lower().split()).translate(_LOOKALIKES)
+
+    known = {plain(line) for line in typed.splitlines()} - {""}
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(line for line in seen.splitlines() if plain(line) not in known)).strip()
+
+
 def _load_pdf(data: bytes, read: dict[int, str]) -> tuple[list[Page], list[str], list[int]]:
-    from anchorty.document_processing.pdf_text import read_pdf
+    from anchorty.document_processing.pdf_text import read_pdf, what_is_on
 
     pages, warnings, unread = [], [], []
-    for i, text in enumerate(read_pdf(data), start=1):
-        if text or read.get(i):
-            pages.append(Page(i, text or read[i]))
-            if not text:
-                warnings.append(f"page {i} was read from a scan; check important numbers")
-        else:
-            warnings.append(f"page {i} has no extractable text (scanned image?)")
-            if i not in read:
-                unread.append(i)
+    texts = read_pdf(data)
+    few_words = [i for i, text in enumerate(texts, start=1) if len(text) < 100]
+    kinds = what_is_on(data, few_words) if few_words else {}
+    for i, text in enumerate(texts, start=1):
+        # Scanner apps write their name under every page, so a few words do not mean that there is nothing left to read
+        if i not in read and (kinds[i] != "nothing" if not text else kinds.get(i) == "picture"):
+            unread.append(i)
+        if seen := _only_seen(read.get(i, ""), text):
+            text = f"{text}\n\n{seen}".strip()
+            warnings.append(f"page {i} was read from a scan; check important numbers")
+        elif not text:
+            warnings.append(f"page {i} is empty" if kinds[i] == "nothing" else f"page {i} has no extractable text (scanned image?)")
+        elif i in unread:
+            warnings.append(f"page {i} is a picture with only a few words of text on it")
+        if text:
+            pages.append(Page(i, text))
     return pages, warnings, unread
 
 
@@ -290,6 +311,8 @@ def load_bytes(filename: str, data: bytes, folder: Path | None = None) -> Loaded
     if (doc.tabular and not doc.rows) or (not doc.tabular and doc.char_count < 20):
         doc.status = "empty"
         doc.error = f"{kind.upper()} has no data rows under a header" if doc.tabular else "No extractable text found in document"
+    if read:  # what was read from its pictures belongs to a file: whatever was made from it before that has to be made again
+        doc.sha256 = sha256_text(digest + doc.text)
     return doc
 
 

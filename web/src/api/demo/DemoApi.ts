@@ -80,9 +80,9 @@ export class DemoApi implements Api {
   }
 
   // ------------------------------------------------------------ the recording
-  private script(): { after: number; event: Draft }[] {
+  private script(scenario: Scenario): { after: number; event: Draft }[] {
     const out: { after: number; event: Draft }[] = []
-    let t = this.scenario === 'queued' ? 8 : 0
+    let t = scenario === 'queued' ? 8 : 0
     const add = (gap: number, event: Draft) => out.push({ after: (t += gap), event })
     const round = (r: Recording['rounds'][number], gap: number) =>
       r.asked.forEach((a, i) => add(gap, { type: 'question', done: i + 1, total: r.asked.length, ...a }))
@@ -90,7 +90,7 @@ export class DemoApi implements Api {
 
     add(0, status('building'))
     add(0.2, { type: 'phase', phase: 'drafting' })
-    if (this.scenario === 'failed') {
+    if (scenario === 'failed') {
       add(3, status('failed', { code: 'internal_error' }))
       return out
     }
@@ -117,13 +117,13 @@ export class DemoApi implements Api {
     return out
   }
 
-  private runBuild(s: Saved, lead: { after: number; event: Draft }[] = []) {
-    let steps = this.script()
-    if (this.scenario === 'paused' || this.scenario === 'budget') {
+  private runBuild(s: Saved, lead: { after: number; event: Draft }[] = [], scenario = this.scenario) {
+    let steps = this.script(scenario)
+    if (scenario === 'paused' || scenario === 'budget') {
       const cut = steps.findIndex((x) => x.event.type === 'question' && x.event.done === 13) + 1
       const at = steps[cut - 1]!.after
       s.rest = steps.slice(cut).map((x) => ({ after: x.after - at + 1, event: x.event }))
-      const why: Draft = this.scenario === 'paused'
+      const why: Draft = scenario === 'paused'
         ? status('paused', { code: 'allowance_used_up', retry_at: new Date(Date.now() + 3 * 3600_000).toISOString() })
         : status('stopped', { code: 'token_budget_spent' })
       steps = [...steps.slice(0, cut), { after: at + 0.5, event: why }]
@@ -198,7 +198,7 @@ export class DemoApi implements Api {
   addFile = async (id: string, file: File, replaces?: string): Promise<SourceFile> => {
     const s = this.expect(id, ...EDITABLE), ext = file.name.split('.').pop()?.toLowerCase() ?? ''
     if (file.size > LIMITS.file_bytes) throw new ApiError('too_large')
-    if (s.files.length >= LIMITS.files) throw new ApiError('too_many_files')
+    if (s.files.filter((f) => f.name !== replaces).length >= LIMITS.files) throw new ApiError('too_many_files')
     const state = !LIMITS.file_types.includes(ext) ? 'unsupported' : /scan/i.test(file.name) ? 'empty' : 'ok'
     const known = this.data.files.find((f) => f.name === file.name)
     const found: SourceFile = known ?? { name: file.name, size: file.size, status: state, characters: state === 'ok' ? Math.max(1, file.size) : 0, kept: state === 'ok' }
@@ -258,10 +258,7 @@ export class DemoApi implements Api {
     const rest = s.rest
     s.rest = []
     if (rest.length) this.schedule(s, [{ after: 0, event: status('building') }, { after: 0, event: { type: 'phase', phase: 'testing' } }, ...rest])
-    else {
-      this.scenario = 'hr'
-      this.runBuild(s)
-    }
+    else this.runBuild(s, [], 'hr') // this time it works
     return this.agent(id)
   }
   stop = async (id: string) => {
@@ -433,8 +430,8 @@ export class DemoApi implements Api {
   follow(id: string, after: number, on: Follower): () => void {
     let sent = after, timer: ReturnType<typeof setTimeout> | undefined, down: 'not yet' | 'now' | 'was' = 'not yet'
     const pump = () => {
+      if (down === 'now') return // the timer is what ends the outage
       clearTimeout(timer)
-      if (down === 'now') return
       if (!sessionStorage.getItem(this.key(id))) return
       const saved = this.read(id), now = Date.now() // one moment for both, or an event due in between is lost
       for (const e of this.happened(saved, now)) {

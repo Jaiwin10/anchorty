@@ -146,3 +146,14 @@ test('removing a file that is already gone just refreshes the list', async () =>
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect((await files()).queryByText('leave_policy.pdf')).toBeNull()
 })
+
+test('a file list that didn’t load can be tried again', async () => {
+  const { api, show, u } = await anAgent(), real = api.files
+  api.files = async () => { throw new ApiError('offline') }
+  show('files')
+  await screen.findByText(/can’t reach Anchorty/)
+  api.files = real
+  await u.click(await screen.findByRole('button', { name: 'Try again' }))
+  expect(await (await files()).findByText('leave_policy.pdf')).toBeVisible()
+  expect(screen.queryByText(/can’t reach Anchorty/)).toBeNull()
+})

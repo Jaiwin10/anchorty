@@ -163,3 +163,36 @@ test('replacing a file keeps the old one when the new one can’t be read', asyn
   expect((await api.files(id)).map((f) => f.name)).toContain('newer.txt')
   expect((await api.files(id)).map((f) => f.name)).not.toContain(before[0])
 })
+
+test('a change made while the connection is down doesn’t keep it down', async () => {
+  const { api, id } = await built('offline'), { online } = follow(api, id)
+  for (let i = 0; i < 600 && !online.includes(false); i++) await vi.advanceTimersByTimeAsync(100)
+  expect(online).toEqual([false])
+  await api.payWith(id, 'groq') // writes
+  await vi.advanceTimersByTimeAsync(6000)
+  expect(online).toEqual([false, true])
+})
+
+test('a file can be replaced when there’s no room for another', async () => {
+  const api = await DemoApi.load('hr'), { id } = await api.create('An assistant', 'groq', true)
+  for (let i = 0; i < 20; i++) await api.addFile(id, new File(['x'], `f${i}.txt`))
+  await expect(api.addFile(id, new File(['x'], 'one more.txt'))).rejects.toMatchObject({ code: 'too_many_files' })
+  await api.addFile(id, new File(['x'], 'new.txt'), 'f3.txt')
+  const names = (await api.files(id)).map((f) => f.name)
+  expect(names).toHaveLength(20)
+  expect(names).toContain('new.txt')
+})
+
+test('continuing one failed build doesn’t change how the next one goes', async () => {
+  const { api, id } = await built('failed')
+  await vi.advanceTimersByTimeAsync(20_000)
+  expect((await api.agent(id)).stage).toBe('failed')
+  await api.resume(id)
+  await vi.advanceTimersByTimeAsync(120_000)
+  expect((await api.agent(id)).stage).toBe('ready')
+  const other = await api.create('Another', 'groq', true)
+  await api.addFile(other.id, new File(['x'], 'a.txt'))
+  await api.start(other.id)
+  await vi.advanceTimersByTimeAsync(20_000)
+  expect((await api.agent(other.id)).stage).toBe('failed')
+})

@@ -19,12 +19,16 @@ export function FilesPage() {
   const api = useApi(), { agent, refresh } = useAgentScreen(), id = agent.id
   const open = !agent.example && ['collecting', 'ready', 'stopped', 'failed'].includes(agent.stage)
   const title = useRef<HTMLHeadingElement>(null), [undoing, setUndoing] = useState(false)
-  const [me, setMe] = useState<Me>(), [error, setError] = useState<string>(), [round, setRound] = useState(0), [removing, setRemoving] = useState<Item>(), [swapping, setSwapping] = useState<string>()
+  const [me, setMe] = useState<Me>(), [error, setError] = useState<string>(), [unread, setUnread] = useState(false), [round, setRound] = useState(0), [removing, setRemoving] = useState<Item>(), [swapping, setSwapping] = useState<string>()
   const itself = useCallback(() => Promise.resolve(id), [id]), files = useFiles(me?.limits, open && !!me, itself), { reset } = files
   const reload = useCallback(async () => reset(await api.files(id)), [api, id, reset])
   useEffect(() => {
     setError(undefined)
-    Promise.all([reload(), api.me().then(setMe)]).catch((e) => setError(sentence(e)))
+    setUnread(false)
+    Promise.all([reload(), api.me().then(setMe)]).catch((e) => {
+      setError(sentence(e))
+      setUnread(true)
+    })
   }, [api, reload, round, agent.version])
 
   const ready = files.items.filter((i) => i.state === 'ready')
@@ -51,7 +55,7 @@ export function FilesPage() {
       <h1 ref={title} tabIndex={-1}>What it knows</h1>
       {!open && !agent.example && <p className={s.lead}>Files can be changed again once the test is over.</p>}
       {open && ready.length === 1 && <p className={s.lead}>An agent needs at least one file, so this one can only be replaced.</p>}
-      {error && <Notice tone="warn" action={!me && <Button kind="quiet" onClick={() => setRound(round + 1)}>Try again</Button>}>{error}</Notice>}
+      {error && <Notice tone="warn" action={unread && <Button kind="quiet" onClick={() => setRound(round + 1)}>Try again</Button>}>{error}</Notice>}
       <ul aria-label="Files" className={s.papers}>
         {files.items.map((i) => (i.state !== 'ready' ? <Paper key={i.key} item={i} onRemove={() => void files.remove(i)} onRetry={() => files.retry(i)} /> : (
           <Paper key={i.key} item={swapping === i.key ? { ...i, state: 'uploading' } : i}>

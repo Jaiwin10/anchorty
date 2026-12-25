@@ -46,6 +46,7 @@ export function Chat() {
   const [chat, setChat] = useState<string>(), [messages, setMessages] = useState<ChatMessage[]>([]), [pending, setPending] = useState<Pending>()
   const [earlier, setEarlier] = useState<ChatSummary[]>([]), [ideas, setIdeas] = useState<string[]>([]), [text, setText] = useKept(`anchorty-typing-${id}`, ''), [problem, setProblem] = useState<string>()
   const [me, setMe] = useState<Me>(), [otherKey, setOtherKey] = useState(false)
+  const [missed, setMissed] = useState<Pending & { chat?: string }>() // it failed after the person had moved on
   const box = useRef<HTMLTextAreaElement>(null), end = useRef<HTMLDivElement>(null)
   const open = useRef(0), here = useRef(false) // open counts conversations, so a late answer can't land in the wrong one
 
@@ -131,7 +132,7 @@ export function Chat() {
         if (found) return void (open.current === mine && adopt(found))
       }
       const r = await api.say(id, words, chat)
-      keep('unsent', id)
+      if (kept('unsent', id) === words) keep('unsent', id) // there may be newer ones by now
       if (currentVisit() !== visit) return
       if (!here.current) return keep('chat', id, r.chat_id) // for when they come back
       if (open.current !== mine) return
@@ -145,6 +146,7 @@ export function Chat() {
       await work
     } catch (error) {
       if (open.current === mine) setPending({ text: words, error })
+      else if (here.current && currentVisit() === visit) setMissed({ text: words, error, chat })
     }
     if (underway.get(id) === work) underway.delete(id)
   }
@@ -159,6 +161,12 @@ export function Chat() {
       return setPending({ text: words, error: codeOf(e) === 'wrong_stage' ? new ApiError('key_waits') : e })
     }
     void send(words)
+  }
+  function goBack({ chat: where, ...failed }: Pending & { chat?: string }) {
+    setMissed(undefined)
+    void show(where)
+    setPending(failed)
+    keep('unsent', id, failed.text)
   }
   function startAfresh() {
     if (pending?.error !== undefined && !text) setText(pending.text) // unsent words move back into the box
@@ -183,6 +191,7 @@ export function Chat() {
           )}
         </div>
       )}
+      {missed && <Notice tone="warn" action={<Button kind="quiet" onClick={() => goBack(missed)}>Go back to it</Button>}>A message in another conversation didn’t go through: “{missed.text.length > 80 ? `${missed.text.slice(0, 77)}…` : missed.text}”</Notice>}
       {problem && <Notice tone="warn" action={<Button kind="quiet" onClick={() => void show(kept('chat', id))}>Try again</Button>}>{problem}</Notice>}
       <div role="log" aria-label="Conversation" aria-busy={waiting}>
         <ul className={s.talk}>

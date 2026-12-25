@@ -123,7 +123,8 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, repl
 
 def list_files(folder: Path) -> list[dict]:
     pages = web_pages(folder)
-    return [describe(load_path(p), p.stat().st_size, pages.get(p.name, {}).get("url")) | {"kept": True} for p in visible(folder)]
+    return [describe(load_path(p), p.stat().st_size, pages.get(p.name, {}).get("url")) | {"kept": True, "gone": bool(pages.get(p.name, {}).get("gone")),
+            "unread_since": pages.get(p.name, {}).get("unread_since")} for p in visible(folder)]
 
 
 def remove_file(folder: Path, name: str) -> bool:
@@ -135,6 +136,17 @@ def remove_file(folder: Path, name: str) -> bool:
             if (folder / PAGES).exists():
                 save_web_pages(folder, web_pages(folder))
         return match is not None
+
+
+def note_page(folder: Path, name: str, **facts: object) -> bool:
+    """Remember something about a web page, such as that it is gone. True if that is news."""
+    with changing(folder):
+        pages = web_pages(folder)
+        if name not in pages or all((pages[name].get(k) or None) == (v or None) for k, v in facts.items()):
+            return False
+        pages[name] |= facts
+        save_web_pages(folder, pages)
+        return True
 
 
 def renew_page(folder: Path, name: str, url: str, data: bytes, digest: str) -> bool:

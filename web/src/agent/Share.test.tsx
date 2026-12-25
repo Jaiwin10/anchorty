@@ -161,6 +161,24 @@ test('only the button under the warning says it was understood', async () => {
   expect(save.mock.lastCall![2]).toBe(false)
 })
 
+test('a new key waits for the list, so that the older ones stay in it', async () => {
+  const { api, id, show, u } = await signedIn(), list = api.programKeys
+  await api.saveShare(id, { enabled: true, show_details: false, daily_messages: 100, embed: false, embed_sites: [] }, true)
+  await api.addProgramKey(id, 'Intranet', 200)
+  let arrive = () => {}
+  api.programKeys = async (x) => { await new Promise<void>((done) => { arrive = done }); return list(x) }
+  show('share')
+  await u.type(await screen.findByLabelText('What is it for?'), 'Till{Enter}')
+  expect(screen.getByRole('button', { name: 'Make a key' })).toBeDisabled()
+  expect(await list(id)).toHaveLength(1)
+  arrive()
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Make a key' })).toBeEnabled())
+  await u.click(screen.getByRole('button', { name: 'Make a key' }))
+  await screen.findByLabelText('Your new key')
+  expect(screen.getByText('Intranet')).toBeVisible()
+  expect(screen.getByText('Till')).toBeVisible()
+})
+
 test('focus follows to what a press brought up', async () => {
   const { u } = await on()
   await u.type(screen.getByLabelText('What is it for?'), 'Intranet')

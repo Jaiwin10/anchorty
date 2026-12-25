@@ -139,10 +139,10 @@ def _load_docx(data: bytes) -> tuple[list[Page], list[str]]:
 def _load_text(data: bytes) -> tuple[list[Page], list[str]]:
     warnings = []
     try:
-        text = data.decode("utf-8")
+        text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
-        text = data.decode("latin-1")
-        warnings.append("file is not UTF-8; decoded as Latin-1")
+        text = data.decode("cp1252", errors="replace")  # what older Windows programs write; as Latin-1, "10\u201320 days" would lose its dash
+        warnings.append("file is not UTF-8; decoded as Windows-1252")
     text = text.replace("\r\n", "\n").strip()
     return ([Page(1, text)] if text else []), warnings
 

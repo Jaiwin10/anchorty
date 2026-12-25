@@ -84,18 +84,24 @@ def _doc_id(filename: str, digest: str) -> str:
 
 
 def _load_pdf(data: bytes, read: dict[int, str]) -> tuple[list[Page], list[str], list[int]]:
-    from anchorty.document_processing.pdf_text import read_pdf
+    from anchorty.document_processing.pdf_text import mostly_pictures, read_pdf
 
     pages, warnings, unread = [], [], []
-    for i, text in enumerate(read_pdf(data), start=1):
-        if text or read.get(i):
-            pages.append(Page(i, text or read[i]))
-            if not text:
-                warnings.append(f"page {i} was read from a scan; check important numbers")
-        else:
+    texts = read_pdf(data)
+    few_words = [i for i, text in enumerate(texts, start=1) if text and len(text) < 100]
+    scans = mostly_pictures(data, few_words) if few_words else set()
+    for i, text in enumerate(texts, start=1):
+        if (i in scans or not text) and i not in read:
+            unread.append(i)
+        if len(read.get(i, "")) > len(text):
+            text = read[i]
+            warnings.append(f"page {i} was read from a scan; check important numbers")
+        elif not text:
             warnings.append(f"page {i} has no extractable text (scanned image?)")
-            if i not in read:
-                unread.append(i)
+        elif i in scans:
+            warnings.append(f"page {i} is a picture with only a few words of text on it")
+        if text:
+            pages.append(Page(i, text))
     return pages, warnings, unread
 
 

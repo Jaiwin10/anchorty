@@ -186,6 +186,27 @@ def read_pdf(data: bytes) -> list[str]:
             pdf.close()
 
 
+def mostly_pictures(data: bytes, numbers: list[int]) -> set[int]:
+    """Which of these pages are scans, whatever few words lie on top of them. Scanner apps write their own name under every page."""
+    found = set()
+    with _LOCK:
+        pdf = pdfium.PdfDocument(data)
+        try:
+            for n in numbers:
+                page = pdf[n - 1]
+                width, height = page.get_size()
+                covered = 0.0  # some scanners cut a page into strips, so the pieces are added up
+                for picture in page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE]):
+                    left, bottom, right, top = picture.get_bounds()
+                    covered += max(0.0, min(right, width) - max(left, 0)) * max(0.0, min(top, height) - max(bottom, 0))
+                if covered >= 0.5 * width * height:
+                    found.add(n)
+                page.close()
+            return found
+        finally:
+            pdf.close()
+
+
 def render_page(data: bytes, number: int, long_side: int):  # noqa: ANN201
     """Page `number` (from 1) as a picture, for pages that are only a picture anyway."""
     with _LOCK:

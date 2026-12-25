@@ -11,11 +11,12 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from anchorty.document_processing import ocr
+from anchorty.document_processing import ocr, pdf_text
 from anchorty.document_processing.loaders import LoadedDocument, load_bytes, load_path
 from anchorty.server.config import ServerSettings
 from anchorty.server.errors import ApiError
 from anchorty.utils.jsonx import read_json, write_json
+from anchorty.utils.text import sha256_bytes
 
 _CODES = {"ok": None, "empty": "no_readable_text", "error": "unreadable", "unsupported": "wrong_type"}
 _lock = threading.Lock()
@@ -59,6 +60,27 @@ def save_web_pages(folder: Path, pages: dict[str, dict]) -> None:
 
 def _to_read_later(doc: LoadedDocument) -> bool:
     return bool(doc.unread_pages) and ocr.available()
+
+
+def _looks(doc: LoadedDocument, data: bytes) -> list[str]:
+    """The pages of a PDF that are only pictures, by what one sees on them."""
+    pages = doc.unread_pages[: ocr.MAX_PAGES] if doc.kind == "pdf" else []
+    return [sha256_bytes(pdf_text.render_page(data, n, 400).tobytes()) for n in pages]
+
+
+def _typed(doc: LoadedDocument) -> int:
+    """How much text there is that does not have to be read from a picture."""
+    return sum(len(p.text) for p in doc.pages if p.number not in doc.unread_pages)
+
+
+def says_something_new(name: str, before: bytes, data: bytes) -> bool:
+    """Is this version of a web page a change? Both are read alike, so a better reader is none, and neither is a new date inside the file.
+    Raises if there is less to read on it than before: a blank page in place of the text is not worth having."""
+    old, new = load_bytes(name, before), load_bytes(name, data)
+    less = _typed(old) >= 20 and (not new.ok or (new.unread_pages and 2 * _typed(new) < _typed(old)))
+    if less or not (new.ok or _to_read_later(new)):
+        raise ApiError(422, "no_readable_text", "There is nothing to read on this page any more.")
+    return new.text != old.text or _looks(new, data) != _looks(old, before)
 
 
 def describe(doc: LoadedDocument, size: int, url: str | None = None) -> dict:

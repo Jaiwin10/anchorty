@@ -374,7 +374,7 @@ def test_a_page_that_came_back_before_it_was_told_is_not_called_gone(days, monke
     assert days("page_gone")[1:3] == (1, True)
 
 
-def _pdf(text: str = "", picture: bool = False, stamp: str = "") -> bytes:
+def _pdf(text: str = "", picture: str = "", stamp: str = "", under: str = "") -> bytes:
     from PIL import Image
     from reportlab.lib.utils import ImageReader
     from reportlab.pdfgen.canvas import Canvas
@@ -382,9 +382,10 @@ def _pdf(text: str = "", picture: bool = False, stamp: str = "") -> bytes:
     buf = io.BytesIO()
     c = Canvas(buf)
     c.setSubject(stamp)  # as if the website made the file anew for every visitor
-    c.drawString(60, 780, text)
     if picture:
-        c.drawImage(ImageReader(Image.new("RGB", (600, 200), "white")), 20, 300, 500, 200)
+        c.drawImage(ImageReader(Image.new("RGB", (600, 850), picture)), 0, 0, 595, 842)
+        c.drawString(230, 8, under)
+    c.drawString(60, 780, text)
     c.save()
     return buf.getvalue()
 
@@ -407,16 +408,21 @@ def watched_pdf(web_agent, service, monkeypatch):  # noqa: ANN001, ANN201, F811
 def test_a_pdf_that_became_a_picture_does_not_replace_the_text(watched_pdf):
     good = _pdf("Shore staff get 24 days of paid annual leave.")
     watched_pdf(good, add=True)
-    assert watched_pdf(_pdf(picture=True)) == ({"changed": [], "gone": [], "failed": ["rules.pdf"]}, good)
+    assert watched_pdf(_pdf(picture="white")) == ({"changed": [], "gone": [], "failed": ["rules.pdf"]}, good)
+    assert watched_pdf(_pdf(picture="white", under="Scanned with CamScanner"))[0]["failed"] == ["rules.pdf"]
     better = _pdf("Shore staff get 27 days of paid annual leave.")
     assert watched_pdf(better) == ({"changed": ["rules.pdf"], "gone": [], "failed": []}, better)
 
 
 @pytest.mark.skipif(not ocr.available(), reason="rapidocr is not installed")
-def test_a_scan_that_is_made_anew_every_day_is_not_a_change(watched_pdf):
-    first = _pdf(picture=True, stamp="Monday")
+def test_a_watched_scan_counts_by_what_one_sees(watched_pdf):
+    first, new, stamped = _pdf(picture="white", stamp="Monday"), _pdf(picture="gray", stamp="Wednesday"), _pdf("June 2026", picture="gray")
+    same, changed, unreadable = ({"changed": c, "gone": [], "failed": f} for c, f in (([], []), (["rules.pdf"], []), ([], ["rules.pdf"])))
     assert watched_pdf(first, add=True)[0]["kept"] is True
-    assert watched_pdf(_pdf(picture=True, stamp="Tuesday")) == ({"changed": [], "gone": [], "failed": []}, first)
+    assert watched_pdf(_pdf(picture="white", stamp="Tuesday")) == (same, first)  # made anew for every visitor, but the same scan
+    assert watched_pdf(new) == (changed, new)
+    assert watched_pdf(b"") == watched_pdf(new[:200]) == watched_pdf(b"<html>Please sign in</html>") == (unreadable, new)
+    assert watched_pdf(stamped) == (changed, stamped)  # a few letters on a scan do not make it a text
 
 
 def test_an_older_download_never_replaces_a_newer_one(web_agent, site, service, monkeypatch):

@@ -131,6 +131,28 @@ def test_page_titles():
 
 
 @needs_ocr
+def test_a_scan_with_the_name_of_an_app_on_it_is_still_a_scan(tmp_path):
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen.canvas import Canvas
+
+    buf = io.BytesIO()
+    c = Canvas(buf, pagesize=(595, 842))
+    for line in (RULE, "Sick leave is 14 days with a medical certificate."):
+        c.drawImage(ImageReader(io.BytesIO(_picture([line] + [""] * 30, tilt=0))), 0, 20, 595, 822)
+        c.drawString(230, 8, "Scanned with CamScanner")
+        c.showPage()
+    c.drawString(60, 780, "Thank you.")  # few words, but no scan
+    c.drawImage(ImageReader(io.BytesIO(_picture([""]))), 60, 600, 90, 40)
+    c.save()
+    (tmp_path / "phone.pdf").write_bytes(buf.getvalue())
+    before = load_path(tmp_path / "phone.pdf")
+    assert before.unread_pages == [1, 2] and [p.text for p in before.pages] == ["Scanned with CamScanner"] * 2 + ["Thank you."]
+    ocr.read_scans(tmp_path)
+    after = load_path(tmp_path / "phone.pdf")
+    assert after.unread_pages == [] and "24 working days" in after.pages[0].text and "14 days" in after.pages[1].text
+
+
+@needs_ocr
 def test_one_unreadable_page_does_not_cost_the_others(tmp_path, monkeypatch):
     for name in ("a.png", "b.png"):
         (tmp_path / name).write_bytes(_picture([name]))

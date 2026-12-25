@@ -38,10 +38,10 @@ RETURNS = ["Customers may return any item within 30 days of delivery. Refunds ar
 
 
 def website(url: str) -> Fetched:
-    """A shop's page that says something else from the second look on. The real fetch refuses addresses on this computer."""
+    """A shop's page that says something else at every look. The real fetch refuses addresses on this computer."""
     if "missing" in url:
         raise ApiError(422, "page_gone", "There is no page at this address.")
-    text = RETURNS[min(len(looks), 1)]
+    text = RETURNS[len(looks) % 2]
     looks.append(url)
     return Fetched(url if url.startswith("http") else f"https://{url}", "shop-example-returns.html", f"<html><body><h1>Returns</h1><p>{text}</p></body></html>".encode())
 

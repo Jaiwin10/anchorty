@@ -6,7 +6,8 @@ export type Provider = 'groq' | 'gemini' | 'openai' | 'openrouter'
 export type PayWith = Provider | 'free'
 
 export interface Reason { code: string; provider?: Provider; retry_at?: string | number | null; version?: number }
-export interface Quote { source: string; quote: string }
+/** `url` if it comes from a web page. */
+export interface Quote { source: string; quote: string; url?: string | null }
 
 export interface Me {
   user: { kind: 'guest' | 'google'; name: string | null; email: string | null; work_deleted_at: number | null } | null
@@ -110,7 +111,7 @@ export interface Proof {
   takes_messages?: boolean
   details: { questions: TestedQuestion[]; attacks: Attack[]; files: string[] } | null
 }
-export interface PublicReply { id: number; role: 'assistant'; text: string; declined: boolean; citations: { source: string | null; quote: string }[] }
+export interface PublicReply { id: number; role: 'assistant'; text: string; declined: boolean; citations: (Omit<Quote, 'source'> & { source: string | null })[] }
 
 /** Questions that mean the same and weren't answered, or not well. */
 export interface Gap { question: string; times: number; last_asked_at: number; reasons: ('declined' | 'not_helpful')[]; also: string[] }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useApi } from '../api/context'
 import { sentence } from '../api/errors'
 import type { PageCheck, Watch } from '../api/types'
-import { shortAddress } from '../create/Paper'
+import { shortAddress } from '../create/address'
 import type { Item } from '../create/useFiles'
 import { Button } from '../ui/Button'
 import { Notice } from '../ui/Notice'
@@ -18,19 +18,20 @@ const MODES: [Watch, string, string][] = [
 /** Keeping up with the web pages an agent was built from. The crab stands on whatever is chosen, and runs about while it looks. */
 export function WebPages({ pages, open, onChanged }: { pages: Item[]; open: boolean; onChanged(): Promise<void> }) {
   const api = useApi(), { agent, refresh } = useAgentScreen()
-  const [mode, setMode] = useState<Watch>(agent.watch ?? 'off'), [error, setError] = useState<string>(), [found, setFound] = useState<string>(), [busy, setBusy] = useState(false)
+  const [wanted, setWanted] = useState<Watch>(), [error, setError] = useState<string>(), [found, setFound] = useState<string>(), [busy, setBusy] = useState(false)
+  const mode = wanted ?? agent.watch ?? 'off'
   const nameOf = (file: string) => shortAddress(pages.find((p) => p.name === file)?.url ?? file)
 
   async function choose(to: Watch) {
-    const before = mode
-    setMode(to)
+    setWanted(to)
     setError(undefined)
+    const settled = () => setWanted((now) => (now === to ? undefined : now)) // unless another choice came in between
     try {
       await api.watch(agent.id, to)
-      await refresh().catch(() => {})
+      await refresh().then(settled, () => {}) // without news the choice stays the way it was made
     } catch (e) {
-      setMode(before)
       setError(sentence(e))
+      settled()
     }
   }
   function told({ changed, gone, failed }: PageCheck): string {

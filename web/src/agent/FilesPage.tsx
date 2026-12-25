@@ -23,7 +23,7 @@ export function FilesPage() {
   const title = useRef<HTMLHeadingElement>(null), [undoing, setUndoing] = useState(false)
   const [me, setMe] = useState<Me>(), [error, setError] = useState<string>(), [unread, setUnread] = useState(false), [round, setRound] = useState(0), [removing, setRemoving] = useState<Item>(), [swapping, setSwapping] = useState<string>()
   const itself = useCallback(() => Promise.resolve(id), [id]), files = useFiles(me?.limits, open && !!me, itself), { reset } = files
-  const reload = useCallback(async () => reset(await api.files(id)), [api, id, reset])
+  const reload = useCallback(async (fresh?: Parameters<typeof reset>[1]) => reset(await api.files(id), fresh), [api, id, reset])
   useEffect(() => {
     setError(undefined)
     setUnread(false)
@@ -43,7 +43,7 @@ export function FilesPage() {
     try {
       const found = await api.addFile(id, file, item.name)
       if (!found.kept) setError(`${file.name}: ${found.status === 'ok' ? 'It couldn’t be used.' : PROBLEMS[found.status].replace(' Skipped.', '')} You’re still using ${item.name}.`)
-      await reload()
+      await reload(found.kept ? { name: found.name, file } : undefined)
       await refresh().catch(() => {})
     } catch (e) {
       setError(sentence(e))

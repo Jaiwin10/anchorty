@@ -46,11 +46,11 @@ test('a guest with a key goes from a description to a tested agent, reloading ha
 
   await expect(page.getByText(/passed so far, out of/)).toBeVisible({ timeout: 40_000 })
   // a fast build can be over at any moment, and the bar with it
-  const progress = async () => Number(await page.getByRole('progressbar').getAttribute('aria-valuenow', { timeout: 1000 }).catch(() => 100))
-  const at = await page.getByRole('progressbar').isVisible() ? await progress() : 0
+  const progress = (without: number) => page.evaluate((n) => Number(document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow') ?? n), without)
+  const at = await progress(0)
   await page.reload()
   await expect(page.getByRole('progressbar').or(page.getByRole('heading', { name: RESULT }))).toBeVisible()
-  expect(await progress()).toBeGreaterThanOrEqual(at)
+  expect(await progress(100)).toBeGreaterThanOrEqual(at)
 
   await expect(page.getByRole('heading', { name: RESULT })).toBeVisible({ timeout: 60_000 })
   const { questions } = await page.evaluate(async (id) => (await fetch(`/api/v1/agents/${id}/results`)).json(), agent.id)
@@ -311,7 +311,7 @@ test('an agent learns from a web page and its visitors, tries another model and 
 
   await nav('Visitors')
   await page.getByRole('list', { name: 'What it couldn’t answer' }).getByRole('button', { name: 'When are salaries paid? Asked once' }).click()
-  await expect(page.getByRole('region', { name: 'The question' })).toContainText('A visitor said the answer didn’t help')
+  await expect(page.getByRole('region', { name: 'The question' })).toContainText('Its answer was marked as not helpful.')
   await page.getByText('Their conversation').click()
   await expect(page.getByRole('region', { name: 'Message from kim@example.com' })).toContainText('When are salaries paid?')
   await fine(page, 'visitors')

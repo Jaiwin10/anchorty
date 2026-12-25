@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
+import { Quotes } from '../agent/Quotes'
 import { anAgent, pretend } from '../agent/testing'
 import { DemoApi } from '../api/demo/DemoApi'
-import { ApiError, type SourceFile } from '../api/types'
+import { ApiError, type SourceFile, type Watch } from '../api/types'
 import { open } from '../test-app'
 
 const LATER = { timeout: 3000 }
@@ -138,4 +139,44 @@ test('a photo that was just added can be seen', async () => {
   await u.click(screen.getByRole('button', { name: 'Remove photo.png' }))
   await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:photo'))
   vi.unstubAllGlobals()
+})
+
+test('replacing a photo with another of the same name shows the new one', async () => {
+  const api = await DemoApi.load('showcase', 200), u = userEvent.setup()
+  const shown: string[] = [], files: File[] = []
+  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn((f: File) => { files.push(f); shown.push(`blob:${files.length}`); return shown.at(-1)! }), revokeObjectURL: vi.fn() }))
+  open('/agents/show-hr/files', api)
+  await screen.findByRole('link', { name: /intranet\.example/ })
+  await u.upload(document.querySelector<HTMLInputElement>('input[multiple]')!, new File(['old'], 'photo.png', { type: 'image/png' }))
+  const replace = await screen.findByLabelText('Replace photo.png', {}, LATER), fresh = new File(['new!'], 'photo.png', { type: 'image/png' })
+  await u.upload(replace, fresh)
+  await waitFor(() => expect(files.at(-1)).toBe(fresh))
+  await waitFor(() => expect(document.querySelector(`img[src="${shown.at(-1)}"]`)).toBeInTheDocument())
+  vi.unstubAllGlobals()
+})
+
+test('a choice about the daily look follows the server', async () => {
+  const api = await DemoApi.load('showcase', 200), u = userEvent.setup()
+  open('/agents/show-hr/files', api)
+  await screen.findByRole('radio', { name: /^Tell me when one changes/ })
+  // two quick choices: the last one stays, whichever answer comes first
+  const real = api.watch.bind(api), slow = vi.fn(async (id: string, mode: Watch) => { const a = await real(id, mode); await new Promise((r) => setTimeout(r, mode === 'off' ? 120 : 10)); return a })
+  api.watch = slow
+  await u.click(screen.getByRole('radio', { name: /^Don’t check them/ }))
+  await u.click(screen.getByRole('radio', { name: /^Test the changes too/ }))
+  await new Promise((r) => setTimeout(r, 250))
+  expect(slow).toHaveBeenCalledTimes(2)
+  expect(screen.getByRole('radio', { name: /^Test the changes too/ })).toBeChecked()
+  // the server gave it up by itself, as when the key is gone
+  await real('show-hr', 'off')
+  await u.click(screen.getByRole('button', { name: 'Check now' }))
+  await waitFor(() => expect(screen.getByRole('radio', { name: /^Don’t check them/ })).toBeChecked())
+})
+
+test('a quote from a web page leads there, one from a file only names it', () => {
+  render(<Quotes quotes={[{ source: 'shop-example-returns.html', quote: 'Within 30 days.', url: 'https://www.shop.example/returns' }, { source: 'policy.pdf', quote: 'Within a month.', url: null }]} />)
+  expect(screen.getByRole('link')).toHaveAttribute('href', 'https://www.shop.example/returns')
+  expect(screen.getByRole('link')).toHaveTextContent('shop.example/returns')
+  expect(screen.queryByText('shop-example-returns.html')).toBeNull()
+  expect(screen.getByText('policy.pdf')).toBeVisible()
 })

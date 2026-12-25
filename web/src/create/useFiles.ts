@@ -48,11 +48,11 @@ export function useFiles(limits: Me['limits'] | undefined, ready: boolean, agent
     update((all) => [...files.map((f): Item => ({ key: `f${next++}`, size: f.size, state: 'ready', ...known(f) })), ...all])
   }, [update])
 
-  /** Take the server's list as it is now, keeping what is still on its way. */
-  const reset = useCallback((files: SourceFile[]) => {
+  /** Take the server's list as it is now, keeping what is still on its way. A replaced file comes along. */
+  const reset = useCallback((files: SourceFile[], fresh?: { name: string; file: File }) => {
     update((all) => [...files.map((f) => {
       const same = all.find((i) => i.state === 'ready' && i.name === f.name)
-      return { key: same?.key ?? `f${next++}`, file: same?.file, size: f.size, state: 'ready' as const, ...known(f) }
+      return { key: same?.key ?? `f${next++}`, file: f.name === fresh?.name ? fresh.file : same?.file, size: f.size, state: 'ready' as const, ...known(f) }
     }), ...all.filter((i) => i.state !== 'ready')])
   }, [update])
 

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../ui/Button'
+import { shortAddress } from './address'
 import s from './Paper.module.css'
 import type { Item } from './useFiles'
 
@@ -8,8 +9,6 @@ const PICTURE = /\.(png|jpe?g|webp)$/i
 
 /** Lets a long file name wrap after its separators rather than in the middle of a word. */
 const breakable = (name: string) => name.split(/(?<=[_\-./?&=])/).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)
-/** A web address without what every address has. */
-export const shortAddress = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
 function size(i: Item): string {
   if (i.scanned) return `${i.scanned} scanned page${i.scanned === 1 ? '' : 's'}, read when it’s built`
   const n = i.characters ?? 0, text = `${n.toLocaleString('en')} character${n === 1 ? '' : 's'}`

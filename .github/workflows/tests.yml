@@ -51,6 +51,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t anchorty .
+      - name: It copes with a hosting platform's port and with a data disk that belongs to root
+        run: |
+          sudo mkdir disk
+          docker run -d --name platform -p 9000:9123 -e PORT=9123 -v "$PWD/disk:/data" -e ANCHORTY_PUBLIC_URL=http://localhost:9000 -e ANCHORTY_SECRET_KEY="$(openssl rand -hex 32)" anchorty
+          for _ in $(seq 60); do curl -sf http://localhost:9000/api/v1/health && break; sleep 1; done
+          curl -sf http://localhost:9000/api/v1/health
+          sudo test -s disk/anchorty.db
+          docker exec platform sh -c 'grep "^Uid:" /proc/1/status' | grep -q 10001
+          docker rm -f platform
       - name: The package starts and serves the interface and the API
         run: |
           docker run -d --name anchorty -p 8000:8000 -e ANCHORTY_PUBLIC_URL=http://localhost:8000 -e ANCHORTY_SECRET_KEY="$(openssl rand -base64 32 | tr '+/' '-_')" anchorty
@@ -59,4 +68,4 @@ jobs:
           curl -sf http://localhost:8000/ | grep -q '<div id="root"'
           curl -sf http://localhost:8000/new | grep -q '<div id="root"'
       - if: failure()
-        run: docker logs anchorty
+        run: docker logs platform || docker logs anchorty

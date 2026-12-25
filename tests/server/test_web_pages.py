@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 from types import SimpleNamespace
 
 import httpx
@@ -11,8 +12,9 @@ from hosted import drain
 from test_api import _code, app, browser  # noqa: F401 - fixtures
 from test_share import ON, owner  # noqa: F401 - fixtures
 
+from anchorty.document_processing import ocr
 from anchorty.server import fetch as fetching
-from anchorty.server import pages
+from anchorty.server import files, pages
 from anchorty.server.errors import ApiError
 
 PUBLIC = ["93.184.216.34"]
@@ -178,7 +180,6 @@ def test_automatic_retests_need_the_owners_own_key(web_agent, service):
 def test_a_photo_can_be_a_file(owner, service, worker):  # noqa: F811
     from tests.unit.test_html_and_scans import RULE, _picture
 
-    from anchorty.document_processing import ocr
 
     if not ocr.available():
         pytest.skip("rapidocr is not installed")
@@ -195,8 +196,6 @@ def test_a_photo_can_be_a_file(owner, service, worker):  # noqa: F811
 
 
 def test_a_failed_update_keeps_the_old_page(web_agent, site, service, monkeypatch):
-    from anchorty.server import files
-
     c, url = web_agent
     folder = service.workspace(service.db.owner(url.rsplit("/", 1)[-1])).documents_dir
     before = (folder / "site.example-leave.html").read_bytes()
@@ -270,6 +269,13 @@ def test_a_page_that_cannot_be_checked_is_named_and_kept(web_agent, site, servic
     assert page.read_bytes() == before
 
 
+def test_test_results_name_the_address_of_a_web_page(web_agent):
+    c, url = web_agent
+    cited = [x for q in c.get(f"{url}/results").json()["questions"] for x in q["citations"]]
+    assert {x["url"] for x in cited if x["source"] == "site.example-leave.html"} == {URL}
+    assert {x["url"] for x in cited if x["source"] != "site.example-leave.html"} <= {None}
+
+
 def test_a_vanished_page_is_announced_once(web_agent, site, service):
     c, url = web_agent
     aid = url.rsplit("/", 1)[-1]
@@ -291,25 +297,256 @@ def test_a_vanished_page_is_announced_once(web_agent, site, service):
     assert told() == 2
 
 
-def test_a_page_that_stays_unreadable_is_announced_once(web_agent, site, service, monkeypatch):
+PAGE = "site.example-leave.html"
+
+
+@pytest.fixture
+def days(web_agent, site, service, monkeypatch):  # noqa: ANN001, ANN201, F811
+    """Look at the page some days later, and get what its owner was told so far and what the file list says."""
     c, url = web_agent
     aid, now = url.rsplit("/", 1)[-1], {"t": 1_800_000_000.0}
     monkeypatch.setattr(pages, "time", SimpleNamespace(time=lambda: now["t"]))
-    c.put(f"{url}/watch", json={"mode": "notify"})
 
-    def look() -> tuple[list[str], float | None]:
-        now["t"] += 86400
+    def look(answer: object, later: float = 1) -> tuple[int, int, bool, float | None]:
+        now["t"] += later * 86400
+        site[URL] = answer
         pages.check(service, service.db.owner(aid))
-        told = [n for e in service.store.next_events(aid, 0, 10_000) for n in (e.get("data") or {}).get("unreadable", [])]
-        return told, next(f["unread_since"] for f in c.get(f"{url}/files").json() if f["url"])
+        told = [e["data"] for e in service.store.next_events(aid, 0, 10_000) if (e.get("data") or {}).get("type") == "pages_changed"]
+        row = next(f for f in c.get(f"{url}/files").json() if f["url"])
+        day = row["unread_since"] and round((now["t"] - row["unread_since"]) / 86400)
+        return sum(PAGE in t["unreadable"] for t in told), sum(PAGE in t["gone"] for t in told), row["gone"], day
 
-    before, site[URL] = site[URL], "page_refused"
-    since = now["t"] + 86400
-    assert [look() for _ in range(5)] == [([], since)] * 3 + [(["site.example-leave.html"], since)] * 2
-    site[URL] = before
-    assert look() == (["site.example-leave.html"], None)
-    site[URL] = "page_refused"
-    assert [len(look()[0]) for _ in range(4)] == [1, 1, 1, 2]  # a new silence is news again
+    return look
+
+
+def test_a_page_that_stays_unreadable_is_announced_once(days):
+    fine = _html(LEAVE)
+    assert [days("page_refused") for _ in range(6)] == [(0, 0, False, 0), (0, 0, False, 1), (0, 0, False, 2), (1, 0, False, 3), (1, 0, False, 4), (1, 0, False, 5)]
+    assert days(fine) == (1, 0, False, None)
+    assert [days("page_refused")[0] for _ in range(4)] == [1, 1, 1, 2]  # a new silence is news again
+
+
+def test_only_days_in_a_row_count(days):
+    assert days("page_refused") == (0, 0, False, 0)
+    assert days("page_gone") == (0, 1, True, None)  # gone is something else, and ends the silence
+    assert days("page_refused", later=14) == (0, 1, True, 0)
+    assert days("page_refused", later=7) == (0, 1, True, 0)  # nobody looked for a week
+
+
+def test_a_page_that_answers_again_is_not_gone_even_if_it_is_empty(days):
+    empty = b"<html><body><img src=x></body></html>"
+    assert days("page_gone") == (0, 1, True, None)
+    assert days(empty) == (0, 1, False, 0)
+    assert days("page_gone") == (0, 2, True, None)
+
+
+def test_what_could_not_be_told_is_told_the_next_day(days, service, monkeypatch):
+    stored = service.store.add_event
+
+    def locked(*_a, **_k) -> None:  # noqa: ANN002, ANN003
+        raise OSError("locked")
+
+    monkeypatch.setattr(service.store, "add_event", locked)
+    assert days("page_gone") == (0, 0, True, None)
+    assert [days("page_refused")[0] for _ in range(4)] == [0, 0, 0, 0]
+    monkeypatch.setattr(service.store, "add_event", stored)
+    assert days("page_refused")[:2] == (1, 0)
+    assert days("page_gone")[:2] == (1, 1)
+
+
+def test_two_looks_at_once_tell_it_once(days, service, monkeypatch):
+    stored, nested = service.store.add_event, []
+
+    def slow(*a, **k) -> None:  # noqa: ANN002, ANN003
+        if not nested:  # another look starts while this one is about to tell
+            nested.append(1)
+            days("page_gone", later=0)
+        stored(*a, **k)
+
+    monkeypatch.setattr(service.store, "add_event", slow)
+    assert days("page_gone")[1] == 1 and nested
+
+
+def test_a_page_that_came_back_before_it_was_told_is_not_called_gone(days, monkeypatch):
+    tell, nested = pages._tell, []
+
+    def late(*a) -> None:  # noqa: ANN002
+        if not nested:  # the page answers another look before this one gets to tell
+            nested.append(1)
+            days(_html(LEAVE), later=0)
+        tell(*a)
+
+    monkeypatch.setattr(pages, "_tell", late)
+    assert days("page_gone")[1:3] == (0, False)
+    assert days("page_gone")[1:3] == (1, True)
+
+
+def _pdf(text: str = "", picture: str = "", stamp: str = "", under: str = "", cover: bool = False) -> bytes:
+    from PIL import Image
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen.canvas import Canvas
+
+    buf = io.BytesIO()
+    c = Canvas(buf)
+    c.setSubject(stamp)  # as if the website made the file anew for every visitor
+    if cover:
+        c.drawImage(ImageReader(Image.new("RGB", (600, 850), "navy")), 0, 0, 595, 842)
+        c.showPage()
+    if picture:
+        c.drawImage(ImageReader(Image.new("RGB", (600, 850), picture)), 0, 0, 595, 842)
+        c.drawString(230, 8, under)
+    for i, line in enumerate(text.split("\n")):
+        c.drawString(60, 780 - 20 * i, line)
+    c.save()
+    return buf.getvalue()
+
+
+@pytest.fixture
+def watched_pdf(web_agent, service, monkeypatch):  # noqa: ANN001, ANN201, F811
+    c, url = web_agent
+    aid, now = url.rsplit("/", 1)[-1], {"data": b""}
+    monkeypatch.setattr(pages, "fetch", lambda u: fetching.Fetched(u, "rules.pdf", now["data"]))
+
+    def look(data: bytes, add: bool = False) -> tuple[dict, bytes]:
+        now["data"] = data
+        found = pages.add_page(service, service.db.owner(aid), "https://site.example/rules.pdf") if add else pages.check(service, service.db.owner(aid))
+        return found, (service.workspace(service.db.owner(aid)).documents_dir / "rules.pdf").read_bytes()
+
+    c.delete(f"{url}/files/{PAGE}")
+    return look
+
+
+def test_a_text_that_gave_way_to_a_picture_is_kept(watched_pdf):
+    good = _pdf("Shore staff get 24 days of paid annual leave, and up to five of them can be carried over.")
+    watched_pdf(good, add=True)
+    for worse in (_pdf(), _pdf(picture="white"), _pdf(picture="white", under="Scanned with CamScanner")):
+        assert watched_pdf(worse) == ({"changed": [], "gone": [], "failed": ["rules.pdf"]}, good)
+
+
+@pytest.mark.parametrize("readable", [True, False])
+def test_a_picture_that_was_always_there_holds_nothing_up(watched_pdf, monkeypatch, readable):
+    monkeypatch.setattr(ocr, "available", lambda: readable)
+    rule = "Shore staff get 24 days of paid annual leave.\n"
+    watched_pdf(_pdf(rule * 4, cover=True), add=True)
+    assert watched_pdf(_pdf(rule, cover=True))[0]["changed"] == ["rules.pdf"]
+
+
+@pytest.mark.skipif(not ocr.available(), reason="rapidocr is not installed")
+def test_a_watched_scan_counts_by_what_one_sees(watched_pdf):
+    first, new, stamped = _pdf(picture="white", stamp="Monday"), _pdf(picture="gray", stamp="Wednesday"), _pdf("June 2026", picture="gray")
+    same, changed, unreadable = ({"changed": c, "gone": [], "failed": f} for c, f in (([], []), (["rules.pdf"], []), ([], ["rules.pdf"])))
+    assert watched_pdf(first, add=True)[0]["kept"] is True
+    assert watched_pdf(_pdf(picture="white", stamp="Tuesday")) == (same, first)  # made anew for every visitor, but the same scan
+    assert watched_pdf(new) == (changed, new)
+    assert watched_pdf(b"") == watched_pdf(new[:200]) == watched_pdf(b"<html>Please sign in</html>") == (unreadable, new)
+    assert watched_pdf(stamped) == (changed, stamped)  # a few letters on a scan do not make it a text
+
+
+def test_a_shorter_version_with_an_empty_page_is_a_change(watched_pdf):
+    from reportlab.pdfgen.canvas import Canvas
+
+    buf = io.BytesIO()
+    c = Canvas(buf)
+    c.drawString(60, 780, "Shore staff get 27 days of leave.")
+    c.showPage()
+    c.showPage()
+    c.save()
+    watched_pdf(_pdf("Shore staff get 24 days of paid annual leave, and here follow many more rules about it."), add=True)
+    assert watched_pdf(buf.getvalue())[0]["changed"] == ["rules.pdf"]
+
+
+def test_pictures_do_not_count_where_nobody_can_read_them(watched_pdf, monkeypatch):
+    text = "Shore staff get 24 days of paid annual leave."
+    watched_pdf(first := _pdf(text, picture="white"), add=True)
+    monkeypatch.setattr(ocr, "available", lambda: False)
+    assert watched_pdf(_pdf(text, picture="gray")) == ({"changed": [], "gone": [], "failed": []}, first)
+    monkeypatch.undo()
+
+
+@pytest.mark.skipif(not ocr.available(), reason="rapidocr is not installed")
+def test_a_scan_that_did_not_change_is_never_called_unreadable(watched_pdf, monkeypatch):
+    watched_pdf(scan := _pdf(picture="white"), add=True)
+    monkeypatch.setattr(ocr, "available", lambda: False)
+    assert watched_pdf(scan) == ({"changed": [], "gone": [], "failed": []}, scan)
+
+
+@pytest.mark.skipif(not ocr.available(), reason="rapidocr is not installed")
+def test_scans_that_are_still_waiting_can_be_read_by_another_retest(owner, service, monkeypatch):  # noqa: F811
+    c, url = owner
+    assert _code(c.post(f"{url}/resume")) == (409, "nothing_changed")
+    folder = service.workspace(service.db.owner(url.rsplit("/", 1)[-1])).documents_dir
+    (folder / "scan.pdf").write_bytes(scan := _pdf(picture="white"))
+    assert files.scans_waiting(folder)
+    waiting = next(f for f in c.get(f"{url}/files").json() if f["name"] == "scan.pdf")
+    assert (waiting["status"], waiting["scanned_pages"]) == ("ok", 1)
+    ocr._save(ocr._cache(folder, ocr.sha256_bytes(scan)), {-1: ""})  # it was tried, and could not be read
+    tried = next(f for f in c.get(f"{url}/files").json() if f["name"] == "scan.pdf")
+    assert (tried["problem"], tried["scanned_pages"], tried["failed_pages"]) == ("no_readable_text", 0, 1)
+    assert _code(c.post(f"{url}/resume")) == (409, "nothing_changed")
+    ocr.forget(folder, scan)
+    assert c.post(f"{url}/resume").status_code == 200
+
+
+def test_an_older_download_never_replaces_a_newer_one(web_agent, site, service, monkeypatch):
+    c, url = web_agent
+    aid, old, new = url.rsplit("/", 1)[-1], site[URL], _html(LEAVE.replace("24 days", "27 days"))
+    usual, nested = pages.fetch, []
+
+    def slow(u: str) -> fetching.Fetched:
+        got = usual(u)
+        if not nested:  # while this look still holds the old page, another one finds and saves the new one
+            nested.append(1)
+            site[URL] = new
+            assert pages.check(service, service.db.owner(aid))["changed"] == [PAGE]
+        return got
+
+    monkeypatch.setattr(pages, "fetch", slow)
+    site[URL] = old
+    assert pages.check(service, service.db.owner(aid))["changed"] == []
+    assert (service.workspace(service.db.owner(aid)).documents_dir / PAGE).read_bytes() == new
+
+
+def test_a_better_reader_is_not_a_change(web_agent, site, service, monkeypatch):
+    c, url = web_agent
+    plain = files.load_bytes
+
+    def better(name: str, data: bytes):  # noqa: ANN202
+        doc = plain(name, data)
+        for page in doc.pages:
+            page.text = page.text.upper()
+        return doc
+
+    monkeypatch.setattr(files, "load_bytes", better)
+    assert pages.check(service, service.db.owner(url.rsplit("/", 1)[-1]))["changed"] == []
+    site[URL] = _html(LEAVE.replace("24 days", "27 days"))
+    assert pages.check(service, service.db.owner(url.rsplit("/", 1)[-1]))["changed"] == [PAGE]
+
+
+def test_a_change_during_the_last_seconds_of_a_build_still_needs_a_retest(web_agent, site, service, monkeypatch):
+    c, url = web_agent
+    aid, renew = url.rsplit("/", 1)[-1], files.renew_page
+
+    def meanwhile(*a) -> bool:  # noqa: ANN002
+        service.db._run("UPDATE hosted_agents SET files_changed=0 WHERE agent_id=?", aid)
+        return renew(*a)
+
+    monkeypatch.setattr(files, "renew_page", meanwhile)
+    site[URL] = _html(LEAVE.replace("24 days", "27 days"))
+    pages.check(service, service.db.owner(aid))
+    assert c.get(url).json()["needs_retest"] is True
+
+
+def test_nothing_is_told_about_a_file_its_owner_removed_meanwhile(web_agent, site, service, monkeypatch):
+    c, url = web_agent
+    aid = url.rsplit("/", 1)[-1]
+
+    def removed_meanwhile(_url: str) -> fetching.Fetched:
+        assert c.delete(f"{url}/files/{PAGE}").status_code == 204
+        raise ApiError(422, "page_gone", "no")
+
+    monkeypatch.setattr(pages, "fetch", removed_meanwhile)
+    pages.check(service, service.db.owner(aid))
+    assert not [e for e in service.store.next_events(aid, 0, 10_000) if (e.get("data") or {}).get("type") == "pages_changed"]
 
 
 def test_a_change_is_kept_even_if_telling_about_it_fails(web_agent, site, service, monkeypatch):

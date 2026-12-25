@@ -131,6 +131,132 @@ def test_page_titles():
 
 
 @needs_ocr
+def test_a_scan_with_the_name_of_an_app_on_it_is_still_a_scan(tmp_path):
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen.canvas import Canvas
+
+    buf = io.BytesIO()
+    c = Canvas(buf, pagesize=(595, 842))
+    for line in (RULE, "Sick leave is 14 days with a medical certificate."):
+        c.drawImage(ImageReader(io.BytesIO(_picture([line] + [""] * 30, tilt=0))), 0, 20, 595, 822)
+        c.drawString(230, 8, "Scanned with CamScanner")
+        c.showPage()
+    c.drawString(60, 780, "Thank you.")  # few words, but no scan
+    c.drawImage(ImageReader(io.BytesIO(_picture([""]))), 60, 600, 90, 40)
+    c.save()
+    (tmp_path / "phone.pdf").write_bytes(buf.getvalue())
+    before = load_path(tmp_path / "phone.pdf")
+    assert before.unread_pages == [1, 2] and [p.text for p in before.pages] == ["Scanned with CamScanner"] * 2 + ["Thank you."]
+    ocr.read_scans(tmp_path)
+    after = load_path(tmp_path / "phone.pdf")
+    assert after.unread_pages == [] and "24 working days" in after.pages[0].text and "14 days" in after.pages[1].text
+    assert after.sha256 != before.sha256  # so the search index, the tests and everything else made from it are made again
+
+
+def _pages(*draw) -> bytes:  # noqa: ANN002
+    from reportlab.pdfgen.canvas import Canvas
+
+    buf = io.BytesIO()
+    c = Canvas(buf, pagesize=(595, 842))
+    for page in draw:
+        page(c)
+        c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def _photo(c, size=(1240, 1754), where=(0, 0, 595, 842)) -> None:  # noqa: ANN001
+    from PIL import Image
+    from reportlab.lib.utils import ImageReader
+
+    c.drawImage(ImageReader(Image.new("RGB", size, "white")), *where)
+
+
+def test_which_pages_are_scans():
+    def words(c) -> None:  # noqa: ANN001
+        c.drawString(60, 780, "Scanned with CamScanner")
+
+    def nested(c) -> None:  # noqa: ANN001 - a picture in a form that is moved and made larger, as some scanners write it
+        c.beginForm("sheet")
+        _photo(c, where=(0, 0, 1, 1))
+        c.endForm()
+        c.scale(595, 842)
+        c.doForm("sheet")
+        c.scale(1 / 595, 1 / 842)
+        words(c)
+
+    def strips(c) -> None:  # noqa: ANN001
+        for i in range(8):
+            _photo(c, (1240, 220), (0, i * 105, 595, 105))
+        words(c)
+
+    def coarse(c) -> None:  # noqa: ANN001
+        _photo(c, (595, 600))
+        words(c)
+
+    def logo(c) -> None:  # noqa: ANN001
+        _photo(c, (400, 300), (20, 20, 80, 60))
+        words(c)
+
+    def note(c) -> None:  # noqa: ANN001 - nothing but an annotation, which can be a scan that was stamped onto the page
+        c.textAnnotation("seen", Rect=(50, 50, 90, 90))
+
+    doc = load_bytes("x.pdf", _pages(_photo, nested, strips, coarse, note, lambda c: c.line(0, 0, 99, 99), logo, words, lambda c: None))
+    assert doc.unread_pages == [1, 2, 3, 4, 5, 6] and "page 9 is empty" in doc.warnings
+
+
+@needs_ocr
+def test_pages_that_failed_before_do_not_hold_up_the_others(tmp_path, monkeypatch):
+    broken, good = _pages(*[_photo] * 3), _pages(_photo, _photo, lambda c: None)
+    (tmp_path / "a.pdf").write_bytes(broken)
+    (tmp_path / "b.pdf").write_bytes(good)
+    ocr._save(ocr._cache(tmp_path, ocr.sha256_bytes(broken)), {-1: "", -2: "", -3: ""})
+    monkeypatch.setattr(ocr, "_Reader", lambda: type("R", (), {"text": lambda _self, _img: "The contract runs for two years and ends by itself."})())
+    ocr.read_scans(tmp_path, max_pages=2)
+    assert load_path(tmp_path / "b.pdf").unread_pages == [] and load_path(tmp_path / "a.pdf").unread_pages == [1, 2, 3]
+
+
+def test_what_was_typed_is_never_replaced_by_what_was_seen(tmp_path):
+    def slide(c) -> None:  # noqa: ANN001
+        _photo(c)
+        c.drawString(60, 780, "Hotline 0800 100 200")
+
+    data = _pages(slide, slide)
+    (tmp_path / "deck.pdf").write_bytes(data)
+    ocr._save(ocr._cache(tmp_path, ocr.sha256_bytes(data)), {1: "ACME Hotline 0800 1O0 200", 2: "Closed on Mondays.\nHotline 0800 1O0 200"})
+    assert [p.text for p in load_path(tmp_path / "deck.pdf").pages] == ["Hotline 0800 100 200\n\nACME Hotline 0800 1O0 200", "Hotline 0800 100 200\n\nClosed on Mondays."]
+
+
+@pytest.mark.parametrize(("typed", "seen", "new"), [
+    ("Scanned with CamScanner", "Closed on Mondays.\n\nScannedwith Cam Scanner", "Closed on Mondays."),
+    ("Page 1 of 9\nHotline 0800 100 200", "Fee 10 EUR\nPage l of 9\nHotline 08001O0200", "Fee 10 EUR"),
+    ("Annual leave: 24 days", "Annual leave: 27 days", "Annual leave: 27 days"),  # looks alike and says something else
+    ("Interest 1.5 % per year", "Interest 15 % per year", "Interest 15 % per year"),
+    ("3", "Notice period: 3 months\n3", "Notice period: 3 months"),  # nothing is ever cut out of a line
+    ("Annual leave", "Annual leave 27 days", "Annual leave 27 days"),
+    ("", "24 days\n\n25 days", "24 days\n\n25 days"),
+    ("Our values", "", ""),
+])
+def test_what_is_typed_and_seen_counts_once(typed, seen, new):
+    from anchorty.document_processing.loaders import _only_seen
+
+    assert _only_seen(seen, typed) == new
+
+
+@needs_ocr
+def test_pages_without_any_text_are_read_first(tmp_path, monkeypatch):
+    def slide(c) -> None:  # noqa: ANN001
+        _photo(c)
+        c.drawString(60, 780, "Our values")
+
+    (tmp_path / "a-deck.pdf").write_bytes(_pages(*[slide] * 5))
+    (tmp_path / "b-contract.pdf").write_bytes(_pages(_photo, _photo))
+    monkeypatch.setattr(ocr, "_Reader", lambda: type("R", (), {"text": lambda _self, _img: "The contract runs for two years and ends by itself."})())
+    assert ocr.read_scans(tmp_path, max_pages=3) == {"a-deck.pdf": 4}
+    assert load_path(tmp_path / "b-contract.pdf").unread_pages == [] and load_path(tmp_path / "a-deck.pdf").unread_pages == [2, 3, 4, 5]
+
+
+@needs_ocr
 def test_one_unreadable_page_does_not_cost_the_others(tmp_path, monkeypatch):
     for name in ("a.png", "b.png"):
         (tmp_path / name).write_bytes(_picture([name]))
@@ -149,6 +275,12 @@ def test_one_unreadable_page_does_not_cost_the_others(tmp_path, monkeypatch):
     assert a.unread_pages == [1] and b.ok
     texts = iter(["This time the first one is read as well."])
     assert ocr.read_scans(tmp_path) == {} and all(d.ok for d in load_folder(tmp_path))
+    (tmp_path / "c.png").write_bytes(_picture(["c"]))
+    texts = iter([RuntimeError("strange page"), RuntimeError("again")])
+    sha = ocr.sha256_bytes((tmp_path / "c.png").read_bytes())
+    assert [ocr.read_scans(tmp_path) for _ in range(2)] == [{"c.png": 1}] * 2 and ocr.failed(tmp_path, sha) == {1}
+    texts = iter(["It worked the third time, and nothing was lost."])
+    assert ocr.read_scans(tmp_path) == {} and load_path(tmp_path / "c.png").ok and ocr.failed(tmp_path, sha) == set()
 
 
 @needs_ocr
@@ -227,6 +359,7 @@ def test_tables():
 @pytest.mark.parametrize("page", [b"<ul>" + b"<li>x<li>y" * 60_000, b"<svg>" + b"<b>" * 60_000 + b"</i>" * 60_000, b"<table>" * 60_000 + b"x<p>" * 60_000,
                                   b"<table><tr><td rowspan=99999 colspan=99999>" + b"y" * 600 + b"<tr><td>x<td>y" * 30_000,
                                   b"<table>" + (b"<tr>" + (b"<td rowspan=20 colspan=20>" + b"y" * 90) * 6) * 3000,
+                                  b"<table>" + (b"<tr>" + b"<td rowspan=20 colspan=20>" * 300 + b"<td rowspan=20>x") * 60,
                                   b"<meta charset=punycode>" + b"\xff" + b"a-b" * 200_000])
 def test_hostile_pages_do_not_hold_up_the_server(page):
     start = time.perf_counter()
@@ -252,6 +385,13 @@ def test_a_page_that_takes_too_long_is_refused(monkeypatch):
     (b"\xef\xbb\xbf<p>24 days</p>", "24 days"),
     (("<p>" + "Größe – 24 Tage. " * 200).encode() + b"\xff</p>", ("Größe – 24 Tage. " * 200 + "\ufffd").strip()),  # one broken letter
     ('<meta charset="unheard-of"><p>Größe</p>'.encode("cp1252"), "Größe"),
+    (("<div></div>" * 4000 + "<p>10–20 days</p>").encode("cp1252"), "10–20 days"),  # one letter that is not ASCII on a long page
+    (('<meta charset="utf-8">' + "<div></div>" * 4000 + "<p>10–20 days</p>").encode("cp1252"), "10–20 days"),
+    ('<meta charset="tis-620"><p>วันลา 24 วัน</p>'.encode("cp874"), "วันลา 24 วัน"),
+    ('<meta charset="windows-874"><p>วันลา 24 วัน</p>'.encode("cp874"), "วันลา 24 วัน"),
+    ('<meta charset="x-sjis"><p>①年次有給休暇は24日</p>'.encode("cp932"), "①年次有給休暇は24日"),
+    ('<meta charset="gb2312"><p>年假二十四天，朱镕基</p>'.encode("gbk"), "年假二十四天，朱镕基"),
+    ('<meta charset="iso-2022-jp"><p>10–20 days, 24日</p>'.encode(), "10–20 days, 24日"),  # already turned into UTF-8 when it was fetched
 ])
 def test_encodings_are_read_as_a_browser_would(page, text):
     assert read_html(page) == text

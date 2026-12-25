@@ -7,19 +7,18 @@ import os
 import re
 import shutil
 import threading
-import time
 import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from anchorty.document_processing import ocr
+from anchorty.document_processing import ocr, pdf_text
 from anchorty.document_processing.loaders import LoadedDocument, load_bytes, load_path
 from anchorty.server.config import ServerSettings
 from anchorty.server.errors import ApiError
 from anchorty.utils.jsonx import read_json, write_json
 from anchorty.utils.logging import get_logger
-from anchorty.utils.text import sha256_text
+from anchorty.utils.text import sha256_bytes
 
 _CODES = {"ok": None, "empty": "no_readable_text", "error": "unreadable", "unsupported": "wrong_type"}
 RESERVE = 500 * 1024 * 1024
@@ -63,20 +62,41 @@ def save_web_pages(folder: Path, pages: dict[str, dict]) -> None:
     write_json(folder / PAGES, {k: v for k, v in pages.items() if k in names})
 
 
-def text_hash(name: str, data: bytes) -> str:
-    """Of what can be read, so a page that only changes its advertising counts as unchanged."""
-    return sha256_text(load_bytes(name, data).text)
-
-
 def _to_read_later(doc: LoadedDocument) -> bool:
     return bool(doc.unread_pages) and ocr.available()
+
+
+def _looks(doc: LoadedDocument, data: bytes) -> list[str]:
+    """The pages of a PDF that are only pictures, by what one sees on them. Nothing where nobody can read them anyway."""
+    if doc.kind != "pdf" or not ocr.available():
+        return []
+    return [str(len(doc.unread_pages)), *(sha256_bytes(pdf_text.render_page(data, n, 400).tobytes()) for n in doc.unread_pages[:300])]
+
+
+def says_something_new(name: str, before: bytes, data: bytes) -> bool:
+    """Is this version of a web page a change? Both are read alike, so a better reader is none, and neither is a new date inside the file.
+    Raises if there is nothing to read on it, or if its text gave way to pictures: nobody knows yet whether those can be read, and a retest
+    would not notice, because the tests about a text go when the text goes. The owner decides then."""
+    if data == before:
+        return False
+    old, new = load_bytes(name, before), load_bytes(name, data)
+    lost = len(new.unread_pages) > len(old.unread_pages) and new.char_count < old.char_count * (0.5 if ocr.available() else 0.9)
+    if lost or not (new.ok or _to_read_later(new)):
+        raise ApiError(422, "no_readable_text", "There is nothing to read on this page any more.")
+    return new.text != old.text or _looks(new, data) != _looks(old, before)
+
+
+def scans_waiting(folder: Path) -> bool:
+    """Are there scanned pages that another build would read? One build reads a limited number."""
+    return ocr.available() and any(set(load_path(p).unread_pages) - ocr.failed(folder, sha256_bytes(p.read_bytes())) for p in visible(folder))
 
 
 def describe(doc: LoadedDocument, size: int, url: str | None = None) -> dict:
     later = _to_read_later(doc)
     status = "ok" if later else doc.status
     return {"name": doc.filename, "size": size, "status": status, "problem": _CODES[status], "pages": len(doc.pages) or None,
-            "rows": len(doc.rows) or None, "characters": doc.char_count, "warnings": doc.warnings[:5], "scanned_pages": len(doc.unread_pages) if later else 0, "url": url}
+            "rows": len(doc.rows) or None, "characters": doc.char_count, "warnings": doc.warnings[:5], "scanned_pages": len(doc.unread_pages) if later else 0,
+            "failed_pages": 0, "url": url}
 
 
 def need_room(folder: Path, size: int) -> None:
@@ -114,7 +134,7 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, repl
         path.write_bytes(data)
         pages = {k: v for k, v in web_pages(folder).items() if k != path.name}
         if url:
-            pages[path.name] = {"url": url, "text": sha256_text(doc.text), "checked_at": time.time()}
+            pages[path.name] = {"url": url}
         if pages or (folder / PAGES).exists():
             save_web_pages(folder, pages)
     doc.filename = path.name
@@ -122,9 +142,14 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, repl
 
 
 def list_files(folder: Path) -> list[dict]:
-    pages = web_pages(folder)
-    return [describe(load_path(p), p.stat().st_size, pages.get(p.name, {}).get("url")) | {"kept": True, "gone": bool(pages.get(p.name, {}).get("gone")),
-            "unread_since": pages.get(p.name, {}).get("unread_since")} for p in visible(folder)]
+    pages, rows = web_pages(folder), []
+    for p in visible(folder):
+        doc, facts, tried = load_path(p), pages.get(p.name, {}), set()
+        if doc.unread_pages:  # a page that could not be read is not one that will be: it is tried again, but nobody should count on it
+            tried = ocr.failed(folder, sha256_bytes(p.read_bytes())) & set(doc.unread_pages)
+            doc.unread_pages = [n for n in doc.unread_pages if n not in tried]
+        rows.append(describe(doc, p.stat().st_size, facts.get("url")) | {"kept": True, "failed_pages": len(tried), "gone": bool(facts.get("gone")), "unread_since": facts.get("unread_since")})
+    return rows
 
 
 def remove_file(folder: Path, name: str) -> bool:
@@ -138,26 +163,23 @@ def remove_file(folder: Path, name: str) -> bool:
         return match is not None
 
 
-def note_page(folder: Path, name: str, **facts: object) -> bool:
-    """Remember something about a web page, such as that it is gone. True if that is news."""
+def note_page(folder: Path, name: str, only_if: str = "", **facts: object) -> bool:
+    """Remember something about a web page, such as that it is gone. True if that is news. `only_if` names a fact that has to hold still."""
     with changing(folder):
         pages = web_pages(folder)
-        if name not in pages or all((pages[name].get(k) or None) == (v or None) for k, v in facts.items()):
+        if name not in pages or (only_if and not pages[name].get(only_if)) or all((pages[name].get(k) or None) == (v or None) for k, v in facts.items()):
             return False
         pages[name] |= facts
         save_web_pages(folder, pages)
         return True
 
 
-def renew_page(folder: Path, name: str, url: str, data: bytes, digest: str) -> bool:
-    """Put the new text of a web page in place of the old. False if the owner removed or changed that file meanwhile."""
+def renew_page(folder: Path, name: str, url: str, before: bytes, data: bytes) -> bool:
+    """Put the new version of a web page in place of the one it was compared with. False if that one was removed or replaced meanwhile."""
     with changing(folder):
-        pages = web_pages(folder)
-        if pages.get(name, {}).get("url") != url or not (folder / name).is_file():
+        if web_pages(folder).get(name, {}).get("url") != url or not (folder / name).is_file() or (folder / name).read_bytes() != before:
             return False
         fresh = folder / ".fresh"
         fresh.write_bytes(data)
         os.replace(fresh, folder / name)  # all or nothing, and versions that share the old file on disk keep it
-        pages[name] |= {"text": digest, "checked_at": time.time()}
-        save_web_pages(folder, pages)
         return True

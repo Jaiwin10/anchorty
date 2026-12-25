@@ -1,6 +1,6 @@
 """Web pages as an agent's files, and keeping an eye on them.
 
-With watching on, each page is looked at once a day. If its text changed, the new text replaces the old file and the owner
+With watching on, each page is looked at once a day. If what one can read or see on it changed, the new text replaces the old file and the owner
 sees that a retest is due, or the retest starts by itself. A retest nobody asked for never replaces a better version.
 """
 
@@ -38,44 +38,60 @@ def _note(folder: Path, name: str, **facts: object) -> bool:
 
 
 def _silent_for_days(folder: Path, name: str) -> bool:
-    """A website that is down for a day is no news, but one that stays silent is. True once, when it has."""
-    since = files.web_pages(folder).get(name, {}).get("unread_since") or time.time()
-    _note(folder, name, unread_since=since)
-    return time.time() - since > PATIENCE_S and _note(folder, name, unread_told=True)
+    """A website that is down for a day is no news, but one that stays silent is."""
+    now, page = time.time(), files.web_pages(folder).get(name, {})
+    since = page.get("unread_since")
+    if since and now - page.get("unread_last", 0) <= 2 * CHECK_EVERY_S:
+        _note(folder, name, unread_last=now)
+        return now - since > PATIENCE_S
+    _note(folder, name, unread_since=now, unread_last=now, unread_told=False)  # nobody looked in between, so this silence is a new one
+    return False
+
+
+def _tell(service: Service, agent_id: str, folder: Path, changed: list[str], gone: list[str], silent: list[str]) -> None:
+    """Each thing once, and only if it still holds, also if two checks overlap: whoever makes the note first tells it, and takes it back if that fails."""
+    gone = [n for n in gone if _note(folder, n, only_if="gone", gone_told=True)]
+    silent = [n for n in silent if _note(folder, n, only_if="unread_since", unread_told=True)]
+    if not (changed or gone or silent):
+        return
+    try:
+        service.store.add_event(None, "pages", f"{len(changed)} changed, {len(gone)} gone, {len(silent)} silent", agent_id=agent_id,
+                                data={"type": "pages_changed", "changed": changed, "gone": gone, "unreadable": silent})
+    except Exception:  # the retest that a change needs is worth more than the message about it
+        log.exception("Could not tell the owner of %s about their web pages", agent_id)
+        for name in gone:
+            _note(folder, name, gone_told=False)
+        for name in silent:
+            _note(folder, name, unread_told=False)
 
 
 def check(service: Service, agent: dict) -> dict:
     """Look at every page of one agent. Returns the names of changed and vanished files, and of those that could not be checked or saved."""
     folder: Path = service.workspace(agent).documents_dir
-    changed, gone, failed, news = [], [], [], []
+    changed, gone, failed = [], [], []
     for name, page in files.web_pages(folder).items():
+        if not (folder / name).is_file():
+            continue
         try:
+            before = (folder / name).read_bytes()
             now = fetch(page["url"])
-            digest = files.text_hash(name, now.data)
-            if digest != page["text"]:
-                if not files.load_bytes(name, now.data).ok:  # nothing to read on it any more: the old text is worth keeping
-                    raise ApiError(422, "no_readable_text", "There is no text on this page any more.")
+            _note(folder, name, gone=False, gone_told=False)
+            if files.says_something_new(name, before, now.data):
                 service.db.mark_files_changed(agent["agent_id"])  # first: a retest too many is better than a change nobody hears of
-                if files.renew_page(folder, name, page["url"], now.data, digest):
+                if files.renew_page(folder, name, page["url"], before, now.data):
+                    service.db.mark_files_changed(agent["agent_id"])  # again: a build that ended in between has taken the mark away
                     changed.append(name)
-            _note(folder, name, gone=False, unread_since=None, unread_told=False)
+            _note(folder, name, unread_since=None, unread_told=False)
         except ApiError as exc:
             if exc.code == "page_gone":
                 gone.append(name)
-                if _note(folder, name, gone=True):  # said once, not every day
-                    news.append(name)
-                continue
-            failed.append(name)
+                _note(folder, name, gone=True, unread_since=None, unread_told=False)
+            else:
+                failed.append(name)
         except Exception:  # the other pages still count, and what already changed must be told and tested
             log.exception("Checking %s of %s failed", name, agent["agent_id"])
             failed.append(name)
-    silent = [name for name in failed if _silent_for_days(folder, name)]
-    if changed or news or silent:
-        try:
-            service.store.add_event(None, "pages", f"{len(changed)} changed, {len(news)} gone, {len(silent)} silent", agent_id=agent["agent_id"],
-                                    data={"type": "pages_changed", "changed": changed, "gone": news, "unreadable": silent})
-        except Exception:  # the retest that a change needs is worth more than the message about it
-            log.exception("Could not tell the owner of %s about their web pages", agent["agent_id"])
+    _tell(service, agent["agent_id"], folder, changed, gone, [n for n in failed if _silent_for_days(folder, n)])
     return {"changed": changed, "gone": gone, "failed": failed}
 
 

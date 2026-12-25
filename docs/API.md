@@ -86,9 +86,10 @@ Everybody keeps talking to the current version until a retest is done.
 - `GET /agents/{id}/files` says `gone: true` for a page that is no longer there, and `unread_since` (a time) while a page cannot be read.
   The last text is kept in both cases.
 - `POST /agents/{id}/pages/check` looks now. It returns the file names that `changed`, are `gone`, or `failed` to be checked or saved.
+- `failed_pages` in the file list counts scanned pages that could not be read. Each build tries them again.
 - Scanned pages, `png`, `jpg` and `webp` files are accepted with `scanned_pages` above 0 and `characters` 0. They are read when the agent
   starts or is retested, up to 60 pages. Their `warnings` say that numbers should be checked.
-- Citations carry the `url` of a web page.
+- Citations carry the `url` of a web page, in answers and in test results.
 
 ## Trying other AI models
 - `GET /keys/{provider}/models` lists what a saved key can use.

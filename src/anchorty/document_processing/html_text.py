@@ -116,7 +116,7 @@ class _Reader(HTMLParser):
         for cell in row:
             from_above()
             text = "; ".join(re.sub(r"^(- |## )", "", b).replace("\n", " ") for b in cell.blocks)
-            self._repeats -= len(text) * (cell.columns * cell.rows - 1)
+            self._repeats -= (len(text) + 3) * (cell.columns * cell.rows - 1)
             wide, deep = (cell.columns, cell.rows) if self._repeats > 0 else (1, 1)
             for _ in range(wide):
                 if deep > 1:
@@ -238,16 +238,20 @@ class _Reader(HTMLParser):
         return self.blocks
 
 
-_ENCODINGS = re.compile(r"utf-8|cp(125\d|874|866|932|949)|iso8859-\d+|koi8-[ru]|gb(k|2312|18030)|big5(hkscs)?|euc_(jp|kr)|shift_jis|iso2022_jp|mac-(roman|cyrillic)")
+_ENCODINGS = re.compile(r"utf-8|cp(125\d|874|866|932|949)|iso8859-\d+|koi8-[ru]|gb18030|big5(hkscs)?|euc_jp|iso2022_jp|mac-(roman|cyrillic)")
+_WIDER = {"ascii": "cp1252", "iso8859-1": "cp1252", "iso8859-9": "cp1254", "iso8859-11": "cp874", "tis-620": "cp874", "gb2312": "gb18030", "gbk": "gb18030",
+          "shift_jis": "cp932", "euc_kr": "cp949"}  # what browsers read instead, because pages use letters that the named one does not have
 
 
 def _encoding(name: str) -> str:
     """What a browser takes this name for. Nothing if it is not an encoding for web pages; Python knows some that take forever."""
+    name = re.sub(r"^windows-(?=\d+$)", "cp", name.strip().lower().removeprefix("x-"))
     try:
         known = codecs.lookup(name).name
     except (LookupError, ValueError):
         return ""
-    return "cp1252" if known in ("ascii", "iso8859-1") else known if _ENCODINGS.fullmatch(known) else ""
+    known = _WIDER.get(known, known)
+    return known if _ENCODINGS.fullmatch(known) else ""
 
 
 def decode_page(data: bytes, named: str = "") -> str:
@@ -256,7 +260,8 @@ def decode_page(data: bytes, named: str = "") -> str:
         return data.decode("utf-16", errors="replace")
     m = re.search(rb"charset\s*=\s*[\"']?\s*([\w-]+)", data[:4096], re.I)
     said = [e for e in (_encoding(named), _encoding(m.group(1).decode() if m else "")) if e]
-    if "iso2022_jp" not in said:
+    if b"\x1b$" not in data and b"\x1b(" not in data:  # what makes ISO-2022-JP look like plain ASCII
+        said = [e for e in said if e != "iso2022_jp"]
         try:
             return data.decode("utf-8-sig")  # no other encoding looks like this one by accident, so it is right even if the page says otherwise
         except UnicodeDecodeError:
@@ -264,7 +269,7 @@ def decode_page(data: bytes, named: str = "") -> str:
     text = ""
     for encoding in (*said, "utf-8", "cp1252"):
         text = data.decode(encoding, errors="replace")
-        if text.count("\ufffd") <= len(text) / 1000:  # a broken letter does not make the rest unreadable
+        if text.count("\ufffd") * 10 <= len(text) - len(text.encode("ascii", "ignore")):  # a few broken letters among many good ones, and not a guess that fits none
             break
     return text.removeprefix("\ufeff")
 

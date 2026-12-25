@@ -9,6 +9,7 @@ from anchorty.persistence.store import Store
 from anchorty.pipeline import Workspace
 from anchorty.pipeline.factory import load_artifact
 from anchorty.reporting.report import judge_is_independent
+from anchorty.server.files import web_pages
 from anchorty.utils.jsonx import read_json
 
 PHASES = {
@@ -142,7 +143,7 @@ def results(ws: Workspace, version: int | None, test_set: int) -> dict | None:
     if run is None:
         return None
     cases = {c["case_id"]: c for c in (load_artifact(ws, "eval_set.json") or {}).get("cases", [])}
-    questions_, by_type = [], {}
+    questions_, by_type, web = [], {}, web_pages(ws.documents_dir)
     for r in run["results"]:
         case, answer = cases.get(r["case_id"], {}), r["answer"] or {}
         kind = _KINDS[r["category"]]
@@ -151,7 +152,7 @@ def results(ws: Workspace, version: int | None, test_set: int) -> dict | None:
         t["passed"] += int(r["passed"])
         questions_.append({
             "case_id": r["case_id"], "type": kind, "question": r["question"], "passed": r["passed"], "score": r["score"], "answer": answer.get("answer"),
-            "declined": bool(answer.get("refused")), "citations": [{"source": c["source"], "quote": c["quote"]} for c in answer.get("citations", [])],
+            "declined": bool(answer.get("refused")), "citations": [{"source": c["source"], "quote": c["quote"], "url": web.get(c["source"], {}).get("url")} for c in answer.get("citations", [])],
             "expected": case.get("expected_facts", []), "expected_to_decline": r["expected_behavior"] == "refuse",
             "source_quotes": [{"source": s, "quote": q} for s, q in zip(case.get("expected_sources", []), case.get("supporting_quotes", []), strict=False)],
             "why_failed": [] if r["passed"] else r["failure_reasons"],

@@ -59,7 +59,7 @@ for (const [size, viewport] of Object.entries({ computer: { width: 1280, height:
     test('web pages, photos and the daily look', async ({ page }) => {
       await at(page, '/agents/show-hr/files')
       await page.locator('input[multiple]').setInputFiles([{ name: 'receipt.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }])
-      await expect(page.getByText('1 scanned page, read when it’s built')).toBeVisible()
+      await expect(page.getByText('1 scanned page not read yet. The next test reads up to 60.')).toBeVisible()
       await page.getByLabel('Or add a web page').fill('shop.example/returns')
       await page.keyboard.press('Enter')
       await expect(page.getByRole('link', { name: /^shop\.example ?\/returns$/ })).toBeVisible()

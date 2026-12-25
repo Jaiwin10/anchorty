@@ -176,3 +176,13 @@ test('someone whose session ended is asked to sign in again', async () => {
   expect(await screen.findByText(/You’re signed out/)).toBeVisible()
   expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
 })
+
+test('settings this page doesn’t show are left as they are', async () => {
+  const { api, id, u } = await on(), real = api.share
+  api.share = async (x) => ({ ...(await real(x)), contact: true, suggested: ['How long is probation?'] })
+  const save = vi.spyOn(api, 'saveShare')
+  await u.click(screen.getByRole('switch', { name: 'Show the questions and file names' }))
+  await waitFor(() => expect(save).toHaveBeenCalled())
+  expect(save.mock.lastCall![1]).toMatchObject({ show_details: true, contact: true, suggested: ['How long is probation?'] })
+  void id
+})

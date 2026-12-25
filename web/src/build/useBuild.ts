@@ -6,8 +6,8 @@ import { emptyBuild, fromAgent, reduceBuild, type BuildState } from './buildStat
 type Action = { snapshot: Agent } | { retest: Agent } | { replay: BuildEvent[] } | { event: BuildEvent } | { results: Results }
 function step(s: BuildState, a: Action): BuildState {
   if ('snapshot' in a) return fromAgent(a.snapshot)
-  if ('retest' in a) return { ...emptyBuild, stage: a.retest.stage, reason: a.retest.reason, draftReady: true }
-  if ('replay' in a) return a.replay.reduce(reduceBuild, { ...emptyBuild, draftReady: true })
+  if ('retest' in a) return { ...emptyBuild, stage: a.retest.stage, reason: a.retest.reason }
+  if ('replay' in a) return a.replay.reduce(reduceBuild, emptyBuild)
   if ('event' in a) return reduceBuild(s, a.event)
   // The results are the final word. A snapshot can end with the answers of a repair that was thrown away.
   const final = a.results.questions.map(({ case_id, question, passed }) => ({ case_id, question, passed }))

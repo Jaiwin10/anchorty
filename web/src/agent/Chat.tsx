@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { currentVisit } from '../account/visit'
 import { useApi } from '../api/context'
 import { codeOf, sentence } from '../api/errors'
+import { answered, messageId } from '../api/message'
 import { ApiError, type ChatMessage, type ChatSummary, type Me, type Provider } from '../api/types'
 import { KeyForm } from '../create/PayWith'
 import { octopusOf } from '../helpers/octopus'
@@ -15,10 +16,8 @@ import { Answer } from './Message'
 import { useAgentScreen } from './useAgentScreen'
 
 const KEY_TROUBLE = ['key_refused', 'key_needed', 'free_chats_used_up']
-/** After these, the message may have arrived all the same. */
-const UNSURE = ['offline', 'server_unreachable', 'interrupted']
 const BUSY = ['reading', 'checking', 'building']
-interface Pending { text: string; error?: unknown }
+interface Pending { text: string; /** See api/message.ts. */ key: string; error?: unknown }
 
 const slot = (what: 'chat' | 'unsent', id: string) => `anchorty-${what}-${id}`
 function keep(what: 'chat' | 'unsent', id: string, value?: string) {
@@ -29,6 +28,10 @@ function keep(what: 'chat' | 'unsent', id: string, value?: string) {
 }
 function kept(what: 'chat' | 'unsent', id: string): string | undefined {
   try { return sessionStorage.getItem(slot(what, id)) ?? undefined } catch { return undefined }
+}
+/** A message without its answer yet, kept so that leaving the page loses nothing. */
+function keptUnsent(id: string): Pending | undefined {
+  try { return JSON.parse(kept('unsent', id) ?? 'null') ?? undefined } catch { return undefined }
 }
 /** Messages on their way, by agent, so leaving the page and coming back doesn't lose track of them. */
 const underway = new Map<string, Promise<unknown>>()
@@ -89,19 +92,19 @@ export function Chat() {
 
   useEffect(() => {
     here.current = true
-    const words = kept('unsent', id)
+    const unsent = keptUnsent(id), words = unsent?.text
     void (async () => {
       const loaded = show(kept('chat', id)), mine = open.current
-      if (words) setPending({ text: words })
+      if (unsent) setPending(unsent)
       await underway.get(id)?.catch(() => {})
       await loaded
       if (!here.current || open.current !== mine) return
-      if (!words) return
+      if (!unsent || !words) return
       if (!kept('unsent', id)) return void show(kept('chat', id)) // it was answered meanwhile
       const found = await arrived(words, kept('chat', id), 0).catch(() => undefined)
       if (!here.current || open.current !== mine) return
       if (found) adopt(found)
-      else setPending({ text: words, error: new ApiError('interrupted') })
+      else setPending({ ...unsent, error: new ApiError('interrupted') })
     })()
     return () => {
       here.current = false
@@ -121,18 +124,14 @@ export function Chat() {
   const askKey = !!code && !mustWait && (KEY_TROUBLE.includes(code) || otherKey)
   useEffect(() => { if (askKey) api.me().then(setMe, () => {}) }, [api, askKey])
 
-  async function send(words: string, before?: unknown) {
+  async function send(words: string, key = messageId()) {
     const mine = open.current, visit = currentVisit()
-    setPending({ text: words })
+    setPending({ text: words, key })
     setOtherKey(false)
-    keep('unsent', id, words)
+    keep('unsent', id, JSON.stringify({ text: words, key }))
     const work = (async () => {
-      if (UNSURE.includes(codeOf(before))) {
-        const found = await arrived(words, chat, messages.length)
-        if (found) return void (open.current === mine && adopt(found))
-      }
-      const r = await api.say(id, words, chat)
-      if (kept('unsent', id) === words) keep('unsent', id) // there may be newer ones by now
+      const r = await answered(() => api.say(id, words, chat, key))
+      if (keptUnsent(id)?.key === key) keep('unsent', id) // there may be newer ones by now
       if (currentVisit() !== visit) return
       if (!here.current) return keep('chat', id, r.chat_id) // for when they come back
       if (open.current !== mine) return
@@ -145,12 +144,12 @@ export function Chat() {
     try {
       await work
     } catch (error) {
-      if (open.current === mine) setPending({ text: words, error })
-      else if (here.current && currentVisit() === visit) setMissed({ text: words, error, chat })
+      if (open.current === mine) setPending({ text: words, key, error })
+      else if (here.current && currentVisit() === visit) setMissed({ text: words, key, error, chat })
     }
     if (underway.get(id) === work) underway.delete(id)
   }
-  async function payWithKey(provider: Provider, words: string) {
+  async function payWithKey(provider: Provider, { text: words, key }: Pending) {
     try {
       if (!agent.example && (agent.pays !== 'own' || agent.provider !== provider)) {
         await api.payWith(id, provider)
@@ -158,15 +157,15 @@ export function Chat() {
       }
     } catch (e) {
       setOtherKey(false)
-      return setPending({ text: words, error: codeOf(e) === 'wrong_stage' ? new ApiError('key_waits') : e })
+      return setPending({ text: words, key, error: codeOf(e) === 'wrong_stage' ? new ApiError('key_waits') : e })
     }
-    void send(words)
+    void send(words, key)
   }
   function goBack({ chat: where, ...failed }: Pending & { chat?: string }) {
     setMissed(undefined)
     void show(where)
     setPending(failed)
-    keep('unsent', id, failed.text)
+    keep('unsent', id, JSON.stringify({ text: failed.text, key: failed.key }))
   }
   function startAfresh() {
     if (pending?.error !== undefined && !text) setText(pending.text) // unsent words move back into the box
@@ -205,14 +204,14 @@ export function Chat() {
         <div className={s.failed}>
           <Notice tone="warn" action={
             <span className={s.row}>
-              {!KEY_TROUBLE.includes(code!) && <Button kind="quiet" onClick={() => void send(pending.text, pending.error)}>Send again</Button>}
-              {mustWait && <Button kind="quiet" onClick={() => void send(pending.text)}>Send again</Button>}
+              {!KEY_TROUBLE.includes(code!) && <Button kind="quiet" onClick={() => void send(pending.text, pending.key)}>Send again</Button>}
+              {mustWait && <Button kind="quiet" onClick={() => void send(pending.text, pending.key)}>Send again</Button>}
               {code === 'allowance_used_up' && !otherKey && !agent.example && <Button kind="quiet" onClick={() => setOtherKey(true)}>Use another key</Button>}
             </span>
           }>
             <b>Not sent.</b> {mustWait ? 'The free messages are used up. You can switch to your own key once its test is over.' : sentence(pending.error)}{soon(pending.error)}
           </Notice>
-          {askKey && me && <KeyForm me={me} provider={agent.provider} onSaved={(provider) => payWithKey(provider, pending.text)} />}
+          {askKey && me && <KeyForm me={me} provider={agent.provider} onSaved={(provider) => payWithKey(provider, pending)} />}
         </div>
       )}
       {empty && !problem && (

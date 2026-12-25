@@ -189,6 +189,24 @@ test('a guest signs in and keeps the work, shares it, and a stranger chats with 
   await stranger.setContent(`<iframe src="${url}?embed=1" style="width:360px;height:600px"></iframe>`)
   await expect(stranger.frameLocator('iframe').getByLabel('Your question')).toBeVisible()
 
+  // the reply gets lost on the way: sending again finds the same answer, stored and counted once
+  let lost = 0
+  await page.route('**/chat', async (route) => {
+    if (route.request().method() !== 'POST' || lost++) return route.continue()
+    await route.fetch()
+    await route.abort()
+  })
+  await page.goto(`/agents/${id}/chat`)
+  await page.getByLabel('Your question').fill('When are salaries paid?')
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Send again' }).click()
+  await expect(page.getByText('Not sent.')).toHaveCount(0)
+  await expect(page.getByRole('log').locator('li')).toHaveCount(2)
+  const chats = await page.evaluate(async (a) => (await fetch(`/api/v1/agents/${a}/chats`)).json(), id)
+  expect(chats).toHaveLength(1)
+  expect((await page.evaluate(async ([a, c]) => (await fetch(`/api/v1/agents/${a}/chats/${c}`)).json(), [id, chats[0].id])).messages).toHaveLength(2)
+  await page.goto(`/agents/${id}/share`)
+
   await page.getByRole('switch', { name: 'Public link' }).click()
   await expect(page.getByText(/Nobody can reach it by link/)).toBeVisible()
   await stranger.goto(url)

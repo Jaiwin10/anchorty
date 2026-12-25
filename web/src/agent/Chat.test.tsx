@@ -244,10 +244,11 @@ test.each([[true], [false]])('when only the reply was lost, sending again finds 
   show('chat')
   if (talking) await screen.findByText('Will it rain?')
   await u.type(await box(), `${OVERTIME}{Enter}`)
-  await u.click(await screen.findByRole('button', { name: 'Send again' }))
+  const again = await screen.findByRole('button', { name: 'Send again' })
   lose = false
+  await u.click(again)
   expect(await screen.findByText(/capped at 40 hours per month\.$/)).toBeVisible()
-  expect(say).toHaveBeenCalledTimes(1)
+  expect(new Set(say.mock.calls.map((c) => c[3])).size).toBe(1) // the same message each time, so the server answers it once
   expect(await api.chats(id)).toHaveLength(1)
   expect(within(talk()).getAllByText(OVERTIME)).toHaveLength(1)
 })
@@ -299,5 +300,27 @@ test('an old answer arriving doesn’t forget words that failed since', async ()
   answer()
   await waitFor(async () => expect((await api.chats(id)).length).toBe(2))
   await new Promise((r) => setTimeout(r, 30))
-  expect(sessionStorage.getItem(`anchorty-unsent-${id}`)).toBe('And tomorrow?')
+  expect(sessionStorage.getItem(`anchorty-unsent-${id}`)).toContain('And tomorrow?')
+})
+
+test('a message still being answered is waited for, not asked again', async () => {
+  const { api, id, show, u } = await anAgent(), real = api.say
+  const ids: unknown[] = []
+  api.say = async (...a) => {
+    ids.push(a[3])
+    if (ids.length === 1) throw new ApiError('offline')
+    if (ids.length === 2) throw new ApiError('still_answering')
+    return real(...a)
+  }
+  show('chat')
+  await u.type(await box(), `${OVERTIME}{Enter}`)
+  await u.click(await screen.findByRole('button', { name: 'Send again' }))
+  expect(await screen.findByText(/capped at 40 hours per month\.$/, {}, { timeout: 5000 })).toBeVisible()
+  expect(ids).toHaveLength(3)
+  expect(new Set(ids).size).toBe(1)
+  expect(String(ids[0])).toMatch(/^[A-Za-z0-9-]{20,64}$/)
+  await u.type(await box(), `${OVERTIME}{Enter}`)
+  await waitFor(() => expect(ids).toHaveLength(4))
+  expect(ids[3]).not.toBe(ids[0]) // asked anew on purpose
+  void id
 })

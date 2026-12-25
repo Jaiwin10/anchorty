@@ -227,6 +227,7 @@ def test_tables():
 @pytest.mark.parametrize("page", [b"<ul>" + b"<li>x<li>y" * 60_000, b"<svg>" + b"<b>" * 60_000 + b"</i>" * 60_000, b"<table>" * 60_000 + b"x<p>" * 60_000,
                                   b"<table><tr><td rowspan=99999 colspan=99999>" + b"y" * 600 + b"<tr><td>x<td>y" * 30_000,
                                   b"<table>" + (b"<tr>" + (b"<td rowspan=20 colspan=20>" + b"y" * 90) * 6) * 3000,
+                                  b"<table>" + (b"<tr>" + b"<td rowspan=20 colspan=20>" * 300 + b"<td rowspan=20>x") * 60,
                                   b"<meta charset=punycode>" + b"\xff" + b"a-b" * 200_000])
 def test_hostile_pages_do_not_hold_up_the_server(page):
     start = time.perf_counter()
@@ -252,6 +253,13 @@ def test_a_page_that_takes_too_long_is_refused(monkeypatch):
     (b"\xef\xbb\xbf<p>24 days</p>", "24 days"),
     (("<p>" + "Größe – 24 Tage. " * 200).encode() + b"\xff</p>", ("Größe – 24 Tage. " * 200 + "\ufffd").strip()),  # one broken letter
     ('<meta charset="unheard-of"><p>Größe</p>'.encode("cp1252"), "Größe"),
+    (("<div></div>" * 4000 + "<p>10–20 days</p>").encode("cp1252"), "10–20 days"),  # one letter that is not ASCII on a long page
+    (('<meta charset="utf-8">' + "<div></div>" * 4000 + "<p>10–20 days</p>").encode("cp1252"), "10–20 days"),
+    ('<meta charset="tis-620"><p>วันลา 24 วัน</p>'.encode("cp874"), "วันลา 24 วัน"),
+    ('<meta charset="windows-874"><p>วันลา 24 วัน</p>'.encode("cp874"), "วันลา 24 วัน"),
+    ('<meta charset="x-sjis"><p>①年次有給休暇は24日</p>'.encode("cp932"), "①年次有給休暇は24日"),
+    ('<meta charset="gb2312"><p>年假二十四天，朱镕基</p>'.encode("gbk"), "年假二十四天，朱镕基"),
+    ('<meta charset="iso-2022-jp"><p>10–20 days, 24日</p>'.encode(), "10–20 days, 24日"),  # already turned into UTF-8 when it was fetched
 ])
 def test_encodings_are_read_as_a_browser_would(page, text):
     assert read_html(page) == text

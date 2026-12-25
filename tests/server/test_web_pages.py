@@ -291,25 +291,61 @@ def test_a_vanished_page_is_announced_once(web_agent, site, service):
     assert told() == 2
 
 
-def test_a_page_that_stays_unreadable_is_announced_once(web_agent, site, service, monkeypatch):
+PAGE = "site.example-leave.html"
+
+
+@pytest.fixture
+def days(web_agent, site, service, monkeypatch):  # noqa: ANN001, ANN201, F811
+    """Look at the page some days later, and get what its owner was told so far and what the file list says."""
     c, url = web_agent
     aid, now = url.rsplit("/", 1)[-1], {"t": 1_800_000_000.0}
     monkeypatch.setattr(pages, "time", SimpleNamespace(time=lambda: now["t"]))
-    c.put(f"{url}/watch", json={"mode": "notify"})
 
-    def look() -> tuple[list[str], float | None]:
-        now["t"] += 86400
+    def look(answer: object, later: float = 1) -> tuple[int, int, bool, float | None]:
+        now["t"] += later * 86400
+        site[URL] = answer
         pages.check(service, service.db.owner(aid))
-        told = [n for e in service.store.next_events(aid, 0, 10_000) for n in (e.get("data") or {}).get("unreadable", [])]
-        return told, next(f["unread_since"] for f in c.get(f"{url}/files").json() if f["url"])
+        told = [e["data"] for e in service.store.next_events(aid, 0, 10_000) if (e.get("data") or {}).get("type") == "pages_changed"]
+        row = next(f for f in c.get(f"{url}/files").json() if f["url"])
+        day = row["unread_since"] and round((now["t"] - row["unread_since"]) / 86400)
+        return sum(PAGE in t["unreadable"] for t in told), sum(PAGE in t["gone"] for t in told), row["gone"], day
 
-    before, site[URL] = site[URL], "page_refused"
-    since = now["t"] + 86400
-    assert [look() for _ in range(5)] == [([], since)] * 3 + [(["site.example-leave.html"], since)] * 2
-    site[URL] = before
-    assert look() == (["site.example-leave.html"], None)
-    site[URL] = "page_refused"
-    assert [len(look()[0]) for _ in range(4)] == [1, 1, 1, 2]  # a new silence is news again
+    return look
+
+
+def test_a_page_that_stays_unreadable_is_announced_once(days):
+    fine = _html(LEAVE)
+    assert [days("page_refused") for _ in range(6)] == [(0, 0, False, 0), (0, 0, False, 1), (0, 0, False, 2), (1, 0, False, 3), (1, 0, False, 4), (1, 0, False, 5)]
+    assert days(fine) == (1, 0, False, None)
+    assert [days("page_refused")[0] for _ in range(4)] == [1, 1, 1, 2]  # a new silence is news again
+
+
+def test_only_days_in_a_row_count(days):
+    assert days("page_refused") == (0, 0, False, 0)
+    assert days("page_gone") == (0, 1, True, None)  # gone is something else, and ends the silence
+    assert days("page_refused", later=14) == (0, 1, True, 0)
+    assert days("page_refused", later=7) == (0, 1, True, 0)  # nobody looked for a week
+
+
+def test_a_page_that_answers_again_is_not_gone_even_if_it_is_empty(days):
+    empty = b"<html><body><img src=x></body></html>"
+    assert days("page_gone") == (0, 1, True, None)
+    assert days(empty) == (0, 1, False, 0)
+    assert days("page_gone") == (0, 2, True, None)
+
+
+def test_what_could_not_be_told_is_told_the_next_day(days, service, monkeypatch):
+    stored = service.store.add_event
+
+    def locked(*_a, **_k) -> None:  # noqa: ANN002, ANN003
+        raise OSError("locked")
+
+    monkeypatch.setattr(service.store, "add_event", locked)
+    assert days("page_gone") == (0, 0, True, None)
+    assert [days("page_refused")[0] for _ in range(4)] == [0, 0, 0, 0]
+    monkeypatch.setattr(service.store, "add_event", stored)
+    assert days("page_refused")[:2] == (1, 0)
+    assert days("page_gone")[:2] == (1, 1)
 
 
 def test_a_change_is_kept_even_if_telling_about_it_fails(web_agent, site, service, monkeypatch):

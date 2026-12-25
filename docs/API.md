@@ -54,7 +54,7 @@ round. `verdict` is always one of `untested`, `testing`, `ready`, `ready_with_ca
 | `attack` | `kind, question, held` | one attempt to break the agent |
 | `done` | `score, readiness, complete` | results are ready |
 | `scan` | `file, done, total` | a scanned page or photo was read, before anything else starts |
-| `pages_changed` | `changed, gone` (file names) | a watched web page has new text, or is no longer there |
+| `pages_changed` | `changed, gone` (file names) | a watched web page has new text, or has vanished since the last look |
 | `trial` | `trial_id, model, status, done, total` | progress of a model trial. The agent itself stays `ready` |
 
 An `event: gone` message means the agent was deleted. A build that was interrupted may repeat `phase` and `question` events when it continues.
@@ -83,6 +83,7 @@ Everybody keeps talking to the current version until a retest is done.
 - `PUT /agents/{id}/watch` `{mode: off|notify|retest}` looks at the agent's web pages once a day. `notify` sets `needs_retest`; `retest` also
   runs it, on the owner's own key. If such a retest gives a worse verdict, the new version is kept but not published: the agent stays
   `ready` with `reason.code` `new_version_held_back` and `reason.version`; `restore` that version to publish it anyway.
+- `GET /agents/{id}/files` says `gone: true` for a page that is no longer there. Its last text is kept.
 - `POST /agents/{id}/pages/check` looks now. It returns the file names that `changed`, are `gone`, or `failed` to be checked or saved.
 - Scanned pages, `png`, `jpg` and `webp` files are accepted with `scanned_pages` above 0 and `characters` 0. They are read when the agent
   starts or is retested, up to 60 pages. Their `warnings` say that numbers should be checked.

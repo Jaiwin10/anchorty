@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import os
 import shutil
+import time
 
 import pytest
 
@@ -22,7 +23,7 @@ PAGE = b"""<!doctype html><html><head><title>Leave rules | Acme</title><style>p{
 
 def test_only_the_readable_part_of_a_page_is_kept():
     text = read_html(PAGE)
-    assert text.split("\n\n") == ["## Leave rules", "Shore staff get 24 days of paid leave", "every year, and part of it may be carried over into the next one.",
+    assert text.split("\n\n") == ["## Leave rules", "Shore staff get 24 days of paid leave\nevery year, and part of it may be carried over into the next one.",
                                   "- Ask your manager first\n- Then use the portal", "Grade | Days\nG1 | 24"]
     doc = load_bytes("leave.html", PAGE)
     assert doc.ok and doc.kind == "html" and "cookies" not in doc.text
@@ -114,7 +115,7 @@ def test_without_the_reader_scans_are_simply_unreadable(tmp_path, monkeypatch):
 
 def test_tables_inside_tables_lose_nothing():
     text = read_html(b"<table><tr><td>Grade</td><td><table><tr><td>G1</td><td>24</td></tr></table></td><td>since 2026</td></tr></table>")
-    assert "G1 | 24" in text and "Grade | since 2026" in text
+    assert text.split("\n\n") == ["Grade", "G1 | 24", "since 2026"]
 
 
 def test_page_titles():
@@ -160,3 +161,78 @@ def test_boxes_without_letters_are_an_empty_page():
     reader = ocr._Reader.__new__(ocr._Reader)
     reader._ocr = lambda _img: SimpleNamespace(boxes=np.zeros((1, 4, 2)), txts=(" ",))
     assert reader.text(Image.new("RGB", (9, 9))) == ""
+
+
+LONG = "Shore staff get 24 days of paid annual leave in every calendar year, and part of it may be carried over into the next one. " * 2
+
+
+@pytest.mark.parametrize("page", [
+    f"<html><head><title>Leave</title><body><p>{LONG}</p></body></html>",  # </head> may be left out
+    f"<html><head><title>Leave</title><meta charset=utf-8><p>{LONG}",  # and so may <body>
+    f"<body><form id=aspnetForm><input type=hidden><div role=search>Find</div><p>{LONG}</p></form></body>",  # one form around the whole page
+    f"<body><p>{LONG}</p><form><label>Your email</label><input><button>Send</button></form></body>",
+    f"<body><p>{LONG}</p><article>A teaser for another page</article></body>",
+    f"<body><main><p>{LONG}</p></main><form><p>{LONG[:90]}</p></form></body>",
+])
+def test_the_text_of_a_page_is_found_however_it_is_built(page):
+    text = read_html(page.encode())
+    assert " ".join(LONG.split()) in text
+    assert not any(noise in text for noise in ("Your email", "Send", "Find"))
+
+
+def test_a_short_page_in_a_form_is_still_a_page():
+    assert read_html(b"<form><p>The canteen is closed on Fridays.</p></form>") == "The canteen is closed on Fridays."
+
+
+def test_answers_that_fold_out_keep_their_questions():
+    page = b"""<main><h3><button>How many days do I get?</button></h3><div role="region" hidden><p>24 days a year.</p></div>
+    <button aria-expanded="false">Can I carry them over?</button><div hidden="until-found">Up to 5 days.</div><button>Print</button><aside>Ask HR if unsure.</aside></main>"""
+    assert read_html(page).split("\n\n") == ["## How many days do I get?", "24 days a year.", "Can I carry them over?", "Up to 5 days.", "Ask HR if unsure."]
+
+
+@pytest.mark.parametrize(("html", "text"), [
+    ("Annual leave: <del>22</del> <s>23</s> 24 days", "Annual leave: 24 days"),  # crossed out no longer applies
+    ("24<sup>1</sup> days", "24^1 days"),  # a footnote, and not 241 days
+    ("10<sup>6</sup>", "10^6"),
+    ("the 24<sup>th</sup> of May, 30 m<sup>2</sup>", "the 24th of May, 30 m2"),
+    ("Urlaubs&shy;anspruch", "Urlaubsanspruch"),
+    ("one<br>two<br><br>three", "one\ntwo\n\nthree"),
+    ("<pre>a = 1\nb = 2</pre>", "a = 1\nb = 2"),
+    ("<ul><li>one<li>two<ul><li>three</ul></ul>after", "- one\n- two\n- three\n\nafter"),
+    ("Click <svg><title>arrow</title></svg> here", "Click here"),
+])
+def test_words_mean_what_they_mean_on_the_page(html, text):
+    assert read_html(html.encode()) == text
+
+
+def test_tables():
+    def rows(html: str) -> list[str]:
+        return read_html(html.encode()).split("\n")
+
+    assert rows("<table><tr><th>Grade<th>Days<tr><td>G1<td>24<tr><td>G2<td>26</table>") == ["Grade | Days", "G1 | 24", "G2 | 26"]  # no end tags at all
+    assert rows("<table><tr><th rowspan=2>Grade<th colspan=2>Leave<tr><th>Paid<th>Unpaid<tr><td rowspan=2>G1<td>24<td>5<tr><td>25<td>6<tr><td>G2<td><td>7</table>") == [
+        "Grade | Leave | Leave", "Grade | Paid | Unpaid", "G1 | 24 | 5", "G1 | 25 | 6", "G2 |  | 7"]  # merged cells keep every number with its grade
+    assert rows("<table><tr><td>G1<td>24 days<p>pro rata</p><td><ul><li>a<li>b</ul></table>") == ["G1 | 24 days; pro rata | a; b"]
+    layout = read_html(f"<table><tr><td><p>Menu</p><td><h1>Leave</h1><p>{LONG}</p><p>{LONG}</p><table><tr><td>G1<td>24</table></table>".encode())
+    assert "## Leave\n\n" in layout and "\n\nG1 | 24" in layout  # a table that only arranges the page
+
+
+@pytest.mark.parametrize("page", [b"<ul>" + b"<li>x<li>y" * 60_000, b"<svg>" + b"<b>" * 60_000 + b"</i>" * 60_000, b"<table>" * 60_000 + b"x<p>" * 60_000,
+                                  b"<table><tr><td rowspan=99999 colspan=99999>" + b"y" * 600 + b"<tr><td>x<td>y" * 30_000])
+def test_hostile_pages_do_not_hold_up_the_server(page):
+    start = time.perf_counter()
+    read_html(page)
+    assert time.perf_counter() - start < 4
+
+
+def test_a_page_that_takes_too_long_is_refused(monkeypatch):
+    from anchorty.document_processing import html_text
+
+    monkeypatch.setattr(html_text, "_PATIENCE_S", -1)
+    assert load_bytes("x.html", LONG.encode()).status == "error"
+
+
+def test_old_encodings_are_read_as_a_browser_would():
+    page = '<meta charset="iso-8859-1"><p>The rule says \u201c24 days\u201d \u2013 not more.</p>'
+    assert "\u201c24 days\u201d \u2013 not more" in read_html(page.encode("cp1252"))
+    assert read_html(b"\xef\xbb\xbf<p>24 days</p>") == "24 days"

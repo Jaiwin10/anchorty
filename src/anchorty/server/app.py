@@ -274,7 +274,7 @@ def create_app(service: Service, google_transport: httpx.BaseTransport | None = 
         return {
             "user": user and {"kind": user["kind"], "name": user["name"], "email": user["email"], "work_deleted_at": user["expires_at"]},
             "keys": db.keys(user["id"]) if user else [], "free_build": free, "free_chats_per_day": cfg.free_chats_per_day,
-            "sign_in": {"google": cfg.google_enabled}, "providers": list(HOSTED_PROVIDERS),
+            "sign_in": {"google": cfg.google_enabled}, "operator": {"name": cfg.operator_name, "contact": cfg.operator_contact}, "providers": list(HOSTED_PROVIDERS),
             "limits": {"file_bytes": cfg.max_file_bytes, "files": cfg.max_files, "agent_bytes": cfg.max_agent_bytes, "guest_hours": cfg.guest_hours,
                        "file_types": sorted(e.lstrip(".") for e in files_supported())},
         }

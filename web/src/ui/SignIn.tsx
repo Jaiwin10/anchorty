@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { useApi } from '../api/context'
 import type { Me } from '../api/types'
 import { filesHeld, uploading, uploadsDone } from '../create/uploads'
+import { LegalLinks } from '../legal/Legal'
 import { Button, type Kind } from './Button'
 import { Dialog } from './Dialog'
 import { GoogleMark } from './Google'
@@ -40,6 +41,7 @@ function Ask({ me, onClose }: { me: Me; onClose(): void }) {
       {filesHeld() > 0 && <Notice tone="warn">The files you’ve added aren’t saved until you describe your agent. Do that first, or add them again afterwards.</Notice>}
       <GoogleButton ref={first} />
       <Button kind="quiet" onClick={onClose}>Carry on as a guest</Button>
+      <LegalLinks newTab />
     </Dialog>
   )
 }

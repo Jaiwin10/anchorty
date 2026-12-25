@@ -132,7 +132,7 @@ Needs a tested agent, a signed-in owner and the owner's own key.
 - `GET /examples` lists public example agents. All reads work on them; chatting needs the visitor's own key or free chats.
 
 ## Account
-`GET /me`, `PUT /keys/{provider}` `{key}`, `DELETE /keys/{provider}`, `POST /auth/sign-out`, `DELETE /me` (removes everything).
+`GET /me` (also says who runs the site: `operator {name, contact}`), `PUT /keys/{provider}` `{key}`, `DELETE /keys/{provider}`, `POST /auth/sign-out`, `DELETE /me` (removes everything).
 
 ## Try it locally
 ```bash

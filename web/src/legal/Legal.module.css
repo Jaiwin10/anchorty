@@ -1,0 +1,10 @@
+.title { margin-bottom: 28px; }
+.paper { max-width: 760px; font-size: 18px; line-height: 1.6; }
+.paper h2 { font-size: 26px; margin: 34px 0 10px; }
+.paper p + p, .paper ul + p { margin-top: 14px; }
+.paper ul { display: grid; gap: 10px; padding-left: 22px; list-style: disc; }
+.paper a { overflow-wrap: anywhere; }
+.lead { font-size: 21px; }
+.date { margin-top: 34px; font-size: 15px; color: var(--soft); }
+.links { display: inline-flex; gap: 22px; }
+.links a { display: inline-block; padding: 8px 0; color: inherit; }

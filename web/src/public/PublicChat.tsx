@@ -7,6 +7,7 @@ import chat from '../agent/Chat.module.css'
 import { Quotes } from '../agent/Quotes'
 import { useKept } from '../create/useKept'
 import { octopusOf } from '../helpers/octopus'
+import { LegalLinks } from '../legal/Legal'
 import { AskBox } from '../ui/AskBox'
 import { Button, ButtonLink } from '../ui/Button'
 import { still } from '../ui/motion'
@@ -91,7 +92,7 @@ export function PublicChat() {
         </div>
         {pending?.error !== undefined && <Notice tone="warn" action={<Button kind="quiet" onClick={() => void send(pending.text)}>Send again</Button>}>{UNSURE.includes(codeOf(pending.error)) ? codeOf(pending.error) !== 'interrupted' && <b>It may not have gone through. </b> : <b>Not sent. </b>}{sentence(pending.error)}</Notice>}
         {empty && ideas.length > 0 && <div className={chat.start}><ul aria-label="Try asking">{ideas.map((q) => <li key={q}><button type="button" onClick={() => void send(q)}>{q}</button></li>)}</ul></div>}
-        <p className={s.small}>It answers from its owner’s files and can be wrong. Conversations are deleted after 30 days.</p>
+        <p className={s.small}>It answers from its owner’s files and can be wrong. The owner may read your questions, and conversations are deleted after 30 days. <LegalLinks newTab /></p>
         <div ref={end} />
         <AskBox ref={box} text={text} onText={setText} waiting={waiting} onAsk={(words) => { setText(''); void send(words) }} placeholder="Ask it a question" />
       </div>

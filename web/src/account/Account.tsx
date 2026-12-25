@@ -5,6 +5,7 @@ import { sentence } from '../api/errors'
 import type { Me, Provider } from '../api/types'
 import { useMe } from '../api/useMe'
 import { KeyForm, PROVIDERS } from '../create/PayWith'
+import { LegalLinks } from '../legal/Legal'
 import { Button } from '../ui/Button'
 import { Confirm } from '../ui/Confirm'
 import { until } from '../ui/GuestNote'
@@ -83,6 +84,7 @@ export function Account() {
         </div>
       )}
       {user && <p className={s.end}><Button kind="danger" onClick={() => setDeleting(true)}>{user.kind === 'google' ? 'Delete my account and everything in it' : 'Delete everything I’ve made'}</Button></p>}
+      <p><LegalLinks /></p>
       {removing && (
         <Confirm title={`Remove your ${PROVIDERS[removing]} key?`} yes="Remove key" no="Keep it" onClose={() => setRemoving(undefined)} onYes={async () => { await api.removeKey(removing); await reload() }}>
           Agents that use it stop answering, also for people you shared them with, until you save another one.

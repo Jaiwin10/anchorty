@@ -12,6 +12,7 @@ import { Versions } from './agent/Versions'
 import { Account } from './account/Account'
 import { Helpers } from './helpers/Helpers'
 import { Home } from './home/Home'
+import { Privacy, Terms } from './legal/Legal'
 import { ProofPage } from './public/ProofPage'
 import { PublicChat } from './public/PublicChat'
 import { Missing, Root } from './Root'
@@ -42,6 +43,8 @@ export const routes: RouteObject[] = [
       },
       { path: '/p/:slug', element: <ProofPage /> },
       { path: '/a/:slug', element: <PublicChat /> },
+      { path: '/privacy', element: <Privacy /> },
+      { path: '/terms', element: <Terms /> },
       { path: '*', element: <Missing /> },
     ],
   },

@@ -21,3 +21,4 @@
 .floor img { object-position: bottom; }
 .end { margin-top: 84px; text-align: center; }
 .biggest { font-size: 31px !important; }
+.foot { margin-top: 56px; text-align: center; color: var(--navy); }

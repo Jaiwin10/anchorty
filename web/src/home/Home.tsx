@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { clearDraft, loadDraft, saveDraft } from '../create/draftStore'
 import { useKept } from '../create/useKept'
+import { LegalLinks } from '../legal/Legal'
 import { ButtonLink } from '../ui/Button'
 import { useTitle } from '../ui/Page'
 import { Who } from '../ui/Who'
@@ -44,6 +45,7 @@ export function Home() {
           <h2>One is ready. One isn’t.</h2>
           <Examples />
           <div className={s.end}><ButtonLink to="/new" onClick={begin} className={s.biggest}>Build an agent</ButtonLink></div>
+          <footer className={s.foot}><LegalLinks /></footer>
         </Water>
       </main>
     </div>

@@ -7,7 +7,10 @@ Run a single copy: SQLite and the request limits assume one web process.
 ## Before launch
 1. **Domain.** Point its A record (and AAAA, if the server has IPv6) at the server. Ports 80 and 443 must be open.
 2. **Google sign-in.** In Google Cloud Console, create an OAuth client of type *Web application* with the redirect address
-   `https://YOUR-DOMAIN/api/v1/auth/google/callback`. Without it, people can only work as guests.
+   `https://YOUR-DOMAIN/api/v1/auth/google/callback`. Without it, people can only work as guests. Google also asks for the address of your
+   privacy page: `https://YOUR-DOMAIN/privacy`.
+3. **Privacy and terms.** Read `/privacy` and `/terms` and make sure they are true for your site and fit the law where you are;
+   they are plain descriptions of what the software does, not legal advice.
 
 ## Run it
 On the server, in a copy of this repository:
@@ -31,6 +34,7 @@ Use the `Dockerfile` alone: port 8000, a persistent disk at `/data` writable by 
 | `DOMAIN` | with compose | your web address, without `https://` |
 | `ANCHORTY_PUBLIC_URL` | without compose | `https://YOUR-DOMAIN`, exactly as visitors see it |
 | `ANCHORTY_SECRET_KEY` | yes | protects saved AI keys. Make one with `openssl rand -base64 32 \| tr '+/' '-_'`. Never store it on the data disk, and keep a copy somewhere safe; if it is lost, everybody has to enter their AI keys again |
+| `ANCHORTY_OPERATOR_NAME`, `ANCHORTY_OPERATOR_CONTACT` | before opening to the public | your name and a public email address, shown to everyone on `/privacy` and `/terms` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | for sign-in | from step 2 |
 | `ANCHORTY_TRUSTED_PROXIES` | without compose, behind a proxy | how many proxies add to `X-Forwarded-For`, usually `1`. If it is missing, all visitors count as one address and soon hit the guest limit |
 | `ANCHORTY_BUILD_SLOTS` | no | builds at the same time, default 2 |

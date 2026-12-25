@@ -18,6 +18,8 @@ class ServerSettings(BaseModel):
     secret_key: SecretStr
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")
+    operator_name: str = ""  # shown to everyone on the privacy and terms pages
+    operator_contact: str = ""
     trusted_proxies: int = Field(0, ge=0, le=5, description="Reverse proxies in front of the app; decides which X-Forwarded-For entry is the visitor")
 
     free_builds_per_day: int = Field(0, ge=0)  # paid with the site's own key: nothing is spent until the owner raises this
@@ -46,6 +48,8 @@ class ServerSettings(BaseModel):
 
 _ENV = {
     "ANCHORTY_PUBLIC_URL": "public_url",
+    "ANCHORTY_OPERATOR_NAME": "operator_name",
+    "ANCHORTY_OPERATOR_CONTACT": "operator_contact",
     "GOOGLE_CLIENT_ID": "google_client_id",
     "GOOGLE_CLIENT_SECRET": "google_client_secret",
     "ANCHORTY_TRUSTED_PROXIES": "trusted_proxies",

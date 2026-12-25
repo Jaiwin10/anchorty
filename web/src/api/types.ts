@@ -14,6 +14,8 @@ export interface Me {
   free_build: 'off' | 'sign_in_first' | 'available' | 'used' | 'all_taken'
   providers: Provider[]
   sign_in: { google: boolean }
+  /** Who runs this site, for the privacy and terms pages. Empty until they fill it in. */
+  operator?: { name: string; contact: string }
   limits: { file_bytes: number; files: number; agent_bytes: number; guest_hours: number; file_types: string[] }
 }
 

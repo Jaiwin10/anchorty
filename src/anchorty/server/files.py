@@ -6,7 +6,6 @@ import fcntl
 import os
 import re
 import threading
-import time
 import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -17,7 +16,7 @@ from anchorty.document_processing.loaders import LoadedDocument, load_bytes, loa
 from anchorty.server.config import ServerSettings
 from anchorty.server.errors import ApiError
 from anchorty.utils.jsonx import read_json, write_json
-from anchorty.utils.text import sha256_text
+from anchorty.utils.text import sha256_bytes
 
 _CODES = {"ok": None, "empty": "no_readable_text", "error": "unreadable", "unsupported": "wrong_type"}
 _lock = threading.Lock()
@@ -59,13 +58,18 @@ def save_web_pages(folder: Path, pages: dict[str, dict]) -> None:
     write_json(folder / PAGES, {k: v for k, v in pages.items() if k in names})
 
 
-def text_hash(name: str, data: bytes) -> str:
-    """Of what can be read, so a page that only changes its advertising counts as unchanged."""
-    return sha256_text(load_bytes(name, data).text)
+def gist(name: str, data: bytes) -> str:
+    """What tells two versions of a page apart: its text, so that new advertising is no change, or the file itself if it is only a picture."""
+    return load_bytes(name, data).text or sha256_bytes(data)
 
 
 def _to_read_later(doc: LoadedDocument) -> bool:
     return bool(doc.unread_pages) and ocr.available()
+
+
+def readable(name: str, data: bytes) -> bool:
+    doc = load_bytes(name, data)
+    return doc.ok or _to_read_later(doc)
 
 
 def describe(doc: LoadedDocument, size: int, url: str | None = None) -> dict:
@@ -101,7 +105,7 @@ def add_file(folder: Path, raw_name: str, data: bytes, cfg: ServerSettings, repl
         path.write_bytes(data)
         pages = {k: v for k, v in web_pages(folder).items() if k != path.name}
         if url:
-            pages[path.name] = {"url": url, "text": sha256_text(doc.text), "checked_at": time.time()}
+            pages[path.name] = {"url": url}
         if pages or (folder / PAGES).exists():
             save_web_pages(folder, pages)
     doc.filename = path.name
@@ -125,26 +129,23 @@ def remove_file(folder: Path, name: str) -> bool:
         return match is not None
 
 
-def note_page(folder: Path, name: str, **facts: object) -> bool:
-    """Remember something about a web page, such as that it is gone. True if that is news."""
+def note_page(folder: Path, name: str, only_if: str = "", **facts: object) -> bool:
+    """Remember something about a web page, such as that it is gone. True if that is news. `only_if` names a fact that has to hold still."""
     with changing(folder):
         pages = web_pages(folder)
-        if name not in pages or all((pages[name].get(k) or None) == (v or None) for k, v in facts.items()):
+        if name not in pages or (only_if and not pages[name].get(only_if)) or all((pages[name].get(k) or None) == (v or None) for k, v in facts.items()):
             return False
         pages[name] |= facts
         save_web_pages(folder, pages)
         return True
 
 
-def renew_page(folder: Path, name: str, url: str, data: bytes, digest: str) -> bool:
+def renew_page(folder: Path, name: str, url: str, data: bytes) -> bool:
     """Put the new text of a web page in place of the old. False if the owner removed or changed that file meanwhile."""
     with changing(folder):
-        pages = web_pages(folder)
-        if pages.get(name, {}).get("url") != url or not (folder / name).is_file():
+        if web_pages(folder).get(name, {}).get("url") != url or not (folder / name).is_file():
             return False
         fresh = folder / ".fresh"
         fresh.write_bytes(data)
         os.replace(fresh, folder / name)  # all or nothing, and versions that share the old file on disk keep it
-        pages[name] |= {"text": digest, "checked_at": time.time()}
-        save_web_pages(folder, pages)
         return True

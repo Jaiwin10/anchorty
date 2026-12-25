@@ -49,9 +49,9 @@ def _silent_for_days(folder: Path, name: str) -> bool:
 
 
 def _tell(service: Service, agent_id: str, folder: Path, changed: list[str], gone: list[str], silent: list[str]) -> None:
-    """Each thing once, also if two checks overlap: whoever makes the note first does the telling, and takes it back if that fails."""
-    gone = [n for n in gone if _note(folder, n, gone_told=True)]
-    silent = [n for n in silent if _note(folder, n, unread_told=True)]
+    """Each thing once, and only if it still holds, also if two checks overlap: whoever makes the note first tells it, and takes it back if that fails."""
+    gone = [n for n in gone if _note(folder, n, only_if="gone", gone_told=True)]
+    silent = [n for n in silent if _note(folder, n, only_if="unread_since", unread_told=True)]
     if not (changed or gone or silent):
         return
     try:
@@ -73,12 +73,13 @@ def check(service: Service, agent: dict) -> dict:
         try:
             now = fetch(page["url"])
             _note(folder, name, gone=False, gone_told=False)
-            digest = files.text_hash(name, now.data)
-            if digest != page["text"]:
-                if not files.load_bytes(name, now.data).ok:  # nothing to read on it any more: the old text is worth keeping
+            here = folder / name
+            if here.is_file() and files.gist(name, now.data) != files.gist(name, here.read_bytes()):  # read alike, so that a better reader is no change
+                if not files.readable(name, now.data):  # nothing on it any more: the old text is worth keeping
                     raise ApiError(422, "no_readable_text", "There is no text on this page any more.")
                 service.db.mark_files_changed(agent["agent_id"])  # first: a retest too many is better than a change nobody hears of
-                if files.renew_page(folder, name, page["url"], now.data, digest):
+                if files.renew_page(folder, name, page["url"], now.data):
+                    service.db.mark_files_changed(agent["agent_id"])  # again: a build that ended in between has taken the mark away
                     changed.append(name)
             _note(folder, name, unread_since=None, unread_told=False)
         except ApiError as exc:

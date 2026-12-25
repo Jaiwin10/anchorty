@@ -12,7 +12,7 @@ from test_api import _code, app, browser  # noqa: F401 - fixtures
 from test_share import ON, owner  # noqa: F401 - fixtures
 
 from anchorty.server import fetch as fetching
-from anchorty.server import pages
+from anchorty.server import files, pages
 from anchorty.server.errors import ApiError
 
 PUBLIC = ["93.184.216.34"]
@@ -195,8 +195,6 @@ def test_a_photo_can_be_a_file(owner, service, worker):  # noqa: F811
 
 
 def test_a_failed_update_keeps_the_old_page(web_agent, site, service, monkeypatch):
-    from anchorty.server import files
-
     c, url = web_agent
     folder = service.workspace(service.db.owner(url.rsplit("/", 1)[-1])).documents_dir
     before = (folder / "site.example-leave.html").read_bytes()
@@ -359,6 +357,50 @@ def test_two_looks_at_once_tell_it_once(days, service, monkeypatch):
 
     monkeypatch.setattr(service.store, "add_event", slow)
     assert days("page_gone")[1] == 1 and nested
+
+
+def test_a_page_that_came_back_before_it_was_told_is_not_called_gone(days, monkeypatch):
+    tell, nested = pages._tell, []
+
+    def late(*a) -> None:  # noqa: ANN002
+        if not nested:  # the page answers another look before this one gets to tell
+            nested.append(1)
+            days(_html(LEAVE), later=0)
+        tell(*a)
+
+    monkeypatch.setattr(pages, "_tell", late)
+    assert days("page_gone")[1:3] == (0, False)
+    assert days("page_gone")[1:3] == (1, True)
+
+
+def test_a_better_reader_is_not_a_change(web_agent, site, service, monkeypatch):
+    c, url = web_agent
+    plain = files.load_bytes
+
+    def better(name: str, data: bytes):  # noqa: ANN202
+        doc = plain(name, data)
+        for page in doc.pages:
+            page.text = page.text.upper()
+        return doc
+
+    monkeypatch.setattr(files, "load_bytes", better)
+    assert pages.check(service, service.db.owner(url.rsplit("/", 1)[-1]))["changed"] == []
+    site[URL] = _html(LEAVE.replace("24 days", "27 days"))
+    assert pages.check(service, service.db.owner(url.rsplit("/", 1)[-1]))["changed"] == [PAGE]
+
+
+def test_a_change_during_the_last_seconds_of_a_build_still_needs_a_retest(web_agent, site, service, monkeypatch):
+    c, url = web_agent
+    aid, renew = url.rsplit("/", 1)[-1], files.renew_page
+
+    def meanwhile(*a) -> bool:  # noqa: ANN002
+        service.db._run("UPDATE hosted_agents SET files_changed=0 WHERE agent_id=?", aid)
+        return renew(*a)
+
+    monkeypatch.setattr(files, "renew_page", meanwhile)
+    site[URL] = _html(LEAVE.replace("24 days", "27 days"))
+    pages.check(service, service.db.owner(aid))
+    assert c.get(url).json()["needs_retest"] is True
 
 
 def test_nothing_is_told_about_a_file_its_owner_removed_meanwhile(web_agent, site, service, monkeypatch):

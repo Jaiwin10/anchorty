@@ -405,13 +405,14 @@ def watched_pdf(web_agent, service, monkeypatch):  # noqa: ANN001, ANN201, F811
     return look
 
 
-def test_a_pdf_that_became_a_picture_does_not_replace_the_text(watched_pdf):
-    good = _pdf("Shore staff get 24 days of paid annual leave.")
+def test_a_pdf_that_became_a_picture_needs_someone_who_can_read_it(watched_pdf, monkeypatch):
+    good, scan, stamped = _pdf("Shore staff get 24 days of paid annual leave."), _pdf(picture="white"), _pdf(picture="white", under="Scanned with CamScanner")
     watched_pdf(good, add=True)
-    assert watched_pdf(_pdf(picture="white")) == ({"changed": [], "gone": [], "failed": ["rules.pdf"]}, good)
-    assert watched_pdf(_pdf(picture="white", under="Scanned with CamScanner"))[0]["failed"] == ["rules.pdf"]
-    better = _pdf("Shore staff get 27 days of paid annual leave.")
-    assert watched_pdf(better) == ({"changed": ["rules.pdf"], "gone": [], "failed": []}, better)
+    monkeypatch.setattr(ocr, "available", lambda: False)
+    assert watched_pdf(scan) == watched_pdf(stamped) == watched_pdf(_pdf()) == ({"changed": [], "gone": [], "failed": ["rules.pdf"]}, good)
+    monkeypatch.setattr(ocr, "available", lambda: True)
+    assert watched_pdf(_pdf())[0]["failed"] == ["rules.pdf"]  # a blank page is of no use to anyone
+    assert watched_pdf(scan) == ({"changed": ["rules.pdf"], "gone": [], "failed": []}, scan)  # the retest reads it, and never publishes a worse version
 
 
 @pytest.mark.skipif(not ocr.available(), reason="rapidocr is not installed")

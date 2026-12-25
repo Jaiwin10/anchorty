@@ -8,6 +8,7 @@ pages with columns is the order in which they are read.
 from __future__ import annotations
 
 import ctypes
+import itertools
 import math
 import re
 import statistics
@@ -23,6 +24,7 @@ _BROKEN_WORD = "\ufffe"  # PDFium's mark for a hyphen at the end of a line
 _WORD = re.compile(rf"[\w{_BROKEN_WORD}]+(?:-[\w{_BROKEN_WORD}]+)*")
 _BREAK = re.compile(rf"(\S*[^\s{_BROKEN_WORD}]){_BROKEN_WORD}\s*([^\s{_BROKEN_WORD}]+)(\S*)")
 _NUMBERED = re.compile(r"(?:\(?\w{1,4}[.)]|\W)\s")  # "2. ", "(a) " or a bullet: the gap behind it is not a table's
+_SCAN_PIXELS = 400_000  # a page scanned as coarsely as a screen has 500,000
 ROW_GAP = 1.2  # a gap wider than this many letter heights separates table cells, not words
 
 
@@ -187,20 +189,29 @@ def read_pdf(data: bytes) -> list[str]:
             pdf.close()
 
 
-SCAN_PIXELS = 400_000  # a page scanned as coarsely as a screen has 500,000; a logo has far fewer
-
-
-def pictures(data: bytes, numbers: list[int]) -> dict[int, int | None]:
-    """How many pixels the pictures on each of these pages have together, or None if there is nothing on the page at all.
-    Pixels and not sizes on the page, because PDFs can nest, scale and move a picture in many ways."""
-    found: dict[int, int | None] = {}
+def what_is_on(data: bytes, numbers: list[int]) -> dict[int, str]:
+    """For pages with few words or none: "picture" if one may hold more to read, "nothing" if the page is blank, otherwise "something".
+    Rather one page too many: looking at it again costs a second, but a scan that is taken for a page of text is lost."""
+    found = {}
     with _LOCK:
         pdf = pdfium.PdfDocument(data)
         try:
             for n in numbers:
-                page, found[n] = pdf[n - 1], None
-                for thing in page.get_objects():
-                    found[n] = (found[n] or 0) + (math.prod(thing.get_px_size()) if thing.type == raw.FPDF_PAGEOBJ_IMAGE else 0)
+                page = pdf[n - 1]
+                width, height = page.get_size()
+                things, pixels, covered = max(0, raw.FPDFPage_GetAnnotCount(page)), 0, 0.0
+                for thing in itertools.islice(page.get_objects(), 5000):
+                    things += 1
+                    if thing.type != raw.FPDF_PAGEOBJ_IMAGE:
+                        continue
+                    try:
+                        pixels += math.prod(thing.get_px_size())
+                        left, bottom, right, top = thing.get_bounds()
+                        covered += (right - left) * (top - bottom)
+                    except pdfium.PdfiumError:  # damaged, but maybe not for whoever draws the page
+                        pixels = _SCAN_PIXELS
+                big = pixels >= _SCAN_PIXELS or covered >= 0.5 * width * height  # the size on the page is unknown for nested pictures
+                found[n] = "nothing" if not things else "picture" if big else "something"
                 page.close()
             return found
         finally:

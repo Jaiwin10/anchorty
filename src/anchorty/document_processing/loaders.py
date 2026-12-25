@@ -10,6 +10,7 @@ import io
 import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Literal
 
@@ -83,23 +84,28 @@ def _doc_id(filename: str, digest: str) -> str:
     return f"{slugify(Path(filename).stem, 28)}-{digest[:6]}"
 
 
+def _only_seen(seen: str, typed: str) -> str:
+    """The lines that were read from a picture and are not typed on the page as well. Typed words have no reading mistakes in them."""
+    known = [line.lower() for line in typed.splitlines() if line.strip()]
+    return "\n".join(line for line in seen.splitlines() if not any(SequenceMatcher(None, line.lower(), k, autojunk=False).ratio() >= 0.75 for k in known)).strip()
+
+
 def _load_pdf(data: bytes, read: dict[int, str]) -> tuple[list[Page], list[str], list[int]]:
-    from anchorty.document_processing.pdf_text import SCAN_PIXELS, pictures, read_pdf
+    from anchorty.document_processing.pdf_text import read_pdf, what_is_on
 
     pages, warnings, unread = [], [], []
     texts = read_pdf(data)
-    bare = [i for i, text in enumerate(texts, start=1) if len(text) < 100]
-    pixels = pictures(data, bare) if bare else {}
+    few_words = [i for i, text in enumerate(texts, start=1) if len(text) < 100]
+    kinds = what_is_on(data, few_words) if few_words else {}
     for i, text in enumerate(texts, start=1):
         # Scanner apps write their name under every page, so a few words do not mean that there is nothing left to read
-        scan = pixels.get(i) is not None if not text else (pixels.get(i) or 0) >= SCAN_PIXELS
-        if scan and i not in read:
+        if i not in read and (kinds[i] != "nothing" if not text else kinds.get(i) == "picture"):
             unread.append(i)
-        if len(read.get(i, "")) > len(text) + 40 or (not text and read.get(i)):
-            text = f"{text}\n\n{read[i]}".strip()  # what was typed stays as it is; what was only seen may have mistakes
+        if seen := _only_seen(read.get(i, ""), text):
+            text = f"{text}\n\n{seen}".strip()
             warnings.append(f"page {i} was read from a scan; check important numbers")
         elif not text:
-            warnings.append(f"page {i} has no extractable text (scanned image?)" if scan else f"page {i} is empty")
+            warnings.append(f"page {i} is empty" if kinds[i] == "nothing" else f"page {i} has no extractable text (scanned image?)")
         elif i in unread:
             warnings.append(f"page {i} is a picture with only a few words of text on it")
         if text:

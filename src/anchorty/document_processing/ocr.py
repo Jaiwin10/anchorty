@@ -37,6 +37,11 @@ def _cache(folder: Path, sha: str) -> Path:
 
 def cached(folder: Path, sha: str) -> dict[int, str]:
     """Page number to text, for the pages of this file that were read already."""
+    return {n: text for n, text in _saved(folder, sha).items() if n > 0}
+
+
+def _saved(folder: Path, sha: str) -> dict[int, str]:
+    """The same with the failures: page 7 is noted as -7 if it could not be read."""
     try:
         return {int(k): v for k, v in json.loads(_cache(folder, sha).read_text(encoding="utf-8")).items()}
     except (OSError, ValueError):
@@ -114,7 +119,7 @@ def read_scans(folder: Path, on_page: Callable[[str, int, int], None] | None = N
         for _, path, pages in sorted(todo, key=lambda x: x[0]):
             data = path.read_bytes()
             sha = sha256_bytes(data)
-            found = cached(folder, sha)
+            found = _saved(folder, sha)
             for n in pages:
                 if done >= max_pages:
                     left[path.name] = left.get(path.name, 0) + 1
@@ -122,8 +127,11 @@ def read_scans(folder: Path, on_page: Callable[[str, int, int], None] | None = N
                 try:
                     img = open_image(data) if path.suffix.lower() in IMAGE_KINDS else pdf_text.render_page(data, n, LONG_SIDE)
                     found[n] = reader.text(img)
-                except Exception:  # one strange page must not cost the others; it stays unread, so the next build tries again
+                except Exception:  # one strange page must not cost the others
                     log.exception("Page %d of %s could not be read", n, path.name)
+                    if -n in found:
+                        found[n] = ""  # the second time: it counts as a page without text from now on, so that nobody pays for trying forever
+                    found[-n] = ""
                     left[path.name] = left.get(path.name, 0) + 1
                 done += 1
                 _save(_cache(folder, sha), found)  # page by page: a restart does not begin again

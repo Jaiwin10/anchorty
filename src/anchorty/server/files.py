@@ -63,23 +63,20 @@ def _to_read_later(doc: LoadedDocument) -> bool:
 
 
 def _looks(doc: LoadedDocument, data: bytes) -> list[str]:
-    """The pages of a PDF that are only pictures, by what one sees on them. Nothing if nobody can read them anyway."""
-    pages = doc.unread_pages[:300] if doc.kind == "pdf" and ocr.available() else []
-    return [str(len(doc.unread_pages)), *(sha256_bytes(pdf_text.render_page(data, n, 400).tobytes()) for n in pages)]
-
-
-def _typed(doc: LoadedDocument) -> int:
-    """How much text there is that does not have to be read from a picture."""
-    return sum(len(p.text) for p in doc.pages if p.number not in doc.unread_pages)
+    """The pages of a PDF that are only pictures, by what one sees on them. Nothing where nobody can read them anyway."""
+    if doc.kind != "pdf" or not ocr.available():
+        return []
+    return [str(len(doc.unread_pages)), *(sha256_bytes(pdf_text.render_page(data, n, 400).tobytes()) for n in doc.unread_pages[:300])]
 
 
 def says_something_new(name: str, before: bytes, data: bytes) -> bool:
     """Is this version of a web page a change? Both are read alike, so a better reader is none, and neither is a new date inside the file.
-    Raises if there is nothing left to read on it: a blank page or a picture in place of the text is not worth having."""
+    Raises if there is nothing to read on it. A version that is merely worse is a change: the retest finds out, and does not publish it."""
     if data == before:
         return False
     old, new = load_bytes(name, before), load_bytes(name, data)
-    if not (new.ok or _to_read_later(new)) or (_typed(old) >= 20 > _typed(new)):
+    lost = new.unread_pages and not ocr.available() and new.char_count < old.char_count
+    if lost or not (new.ok or _to_read_later(new)):
         raise ApiError(422, "no_readable_text", "There is nothing to read on this page any more.")
     return new.text != old.text or _looks(new, data) != _looks(old, before)
 

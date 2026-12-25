@@ -190,12 +190,19 @@ def test_which_pages_are_scans():
             _photo(c, (1240, 220), (0, i * 105, 595, 105))
         words(c)
 
-    def logo(c) -> None:  # noqa: ANN001
-        _photo(c, (400, 300), (0, 0, 595, 842))
+    def coarse(c) -> None:  # noqa: ANN001
+        _photo(c, (595, 600))
         words(c)
 
-    doc = load_bytes("x.pdf", _pages(_photo, nested, strips, logo, words, lambda c: None, lambda c: c.line(0, 0, 99, 99)))
-    assert doc.unread_pages == [1, 2, 3, 7] and "page 6 is empty" in doc.warnings
+    def logo(c) -> None:  # noqa: ANN001
+        _photo(c, (400, 300), (20, 20, 80, 60))
+        words(c)
+
+    def note(c) -> None:  # noqa: ANN001 - nothing but an annotation, which can be a scan that was stamped onto the page
+        c.textAnnotation("seen", Rect=(50, 50, 90, 90))
+
+    doc = load_bytes("x.pdf", _pages(_photo, nested, strips, coarse, note, lambda c: c.line(0, 0, 99, 99), logo, words, lambda c: None))
+    assert doc.unread_pages == [1, 2, 3, 4, 5, 6] and "page 9 is empty" in doc.warnings
 
 
 def test_what_was_typed_is_never_replaced_by_what_was_seen(tmp_path):
@@ -205,9 +212,8 @@ def test_what_was_typed_is_never_replaced_by_what_was_seen(tmp_path):
 
     data = _pages(slide, slide)
     (tmp_path / "deck.pdf").write_bytes(data)
-    ocr._save(ocr._cache(tmp_path, ocr.sha256_bytes(data)), {1: "ACME Hotline 0800 1O0 200", 2: "Hotline 0800 1O0 200. " + RULE})
-    one, two = load_path(tmp_path / "deck.pdf").pages
-    assert one.text == "Hotline 0800 100 200" and two.text.startswith("Hotline 0800 100 200\n\n") and two.text.endswith(RULE)
+    ocr._save(ocr._cache(tmp_path, ocr.sha256_bytes(data)), {1: "ACME Hotline 0800 1O0 200", 2: "Closed on Mondays.\nHotline 0800 1O0 200"})
+    assert [p.text for p in load_path(tmp_path / "deck.pdf").pages] == ["Hotline 0800 100 200", "Hotline 0800 100 200\n\nClosed on Mondays."]
 
 
 @needs_ocr
@@ -242,6 +248,10 @@ def test_one_unreadable_page_does_not_cost_the_others(tmp_path, monkeypatch):
     assert a.unread_pages == [1] and b.ok
     texts = iter(["This time the first one is read as well."])
     assert ocr.read_scans(tmp_path) == {} and all(d.ok for d in load_folder(tmp_path))
+    (tmp_path / "c.png").write_bytes(_picture(["c"]))
+    texts = iter([RuntimeError("strange page"), RuntimeError("again")])
+    assert [ocr.read_scans(tmp_path) for _ in range(3)] == [{"c.png": 1}, {"c.png": 1}, {}]  # two attempts are enough
+    assert load_path(tmp_path / "c.png").status == "empty"
 
 
 @needs_ocr

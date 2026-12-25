@@ -154,12 +154,12 @@ function Programs({ id }: { id: string }) {
   useEffect(() => { void load() }, [load])
   async function make(e: FormEvent) {
     e.preventDefault()
-    if (busy || !name.trim() || !most) return
+    if (busy || !keys || !name.trim() || !most) return // a list that isn't there yet would lose the older keys
     setBusy(true)
     setError(undefined)
     try {
       const { key, ...saved } = await api.addProgramKey(id, name.trim(), most)
-      setKeys([...(keys ?? []), saved])
+      setKeys((now) => [...(now ?? []), saved])
       setFresh(key)
       setName('')
     } catch (err) {
@@ -193,7 +193,7 @@ function Programs({ id }: { id: string }) {
         <form className={s.make} onSubmit={make}>
           <Field label="What is it for?" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
           <Field label="Messages a day" hint={most ? undefined : 'From 1 to 100,000.'} inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value)} />
-          <Button type="submit" busy={busy} disabled={!name.trim() || !most}>Make a key</Button>
+          <Button type="submit" busy={busy} disabled={!keys || !name.trim() || !most}>Make a key</Button>
         </form>
       )}
       {removing && (
